@@ -3,7 +3,7 @@
 # Windows (dossier « CT-CORA3D » avec CT-CORA3D.exe). PyInstaller construit pour le système sur lequel il tourne :
 # lancée par creer_app_autonome.sh (macOS) ou creer_app_windows.bat (Windows), qui fixent CTCORA3D_CONSTRUCTION
 # (dossier de travail, hors OneDrive).
-# Contenu : Python, les bibliothèques (numpy, scipy, SimpleITK, VTK, pyvista, trimesh, manifold3d, matplotlib, pydicom,
+# Contenu : Python, les bibliothèques (numpy, scipy, SimpleITK, VTK, trimesh, manifold3d, matplotlib, pydicom,
 # pywebview), le programme (application/ et code_source/) et ses données (interface, icône, calibration des repères,
 # logo de l'ECAM des plans 2D).
 # Rien n'est écrit dans l'application à l'usage : voir parametres.py pour les dossiers.
@@ -34,24 +34,26 @@ donnees = [
     (str(CODE / "logo_ecam.png"), "."),                   # logo du cartouche des plans 2D (dessin_guide.py)
     (str(TRAVAIL / "construction.json"), "."),
 ]
-donnees += collect_data_files("trimesh") + collect_data_files("pyvista")
+donnees += collect_data_files("trimesh")
 
 modules = ["serveur", "fenetre", "etape1_lecture_dicom", "etape2_segmentation", "etape3_identification",
            "etape4_maillage", "etape5_controle", "etape6_reperes", "etape7_guide", "dessin_guide", "lancer_tout",
-           "parametres", "vtk_leger", "vtkmodules.util.numpy_support",
+           "parametres", "vtk_leger", "rendu_apercu", "vtkmodules.util.numpy_support",
            # exports chargés par matplotlib au moment d'enregistrer (plans 2D du guide en PDF et SVG)
            "matplotlib.backends.backend_agg", "matplotlib.backends.backend_pdf", "matplotlib.backends.backend_svg"]
 # moteur de la fenêtre : WebKit (Cocoa) sur macOS ; WebView2 (Edge, via pythonnet et WinForms) sur Windows
 modules += ["webview.platforms.cocoa"] if MAC else ["webview.platforms.winforms", "webview.platforms.edgechromium", "clr"]
-modules += collect_submodules("pydicom") + collect_submodules("pyvista")
+modules += collect_submodules("pydicom")
 
 a = Analysis(
     [str(APPLI / "ct_cora3d_app.py")],
     pathex=[str(APPLI), str(CODE)],
     datas=donnees,
     hiddenimports=modules,
+    # pyvista et « vtk » (qui importe TOUT VTK) exclus : seuls les modules VTK de vtk_leger.py sont embarqués ; les
+    # aperçus PNG passent par rendu_apercu.py (numpy). Avant : 806 Mo, dont ≈ 510 Mo de VTK.
     excludes=["tkinter", "_tkinter", "IPython", "jupyter", "notebook", "pytest", "PyQt5", "PyQt6", "PySide2",
-              "PySide6", "wx", "PyObjCTest"],
+              "PySide6", "wx", "PyObjCTest", "pyvista", "vtk", "vtkmodules.all", "vtkmodules.web", "trame"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)

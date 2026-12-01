@@ -84,8 +84,8 @@ liste des os trouvés.}{fig:capture-segmentation}
 Deux sources : l'\textbf{os segmenté} (celui de la série ouverte) ou l'\textbf{os fictif}. Un panneau à gauche permet
 de choisir la référence (valeurs normales ou os avant déformité), une déformité de test, un des 17 préréglages
 cliniques, la stratégie (type de coin, niveau du trait, profondeur de la charnière, broches) et les 27 dimensions du
-guide. Au centre, la vue 3D (Three.js) ; à droite, le texte de l'étape en cours, parmi les 13 étapes
-(\cref{tab:13etapes}). À l'étape 12, le bouton \ui{Construire les guides 3D} envoie la prescription au serveur, qui
+guide. Au centre, la vue 3D (Three.js) ; à droite, le texte de l'étape en cours, parmi les 14 étapes
+(\cref{tab:13etapes}). À l'étape 14, le bouton \ui{Construire les guides 3D} envoie la prescription au serveur, qui
 lance l'étape 7.
 
 \begin{pourquoi}
@@ -110,7 +110,8 @@ les exports. Si pywebview ne peut pas être installé, l'application s'ouvre dan
 \section{L'application autonome}
 
 Pour qu'un utilisateur n'ait rien à installer, PyInstaller copie Python, toutes les bibliothèques et le code dans une
-application d'environ 800~Mo. Au lancement, un seul exécutable démarre \textbf{deux processus} : la fenêtre, et le
+application d'environ 500~Mo (800~Mo avant le 01/12/2026 : les aperçus 3D en PNG passent
+désormais par le moteur de rendu numpy des plans 2D, et non plus par pyvista, qui embarquait toute la bibliothèque VTK). Au lancement, un seul exécutable démarre \textbf{deux processus} : la fenêtre, et le
 serveur de calcul (le même exécutable, lancé avec l'option \code{--serveur}). Sur macOS, la fenêtre (Cocoa) et les
 calculs (VTK) exigent tous deux le fil principal : deux processus les séparent. Fermer la fenêtre arrête le serveur,
 après le calcul en cours.
@@ -201,7 +202,9 @@ vue 3D au repos (images calculées par seconde) & 60 & 0 \\
 
 Les gains viennent de choix simples : plans 2D dessinés par un tampon de profondeur en numpy, recherches de voisins
 sur tous les cœurs du processeur, et chargement des seules classes de VTK utilisées (\fichier{vtk_leger.py}). Depuis
-la simplification du guide (06/11/2026), un guide complet avec ses plans prend 10 à 16~s.
+la simplification du guide (06/11/2026), un guide complet avec ses plans prend 5 à 11~s. La segmentation
+complète de la plus grande série du lévrier (728 coupes) prend 48~s ; sa partie la plus longue est la croissance de
+région de SimpleITK (10~s).
 
 \begin{danslecode}
 \fichier{application/serveur.py} (serveur, actions, adresses), \fichier{application/fenetre.py} (fenêtre native),

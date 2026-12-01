@@ -124,7 +124,10 @@ def controler(dossier, garder=False):
     for cle, val, txt in (("ecart_theta", abs(plan["ecartTheta"]), "angle vrai mal retrouvé"), ("post", o["postMax"], "angles après correction ≠ os sain"),
                           ("residuel", o["residuel"], "angle résiduel"), ("decalage", o["decalage"], "translation résiduelle"),
                           ("torsion", M["torsion_ecart"], "torsion après correction ≠ cible"), ("paralleles", o["brochesParalleles"], "broches non parallèles après correction")):
-        if val is None or val > SEUILS[cle]:
+        # radius : axes anatomiques (milieux de la diaphyse à 20-80 %) remesurés sur l'os corrigé, comme sur une
+        # radiographie postopératoire ; l'os raccourci ou allongé déplace ces niveaux : tolérance 1° (test_cas.mjs)
+        seuil = 1.0 if cle == "post" and plan["bone"] == "radius" else SEUILS[cle]
+        if val is None or val > seuil:
             E.append(f"planification : {txt} ({val})")
 
     # ---------------------------------------------------------------- guides
@@ -182,7 +185,6 @@ def controler(dossier, garder=False):
     M["broches_n"] = len(C["broches"])
     J = P.GUIDE_JEU_MM
     dist_os = E7.DistanceSurface(v, f)
-    p_sep, n_sep = np.array(pr["plans_coupe"][0]["point"]), E7.unitaire(pr["plans_coupe"][0]["normale"])
     face = E7.unitaire(pr["guide"]["face_appui"])
 
     # appui de chaque moitié : surface au contact et couverture angulaire autour de l'os

@@ -33,6 +33,9 @@ ETIQUETTES = ["SeriesInstanceUID", "SeriesNumber", "SeriesDescription", "StudyDe
               "PatientName", "PatientID", "PatientPosition", "BodyPartExamined", "Manufacturer", "ManufacturerModelName",
               "ConvolutionKernel", "KVP", "XRayTubeCurrent", "SliceThickness", "PixelSpacing", "Rows", "Columns",
               "ImagePositionPatient", "ImageOrientationPatient", "InstanceNumber", "NumberOfFrames", "ImageType"]
+# Identité de l'animal et de son propriétaire (PatientName, PatientID) : affichée dans la liste des séries de
+# l'application, mais jamais écrite dans un fichier (rapport, journal) : les séries cliniques portent le nom du propriétaire.
+PRIVES = ("patient", "id_patient")
 EXTENSIONS_IGNOREES = {".png", ".jpg", ".jpeg", ".txt", ".json", ".stl", ".nrrd", ".py", ".md", ".pdf", ".csv",
                        ".zip", ".html", ".js", ".css", ".tex", ".log", ".app", ".bat", ".sh", ".ds_store"}
 
@@ -141,7 +144,7 @@ def inventaire(dossier=P.DOSSIER_DICOM, progression=None):
 def decrire(serie):
     i = serie.infos
     return (f"{serie.nom} : {i['nb_fichiers']} coupes {i['modalite']}, {i['description'] or 'sans description'}, "
-            f"patient « {i['patient']} », {i['date'][6:8]}/{i['date'][4:6]}/{i['date'][:4]}, "
+            f"{i['date'][6:8]}/{i['date'][4:6]}/{i['date'][:4]}, "
             f"pixel {i['pixel_mm'][0]:.3f} mm, épaisseur {i['epaisseur_mm']} mm")
 
 
@@ -224,7 +227,7 @@ def charger(serie, journal=print):
     if max(epaisseur, abs(pas)) > P.EPAISSEUR_MAX_MM + 1e-6:
         avert.append(f"coupes de {max(epaisseur, abs(pas)):.2f} mm : plus épaisses que les {P.EPAISSEUR_MAX_MM} mm "
                      f"demandés (BP §3.1) ; la précision des surfaces en souffre")
-    infos = dict(serie.infos)
+    infos = {k: v for k, v in serie.infos.items() if k not in PRIVES}     # ce dictionnaire va dans rapport.json
     infos.update({"nom": serie.nom, "dimensions_kji": list(hu.shape), "espacement_kji_mm": [abs(pas), dl, dc],
                   "etendue_mm": [round(abs(pas) * (hu.shape[0] - 1), 1), round(dl * hu.shape[1], 1), round(dc * hu.shape[2], 1)],
                   "hu_min": int(hu.min()), "hu_max": int(hu.max()), "inclinaison_statif_deg": round(inclinaison, 2),

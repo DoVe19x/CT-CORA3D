@@ -174,13 +174,19 @@ def contacts(etiquettes, espacement):
     for axe, aire in zip(range(3), (dj * di, dk * di, dk * dj)):
         a = np.moveaxis(etiquettes, axe, 0)
         e1, e2 = a[:-1], a[1:]
-        m = (e1 != e2) & (e1 > 0) & (e2 > 0)
-        if not m.any():
+        m = e1 != e2
+        m &= e1 > 0
+        m &= e2 > 0
+        x, y = e1[m].astype(np.int64), e2[m].astype(np.int64)
+        if not len(x):
             continue
-        cles = np.stack([np.minimum(e1[m], e2[m]), np.maximum(e1[m], e2[m])], 1)
-        uniques, nb = np.unique(cles, axis=0, return_counts=True)
-        for (x, y), c in zip(uniques, nb):
-            paires[(int(x), int(y))] = paires.get((int(x), int(y)), 0.0) + float(c) * aire
+        # une paire (petite étiquette, grande étiquette) = un seul entier : np.unique sur un tableau 1D est bien plus
+        # rapide que sur des lignes (axis=0). Mesuré sur hip_to_knee (107 millions de voxels) : 1,5 s -> 0,7 s par
+        # appel, résultat identique au bit près (6 appels par segmentation).
+        cles, nb = np.unique(np.minimum(x, y) << 32 | np.maximum(x, y), return_counts=True)
+        for cle, c in zip(cles.tolist(), nb.tolist()):
+            k = (cle >> 32, cle & 0xFFFFFFFF)
+            paires[k] = paires.get(k, 0.0) + c * aire
     return paires
 
 

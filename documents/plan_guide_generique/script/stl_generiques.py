@@ -2,8 +2,10 @@
 
 Même modèle et mêmes paramètres que les plans CTC3D-GEN-01 et CTC3D-GEN-02 (plans_generiques.py) :
   guide_coupe_generique.stl      : guide de coupe d'une pièce (moitiés 1 et 2 reliées par les 2 ponts sécables 3) ;
-  guide_reduction_generique.stl  : guide de réduction (pièce 4).
-Os cylindrique de largeur l = 16 mm (non fourni), coin de fermeture θ = 20°, paramètres par défaut de CT-CORA3D.
+  guide_reduction_generique.stl  : guide de réduction (pièce 4) ;
+  os_generique.stl               : l'os sur lequel les deux guides sont dessinés, un cylindre de largeur l = 16 mm.
+Coin de fermeture θ = 20°, paramètres par défaut de CT-CORA3D. Les trois fichiers sont dans le même repère : posés
+l'un sur l'autre dans un logiciel 3D, les guides tombent à leur place sur l'os.
 Repère des plans : axe de l'os = axe y (y > 0 côté proximal), z vers la face d'appui (haut des tours), x latéral.
 Unité : mm. Géométrie exacte (booléens de manifold3d, comme l'étape 7) ; chanfreins c à l'entrée des fentes et des
 manchons du guide de coupe, congés r aux raccords barre / manchons du guide de réduction (comme sur les plans).
@@ -174,6 +176,13 @@ def guide_reduction():
     return corps - union([os_] + trous)
 
 
+# ================================================================== OS GÉNÉRIQUE
+def os_generique(longueur=100.0):
+    """Os générique des plans : cylindre de largeur l = 16 mm (rayon R), d'axe y, centré sur la coupe (y = 0). Le guide
+    de coupe s'y emboîte avec le jeu j (rayon intérieur de la coque R + j) ; les manchons du guide de réduction s'y appuient."""
+    return prisme_y(disque(R), -longueur / 2, longueur / 2)
+
+
 # ================================================================== export et contrôles
 def exporter(man, nom):
     """Écrit le STL (binaire, mm) et le relit comme un logiciel d'impression. Là où un cylindre coupe une face plane,
@@ -202,3 +211,4 @@ def exporter(man, nom):
 if __name__ == "__main__":
     exporter(guide_coupe(), "guide_coupe_generique")
     exporter(guide_reduction(), "guide_reduction_generique")
+    exporter(os_generique(), "os_generique")

@@ -34,7 +34,6 @@ def decrire(seg, etiquettes=None):
     boites = ndi.find_objects(lab)
     vox = seg.volume_voxel
     bord_lo = np.array(seg.origine_kji)
-    bord_hi = bord_lo + np.array(lab.shape)
     plein = np.array(seg.forme_volume)
     d = {}
     for e in (etiquettes or [x for x in range(1, len(boites) + 1) if boites[x - 1] is not None]):
@@ -75,15 +74,6 @@ def voisins(paires, e):
     return {(b if a == e else a): s for (a, b), s in paires.items() if e in (a, b)}
 
 
-def afficher(d, paires, noms=None):
-    noms = noms or {}
-    for e in sorted(d, key=lambda x: -d[x]["volume_mm3"]):
-        x = d[e]
-        v = voisins(paires, e)
-        vs = ", ".join(f"{k}:{s:.0f}" for k, s in sorted(v.items(), key=lambda t: -t[1])[:4])
-        print(f"  {e:3d} {noms.get(e, ''):10s} {x['volume_mm3']/1000:7.2f} cm³  L={x['longueurs'][0]:6.1f} "
-              f"e={x['allongement']:5.2f}  HU={x['hu_moyen']:5.0f} cv={x['cv']:.2f} sp={x['frac_spongieux']:.2f} "
-              f"bord={'oui' if x['tronque'] else 'non'}  voisins(mm²) {vs}")
 
 
 # =============================================================================== outils géométriques

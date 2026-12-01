@@ -7,9 +7,11 @@ faire. Il se termine par la conclusion du projet.
 \end{chapeau}
 
 \section{Les limites}
+\label{sec:limites}
 
 \begin{itemize}
-  \item \textbf{Un seul chien, et il est sain.} Les déformités sont simulées. Un os très déformé, un implant, un cal
+  \item \textbf{Peu de chiens.} Le lévrier est sain (ses déformités sont simulées) ; un seul vrai cas déformé a été
+  planifié (le radius du cas A). Un os très déformé, un implant, un cal
   vicieux ou un petit chien pourraient tromper la détection des repères. Les repères doivent toujours être vérifiés à
   l'écran (étape 1 de l'onglet CORA, ou \fichier{cora_<os>.png}).
   \item \textbf{Les angles de profil} reposent sur des lignes articulaires courtes (20 à 30~mm) : ils sont sensibles à
@@ -23,8 +25,13 @@ faire. Il se termine par la conclusion du projet.
   les os voisins ne sont évités que s'ils ont été segmentés.
   \item \textbf{Les voies d'abord et les marges} (cartilage 3 à 5~mm, os voisins 1 à 2~mm, entrée des broches à
   50\degre{} au plus\ldots) sont des choix raisonnés, à valider avec un chirurgien.
-  \item \textbf{Les tissus mous et la plaque} ne sont pas modélisés : une broche peut gêner la plaque, et l'abord doit
-  dégager toute la zone d'appui du guide.
+  \item \textbf{Les tissus mous} ne sont pas modélisés : l'abord doit dégager toute la zone d'appui du guide. La plaque
+  n'est prise en compte que si l'on donne sa longueur (\cref{sec:plaque}).
+  \item \textbf{L'humérus segmenté} n'est pas encore planifiable. Un essai de repères automatiques suivant les
+  définitions publiées \cite{wood2014,jeong2020} a été fait sur les deux humérus du cas A ; les deux côtés, presque
+  symétriques, donnaient jusqu'à 28\degre{} d'écart sur l'angle distal de profil : trop instable pour planifier.
+  \item \textbf{Deux conventions de torsion.} Pour le tibia, le logiciel suit Longo 2022 (− = interne, + = externe),
+  Brühschwein 2023 l'inverse (− = externe). Le tableau de référence de l'équipe donne les deux.
   \item \textbf{Les guides n'ont pas été imprimés.} Les jeux de 0,2~mm des fentes et des manchons doivent être réglés
   sur de petites pièces de test (coupons) ; la tenue à la stérilisation reste à vérifier (matériau conseillé : polyamide
   PA12 fritté au laser, ou résine stérilisable).
@@ -38,13 +45,12 @@ faire. Il se termine par la conclusion du projet.
 \begin{itemize}
   \item \textbf{Tout reste sur l'ordinateur.} Le serveur n'écoute que \code{127.0.0.1} et l'application n'envoie rien
   sur Internet.
-  \item \textbf{Les en-têtes DICOM contiennent des noms.} Le nom de l'animal, parfois celui du propriétaire, et un
-  identifiant sont recopiés dans \fichier{rapport.md}, \fichier{rapport.json} et le journal. Le dépôt GitHub est
-  public : il ne contient que les cas de démonstration (l'os fictif et le lévrier, dont l'en-tête ne porte qu'un
-  libellé de jeu de données). Les scanners et les résultats des autres chiens restent sur l'ordinateur (fichier
-  \fichier{.gitignore}).
-  \item \textbf{Le serveur ne vérifie pas l'origine des demandes.} Une page web ouverte sur le même ordinateur pourrait,
-  en théorie, lui envoyer une commande. Il faudrait un jeton tiré au hasard au démarrage et un contrôle de l'origine.
+  \item \textbf{Les noms des en-têtes DICOM} (animal, propriétaire) ne sont affichés que dans la liste des séries ; ils
+  ne sont plus écrits dans les rapports ni dans le journal (depuis le 01/12/2026). Le dépôt GitHub est public : il ne
+  contient que les cas de démonstration. Les scanners, les résultats et les fichiers d'impression des autres chiens
+  restent sur l'ordinateur (fichier \fichier{.gitignore}).
+  \item \textbf{Le serveur vérifie l'origine des demandes} (en-têtes Host et Origin) : une page web ouverte sur le même
+  ordinateur ne peut pas lui envoyer de commande.
   \item \textbf{OneDrive} copie le projet sur les serveurs de l'école : c'est acceptable pour les données d'exemple ;
   pour de vrais cas cliniques, il faut l'accord de l'établissement, ou un dossier non synchronisé.
   \item \textbf{Les fichiers à imprimer} (STL) ne contiennent que la forme des pièces, aucune donnée sur l'animal.
@@ -66,8 +72,8 @@ par le chirurgien.
   scanné ; des os vraiment déformés.
   \item \textbf{Nouvelles fonctions.} Une plaque sur mesure dont les trous de vis sont percés à travers le guide
   \cite{carwardine2021} ; les déformités à deux apex ; l'application autonome pour Windows.
-  \item \textbf{Sécurité.} Jeton et contrôle d'origine sur le serveur ; ne plus recopier les noms dans les rapports ;
-  signature de l'application avant de la diffuser.
+  \item \textbf{Repères de l'humérus segmenté}, pour le planifier comme le radius.
+  \item \textbf{Diffusion.} Signature de l'application avant de la diffuser.
 \end{enumerate}
 
 \section{Conclusion}

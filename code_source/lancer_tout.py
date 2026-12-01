@@ -3,12 +3,12 @@ lancer_tout.py — du dossier DICOM aux os en STL, puis aux repères pour CORA 3
 
 Rôle    : pour chaque série DICOM trouvée : lecture (étape 1), segmentation par seuillage et croissance de région
           (étape 2), identification des os et corrections anatomiques (étape 3), maillages étanches (étape 4),
-          contrôle et rapport (étape 5), repères anatomiques du fémur et du tibia complets pour la planification
-          CORA (étape 6).
+          contrôle et rapport (étape 5), repères anatomiques du fémur, du tibia et du radius complets pour la
+          planification CORA (étape 6).
 Entrées : un dossier DICOM (par défaut : le dossier CT-scan lui-même) ; facultatif : resultats/<série>/graines.json
           (points nommés par l'utilisateur, par exemple avec l'application).
 Sorties : resultats/<série>/ : <os>.stl, segmentation.seg.nrrd, rapport.md, rapport.json, aperçus PNG,
-          reperes_auto.mrk.json (tête fémorale), cora_femur.json / cora_tibia.json (+ .bin, .png) : repères pour CORA.
+          reperes_auto.mrk.json (tête fémorale), cora_<os>.json (+ .bin, .png) : repères pour CORA.
 
 Exemples :
     python lancer_tout.py                         # toutes les séries du dossier CT-scan

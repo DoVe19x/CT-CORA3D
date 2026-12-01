@@ -1,0 +1,275 @@
+% Angle vrai de la déformité (tan²θ = tan²F + tan²S) et lien avec la translation T (projet PMD2, ECAM)
+% Compilateur Overleaf : pdfLaTeX. Tous les schémas sont en TikZ dans ce fichier.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\frenchsetup{StandardItemLabels=true, CustomiseFigTabCaptions=false}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{newunicodechar}
+\newunicodechar{θ}{\ensuremath{\theta}}
+\newunicodechar{φ}{\ensuremath{\varphi}}
+\newunicodechar{ω}{\ensuremath{\omega}}
+\newunicodechar{α}{\ensuremath{\alpha}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage[labelsep=colon]{caption}
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,babel,angles,quotes}
+\usepackage[hidelinks]{hyperref}
+
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em
+
+\definecolor{ecam}{RGB}{30,60,140}
+\definecolor{prox}{RGB}{110,90,210}
+\definecolor{dist}{RGB}{40,150,110}
+\definecolor{vrai}{RGB}{200,60,60}
+\definecolor{boite}{RGB}{238,242,250}
+\titleformat{\section}{\Large\bfseries\color{ecam}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{ecam}}{\thesubsection}{0.6em}{}
+\setlist{itemsep=2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em plus 0.2em}
+\renewcommand{\arraystretch}{1.25}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Angle vrai et translation}
+\rhead{\small CT-CORA3D, projet PMD2, ECAM}
+\cfoot{\thepage}
+
+\newcommand{\encadre}[1]{\begin{center}\fcolorbox{ecam}{boite}{\parbox{0.86\textwidth}{\centering #1}}\end{center}}
+
+\begin{document}
+
+\begin{center}
+  \includegraphics[width=0.22\textwidth]{images/logo_ecam.png}\par\vspace{0.4cm}
+  {\LARGE\bfseries\color{ecam} Angle vrai de la déformité et translation\par}\vspace{0.2cm}
+  {\large D'où vient $\tan^2\theta = \tan^2 F + \tan^2 S$, et comment il se raccorde à $T = 2\,d_1\tan(\omega/2)$\par}\vspace{0.3cm}
+  {\normalsize Dorian Verstappen, Imane Bikass, Mohamed-Amine Ahmidouch\par}
+  {\normalsize Master en ingénierie biomédicale, ECAM Brussels Engineering School, \today\par}
+\end{center}
+
+\section{La question}
+
+Le workflow utilise deux formules qui se ressemblent mais ne disent pas la même chose :
+\begin{itemize}
+  \item $\tan^2\theta = \tan^2 F + \tan^2 S$ donne l'\textbf{angle vrai} θ de la déformité en 3D, à partir des deux
+        angles lus sur les radiographies : F de face (plan frontal) et S de profil (plan sagittal) ;
+  \item $T = 2\,d_1\tan(\omega/2)$ donne la \textbf{translation} qu'il faut ajouter quand on coupe à une distance $d_1$
+        du CORA (règle 2 de Paley).
+\end{itemize}
+On ne déduit pas l'une de l'autre : elles s'\textbf{enchaînent}. La première fournit l'angle ω qu'il faut mettre dans
+la seconde :
+\encadre{$F$ et $S$ (radiographies) \quad$\longrightarrow$\quad θ et φ (déformité vraie) \quad$\longrightarrow$\quad $T = 2\,d_1\tan(\theta/2)$}
+
+\section{Ce que mesurent F et S}
+
+Une déformité angulaire est \textbf{une seule} angulation, dans un plan qui n'est en général ni le plan frontal ni le
+plan sagittal : un plan \textbf{oblique}. Chaque radiographie n'en voit qu'une projection.
+
+On place l'axe du segment proximal vertical (axe $y$), et on regarde où part l'axe du segment distal :
+\begin{itemize}
+  \item de face (plan $x$, $y$), l'axe distal fait l'angle $F$ avec la verticale ;
+  \item de profil (plan $z$, $y$), il fait l'angle $S$ avec la verticale.
+\end{itemize}
+Ces deux angles sont des \textbf{projections}. L'angle réel entre les deux axes, θ, est plus grand que chacun d'eux,
+mais plus petit que leur somme.
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[scale=1.15, every node/.style={font=\small}]
+    % vue de face
+    \begin{scope}
+      \node[font=\small\bfseries] at (0,3.1) {Vue de face (plan frontal)};
+      \draw[prox, very thick] (0,0) -- (0,2.4) node[above left] {axe proximal};
+      \draw[dist, very thick] (0,0) -- ({-1.6*tan(30)},-1.6) node[below] {axe distal};
+      \draw[prox, dashed] (0,0) -- (0,-1.8);
+      \draw[thick] (0,-1.0) arc (-90:-120:1.0) node[midway, below] {$F$};
+      \fill[vrai] (0,0) circle (2pt) node[right] {CORA};
+      \node[gray] at (1.6,-0.2) {$x$ : latéral};
+    \end{scope}
+    % vue de profil
+    \begin{scope}[xshift=7cm]
+      \node[font=\small\bfseries] at (0,3.1) {Vue de profil (plan sagittal)};
+      \draw[prox, very thick] (0,0) -- (0,2.4) node[above left] {axe proximal};
+      \draw[dist, very thick] (0,0) -- ({1.6*tan(20)},-1.6) node[below] {axe distal};
+      \draw[prox, dashed] (0,0) -- (0,-1.8);
+      \draw[thick] (0,-1.1) arc (-90:-70:1.1) node[midway, below] {$S$};
+      \fill[vrai] (0,0) circle (2pt) node[left] {CORA};
+      \node[gray] at (1.6,-0.2) {$z$ : caudal};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Les deux radiographies : la même angulation vue de face (angle $F$) et de profil (angle $S$).}
+\end{figure}
+
+\section{La démonstration}
+
+\subsection*{Étape 1 : la direction de l'axe distal}
+
+On prend un vecteur $\vec d$ le long de l'axe distal, de composante verticale égale à 1 (on descend d'une unité). Ses
+deux autres composantes se lisent sur les radiographies :
+\begin{itemize}
+  \item de face, l'axe s'écarte de $\tan F$ pour une descente de 1 : composante $x = \tan F$ ;
+  \item de profil, il s'écarte de $\tan S$ pour une descente de 1 : composante $z = \tan S$.
+\end{itemize}
+\[ \vec d = \big(\tan F,\; 1,\; \tan S\big) \qquad\text{et l'axe proximal : } \vec u = (0,\; 1,\; 0). \]
+
+\subsection*{Étape 2 : le triangle horizontal}
+
+À une unité sous le CORA, le point de l'axe distal s'est écarté de l'axe proximal de $\tan F$ sur le côté et de
+$\tan S$ vers l'arrière. Ces deux écarts sont perpendiculaires : ils forment un triangle rectangle dans le plan
+horizontal, dont l'hypoténuse est l'écart total (figure~\ref{fig:3d}). Par le théorème de Pythagore :
+\[ \text{écart total} = \sqrt{\tan^2 F + \tan^2 S}. \]
+
+\subsection*{Étape 3 : l'angle vrai}
+
+Dans le plan qui contient les deux axes (le plan oblique de la déformité), on a un autre triangle rectangle : côté
+vertical 1 (le long de l'axe proximal), côté horizontal égal à l'écart total. L'angle au CORA est θ :
+\[ \tan\theta = \frac{\text{écart total}}{1} = \sqrt{\tan^2 F + \tan^2 S}
+   \qquad\Longrightarrow\qquad \boxed{\tan^2\theta = \tan^2 F + \tan^2 S} \]
+
+On retrouve la même chose avec le produit scalaire :
+$\cos\theta = \dfrac{\vec u\cdot\vec d}{\lVert\vec d\rVert} = \dfrac{1}{\sqrt{1+\tan^2F+\tan^2S}}$, et
+$\tan^2\theta = \dfrac{1}{\cos^2\theta} - 1 = \tan^2F + \tan^2S$.
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[x={(1cm,0cm)}, y={(0cm,1cm)}, z={(0.62cm,0.42cm)}, scale=4.2, every node/.style={font=\small}]
+    \def\tF{0.577} \def\tS{0.364}
+    \coordinate (O) at (0,0,0);
+    \coordinate (A) at (0,-1,0);
+    \coordinate (B) at (\tF,-1,0);
+    \coordinate (Z) at (0,-1,\tS);
+    \coordinate (D) at (\tF,-1,\tS);
+    % plan horizontal, une unité sous le CORA
+    \fill[gray!13] (-0.18,-1,-0.15) -- (0.82,-1,-0.15) -- (0.82,-1,0.58) -- (-0.18,-1,0.58) -- cycle;
+    \node[gray!70!black, anchor=west] at (0.84,-1,0.55) {plan horizontal};
+    % axe proximal et son prolongement
+    \draw[prox, very thick] (O) -- (0,0.42,0) node[above] {axe proximal $\vec u$};
+    \draw[prox, dashed] (O) -- (A);
+    % projections (de face : dans le plan x,y ; de profil : dans le plan z,y)
+    \draw[dist, dashed] (O) -- (B);
+    \draw[dist, dashed] (O) -- (Z);
+    % axe distal
+    \draw[dist, very thick] (O) -- (D);
+    \draw[dist, very thick, -{Stealth}] (O) -- ($(O)!1.18!(D)$) node[right] {axe distal $\vec d$};
+    % triangle horizontal
+    \draw[thick] (A) -- (B) node[midway, below] {$\tan F$};
+    \draw[thick] (B) -- (D) node[pos=0.35, below right] {$\tan S$};
+    \draw[thin, gray] (A) -- (Z) -- (D);
+    \draw[vrai, very thick] (A) -- (D);
+    \node[vrai, anchor=east] at (-0.25,-1.2,0.1) {$\tan\theta = \sqrt{\tan^2F+\tan^2S}$};
+    \draw[vrai, thin] (-0.25,-1.2,0.1) -- ($(A)!0.45!(D)$);
+    \draw ($(B)+(-0.05,0,0)$) -- ($(B)+(-0.05,0,0.05)$) -- ($(B)+(0,0,0.05)$);
+    % cote « 1 unité » le long de l'axe proximal
+    \draw[{Stealth}-{Stealth}] (-0.12,0,0) -- (-0.12,-1,0) node[midway, left] {1};
+    % angles
+    \node[vrai] at (0.1,-0.42,0.06) {θ};
+    \fill[vrai] (O) circle (0.5pt) node[left] {CORA};
+  \end{tikzpicture}
+  \caption{L'axe distal descend d'une unité et s'écarte de $\tan F$ (côté) et de $\tan S$ (arrière). Ces deux écarts
+  font un triangle rectangle dans le plan horizontal (en gris) ; son hypoténuse (en rouge) donne $\tan\theta$.}
+  \label{fig:3d}
+\end{figure}
+
+\section{Le plan de la déformité}
+
+Le même triangle horizontal donne l'orientation du plan oblique, mesurée depuis le plan frontal :
+\[ \tan\varphi = \frac{\tan S}{\tan F}. \]
+Une déformité purement frontale a φ = 0° ; une déformité purement sagittale a φ = 90°. C'est dans ce plan oblique que
+l'on trace la bissectrice, que l'on mesure $d_1$ et que se fait la translation T.
+
+\section{Pourquoi pas θ = F + S, ni θ² = F² + S²}
+
+\begin{tabularx}{\textwidth}{@{}ccXccc@{}}
+\toprule
+$F$ & $S$ & & θ exact & $\sqrt{F^2+S^2}$ & $F+S$ \\ \midrule
+32,4° & 7,9° & radius gauche du chien A & \textbf{33,0°} & 33,4° & 40,3° \\
+15° & 0° & déformité purement frontale & \textbf{15,0°} & 15,0° & 15° \\
+10° & 10° & petite déformité oblique & \textbf{14,0°} & 14,1° & 20° \\
+20° & 20° & & \textbf{27,2°} & 28,3° & 40° \\
+30° & 30° & grande déformité oblique & \textbf{39,2°} & 42,4° & 60° \\
+\bottomrule
+\end{tabularx}
+
+\begin{itemize}
+  \item Additionner $F$ et $S$ est toujours faux : c'est compter deux fois la même angulation.
+  \item $\theta^2 ≈ F^2 + S^2$ est l'approximation de Paley pour les petits angles ($\tan x ≈ x$) : bonne jusqu'à
+        une quinzaine de degrés, elle surestime θ de 3° pour $F = S = 30^\circ$.
+  \item Pour une déformité dans un seul plan ($S = 0$), on retrouve θ = $F$.
+\end{itemize}
+
+\section{Le lien avec la translation T}
+
+Le schéma du workflow (règle 2 de Paley) est dessiné \textbf{dans le plan de la déformité} : il montre l'axe
+proximal, l'axe distal, l'angle ω entre eux, le CORA, la bissectrice et le plan de coupe à la distance $d_1$ du CORA.
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[scale=0.9, every node/.style={font=\small}]
+    \coordinate (C) at (0,0);
+    \coordinate (T1) at (0,-4);
+    \coordinate (H) at ({4*tan(16.5)},-4);
+    \fill[orange!25] (C) -- (T1) -- (H) -- cycle;
+    \draw[thick] (C) -- (T1) node[midway, left] {$d_1$};
+    \draw[thick] (T1) -- (H) node[midway, below] {$\tfrac12 T$};
+    \draw[thick] (C) -- (H);
+    \draw (T1) ++(0.25,0) -- ++(0,0.25) -- ++(-0.25,0);
+    \pic[draw, "$\theta/2$", angle radius=1.1cm, angle eccentricity=1.35] {angle=T1--C--H};
+    \fill[vrai] (C) circle (2.5pt) node[above] {CORA};
+    \node[align=left, anchor=west] at (3,-1.6) {$\tan(\theta/2) = \dfrac{T/2}{d_1}$\\[2mm] deux triangles identiques :\\[1mm] $T = 2\,d_1\tan(\theta/2)$};
+  \end{tikzpicture}
+  \caption{Le triangle du schéma, dans le plan de la déformité : son angle au CORA est la moitié de l'angle vrai.}
+\end{figure}
+
+Comme le schéma est dans le plan oblique, l'angle ω qu'il faut y mettre est l'\textbf{angle vrai} : ω = θ. Utiliser
+$F$ seul (ou $S$ seul) revient à faire le calcul dans une projection, ce qui sous-estime T et oublie sa composante
+dans l'autre plan.
+
+\subsection*{Exemple : radius gauche du chien A}
+
+\begin{enumerate}
+  \item Radiographies : $F$ = 32,4° de face, $S$ = 7,9° de profil.
+  \item Angle vrai : $\tan\theta = \sqrt{0{,}6346^2 + 0{,}1388^2} = 0{,}6496$, donc θ = 33,0°.
+  \item Plan de la déformité : $\tan\varphi = 0{,}1388 / 0{,}6346$, donc φ = 12,3° (presque frontal).
+  \item Coupe à $d_1$ = 11~mm du CORA : $T = 2 \times 11 \times \tan(16{,}5^\circ) = 6{,}5$~mm.
+  \item Cette translation se fait dans le plan oblique ; vue de face, elle vaut environ $T\cos\varphi$ = 6,4~mm, et
+        vue de profil $T\sin\varphi$ = 1,4~mm.
+  \item On compare $T$ à $T_{\max}$ = $T_{\max}$[\%] × largeur de l'os : si $T ≤ T_{\max}$, règle 3 (rotation seule,
+        axes parallèles mais décalés) ; sinon, règle 2 (translation de T à l'ostéotomie).
+\end{enumerate}
+
+\section{Dans CT-CORA3D}
+
+Le programme travaille directement en 3D : il connaît les deux axes comme des vecteurs, et calcule θ comme l'angle
+entre eux, sans passer par $F$ et $S$. Il affiche aussi $F$ et $S$ (projections de face et de profil) pour comparer avec
+les radiographies, et le test \texttt{test\_cas.mjs} vérifie que $\tan^2\theta = \tan^2F + \tan^2S$ sur de nombreuses
+déformités (écart maximal de 0,2°, dû au fait que les vues du programme sont celles du repère de l'os, où l'axe
+proximal n'est pas parfaitement vertical). La translation de la règle 2 utilise θ : $T = 2\,d_1\tan(\theta/2)$.
+
+\section{À retenir}
+
+\begin{itemize}
+  \item $F$ et $S$ sont deux projections d'une seule angulation : θ n'est ni leur somme, ni exactement
+        $\sqrt{F^2+S^2}$.
+  \item L'axe distal descend d'une unité et s'écarte de $\tan F$ et de $\tan S$ : Pythagore dans le plan horizontal
+        donne $\tan^2\theta = \tan^2F + \tan^2S$, et $\tan\varphi = \tan S/\tan F$ donne le plan de la déformité.
+  \item La formule de la translation se lit dans ce plan : il faut y mettre l'angle vrai, $T = 2\,d_1\tan(\theta/2)$.
+\end{itemize}
+
+\end{document}

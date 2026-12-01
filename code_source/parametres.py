@@ -176,6 +176,7 @@ IMAGES_CONTROLE = True           # aperçus PNG (rendu 3D + coupes) dans resulta
 # --------------------------------------------------------------------------- étape 6 : repères pour CORA 3D
 CORA_OS = ("femur", "tibia", "radius")   # os analysés automatiquement après la segmentation (s'ils sont complets)
 CORA_PLANIFIABLES = ("femur", "tibia", "radius")  # os que l'onglet CORA sait planifier (et dont il construit les guides)
+CORA_PLANIFIABLES_FICTIF = CORA_PLANIFIABLES + ("humerus",)   # os fictif : l'humérus aussi (os segmenté : repères à venir)
 # Valeurs normales du radius : race de référence (clé de etape6_reperes.NORMALES_RADIUS) ; None = la race la plus
 # proche est seulement indiquée (la race du chien n'est pas dans le DICOM)
 RACE_REFERENCE_RADIUS = None

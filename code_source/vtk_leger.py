@@ -9,7 +9,7 @@ sous-modules `vtkmodules` (≈ 0,5 s). Usage, sans rien changer au reste du code
     fe = vtk.vtkFlyingEdges3D()
 
 Une classe VTK nouvellement utilisée doit être ajoutée ici (sinon : AttributeError explicite au premier essai).
-Le rendu 3D (aperçus PNG) passe par pyvista, qui importe lui-même ce dont il a besoin, seulement à ce moment-là.
+Les aperçus PNG en 3D n'utilisent pas VTK : moteur numpy de rendu_apercu.py (application autonome plus légère).
 """
 from vtkmodules.util import numpy_support                                   # noqa: F401
 from vtkmodules.vtkCommonCore import vtkIdList, vtkPoints                     # noqa: F401

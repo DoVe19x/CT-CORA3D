@@ -16,7 +16,7 @@ JOURNAL="$HOME/Library/Logs/CTCORA3D.log"
 export PATH="/opt/homebrew/bin:/usr/local/bin:/Library/Frameworks/Python.framework/Versions/Current/bin:$PATH"
 # vérification rapide : bibliothèques présentes ? (sans les charger : 0,02 s au lieu de 2 s ; le serveur les importe
 # juste après)
-MODULES="import importlib.util as u, sys; sys.exit(any(u.find_spec(m) is None for m in 'numpy scipy pydicom SimpleITK vtk trimesh pyvista matplotlib PIL manifold3d'.split()))"
+MODULES="import importlib.util as u, sys; sys.exit(any(u.find_spec(m) is None for m in 'numpy scipy pydicom SimpleITK vtk trimesh matplotlib PIL manifold3d'.split()))"
 
 message() { osascript -e "display notification \"$1\" with title \"CT-CORA3D\"" >/dev/null 2>&1; }
 alerte() { osascript -e "display alert \"CT-CORA3D\" message \"$1\" as critical" >/dev/null 2>&1; }

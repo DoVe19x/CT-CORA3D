@@ -5,7 +5,7 @@ build_app.py — assemble la partie « Planification CORA » de CT-CORA3D en un 
   app/index.src.html     : structure + styles (gabarit)
   app/cora_simple.js     : cœur de calcul (testable sous Node : tests/test_cas.mjs, tests/test_reel.mjs)
   app/modules/*.js       : modules de l'interface (concaténés dans l'ordre des noms)
-  build/bones_pack.*     : modèle osseux généré par generate_bones.py (fémur, tibia, fibula, rotule et fabelles gardés)
+  build/bones_pack.*     : modèle osseux généré par generate_bones.py (fémur, tibia, fibula, rotule, fabelles ; humérus, radius, ulna gardés)
   vendor/three_bundle.js : Three.js r170 + modules complémentaires (voir vendor/three_entry.js)
   vendor/fonts/          : polices Archivo et JetBrains Mono (woff2)
   vendor/icon.png        : icône
@@ -26,7 +26,8 @@ APP = HERE / "app"
 BUILD = HERE / "build"
 VENDOR = HERE / "vendor"
 OUT = HERE.parent.parent / "application" / "interface" / "cora" / "index.html"
-OS_GARDES = ["femur", "tibia", "fibula", "patella", "fabellae"]   # rotule et fabelles : obstacles des broches et du guide
+OS_GARDES = ["femur", "tibia", "fibula", "patella", "fabellae",   # rotule et fabelles : obstacles des broches et du guide
+             "humerus", "radius", "ulna"]                            # patte avant (os fictif)
 
 
 def data_uri(path: Path, mime: str) -> str:

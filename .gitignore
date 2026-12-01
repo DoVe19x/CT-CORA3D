@@ -25,3 +25,8 @@ DICOMDIR
 # Résultats : tout ce que produit l'application reste sur l'ordinateur. Les exemples partagés (séries du lévrier,
 # guides de l'os fictif) sont dans exemples/ ; l'application les copie dans resultats/ au démarrage.
 resultats/
+
+# Fichiers d'impression 3D (trancheur, essais) : ils peuvent contenir l'os d'un cas clinique (coordonnées du scanner).
+Impression 3D/
+*.gcode
+*.gcode.3mf

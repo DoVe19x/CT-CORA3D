@@ -1,7 +1,7 @@
 // =============================================================================
 // test_cas.mjs — vérifie la planification CORA 3D sur le modèle synthétique
 // -----------------------------------------------------------------------------
-// 12 cas (fémur / tibia × varus / valgus × aucun / procurvatum / recurvatum), aux réglages par défaut
+// 24 cas (fémur / tibia / radius / humérus × varus / valgus × aucun / procurvatum / recurvatum), aux réglages par défaut
 // puis sur une grille d'amplitudes F, S et de niveaux d'apex. Pour chaque cas :
 //   · θ 3D mesuré = θ imposé ; composantes projetées F et S = valeurs imposées ; types corrects ;
 //     formule tan²θ = tan²F + tan²S ; orientation φ ;
@@ -28,8 +28,9 @@ const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'build/bones_pack.json')
 const raw = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'build/bones_pack.bin.gz')));
 const buf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
 const bones = {};
-// même modèle que l'application : fémur, tibia, fibula, rotule, fabelles, avec la carte du cartilage
-for (const name of ['femur', 'tibia', 'fibula', 'patella', 'fabellae']) {
+// même modèle que l'application : fémur, tibia, fibula, rotule, fabelles ; humérus, radius, ulna (patte avant), avec la
+// carte du cartilage
+for (const name of ['femur', 'tibia', 'fibula', 'patella', 'fabellae', 'humerus', 'radius', 'ulna']) {
   const info = meta.bones[name];
   const q = new Uint16Array(buf, info.pos[0], info.pos[1] / 2);
   const pos = new Float32Array(q.length);
@@ -40,7 +41,7 @@ for (const name of ['femur', 'tibia', 'fibula', 'patella', 'fabellae']) {
 const model = { meta, bones };
 
 const f = (x, d = 2) => (Number.isFinite(x) ? x.toFixed(d) : String(x));
-let echecs = 0;
+let echecs = 0, nLimites = 0;
 const verifie = (cond, msg) => { if (!cond) { echecs++; console.log('   ÉCHEC : ' + msg); } };
 const pire = {};                                        // plus grands écarts rencontrés (résumé final)
 const note = (k, x) => { pire[k] = Math.max(pire[k] ?? 0, Math.abs(x)); };
@@ -82,7 +83,14 @@ function controle(cas, opts, bavard) {
     const ecarts = cles.map((k) => Math.abs(O.post[k] - n[k]));
     if (bavard) console.log(`   ${kind.padEnd(10)} : charnière d = ${f(O.d, 1)} mm, ${kind === 'fermeture' ? 'base' : 'ouverture'} ${f(O.base)} mm, broches ${f(O.angleBroches, 3)}°, ` +
       `après correction ${cles.map((k) => `${k} ${f(O.post[k])}°`).join(' · ')}, résiduel ${f(O.residuel, 4)}°, translation ${f(O.decalage, 3)} mm, Δ longueur ${f(O.dLongueur)} mm`);
-    verifie(Math.max(...ecarts) < 0.05, `${tag} ${kind} : angles post-op ≠ normaux (${ecarts.map((e) => f(e, 3)).join(', ')})`); note('angles post-op (°)', Math.max(...ecarts));
+    // radius : ses axes sont ANATOMIQUES (milieux de la diaphyse à 20, 25, 40, 60, 75 et 80 % de la longueur), remesurés
+    // sur l'os corrigé comme sur une radiographie postopératoire ; l'os raccourci (fermeture) ou allongé (ouverture)
+    // déplace ces niveaux de 1 à 2 mm sur un os arqué : les angles de courbure (procurvatum, angulation frontale)
+    // bougent de quelques dixièmes de degré, les angles articulaires de quelques centièmes. Tolérance 1° (normes ± 2 ET :
+    // 3 à 8°). Les autres os (axes mécaniques) : 0,05°.
+    const tolPost = cas.bone === 'radius' ? 1.0 : 0.05;
+    verifie(Math.max(...ecarts) < tolPost, `${tag} ${kind} : angles post-op ≠ normaux (${ecarts.map((e) => f(e, 3)).join(', ')})`);
+    note(cas.bone === 'radius' ? 'angles post-op radius (°) [axes remesurés]' : 'angles post-op (°)', Math.max(...ecarts));
     verifie(O.residuel < 0.01 && O.decalage < 0.1, `${tag} ${kind} : résiduel ${f(O.residuel, 3)}°, translation ${f(O.decalage, 3)} mm`); note('translation résiduelle (mm)', O.decalage);
     // faces de l'ostéotomie en contact après la correction angulaire : faces confondues (fermeture), arête de charnière
     // sur la face proximale (ouverture) ; règle 2 : le fragment glisse le long de la coupe (translation planifiée)
@@ -97,7 +105,11 @@ function controle(cas, opts, bavard) {
     // (tolérance 1e-4° : acos n'est précis qu'à ≈ 1e-6° près de 0)
     // broches tournées autour de l'os pour éviter la fibula ou le cartilage : l'angle entre les paires vaut alors au plus θ ;
     // l'invariant clinique est le parallélisme après correction
-    verifie(O.angleBroches <= P.theta + 1e-4 && C.V.angle(O.broches[0].dir, dDistCorr) < 1e-4 && O.placementBroches.ok, `${tag} ${kind} : broches ${f(O.angleBroches, 4)}° (placement ${O.placementBroches.ok ? 'ok' : 'impossible'})`);
+    // limite connue : radius, apex à 85 % (fragment distal de 24 mm, carpe) et coin d'ouverture de plus de 35° : la broche
+    // distale ne trouve pas de place hors du cartilage (planification signalée, pas de guide) ; noté, pas compté en échec
+    const limite = cas.bone === 'radius' && P.niveau >= 0.85 && P.theta > 35 && kind === 'ouverture' && !O.placementBroches.ok;
+    if (limite) { nLimites++; console.log(`   limite : ${tag} ${kind} : ${O.alertes.filter((a) => /broche/.test(a)).join(' ; ')}`); }
+    verifie(O.angleBroches <= P.theta + 1e-4 && C.V.angle(O.broches[0].dir, dDistCorr) < 1e-4 && (O.placementBroches.ok || limite), `${tag} ${kind} : broches ${f(O.angleBroches, 4)}° (placement ${O.placementBroches.ok ? 'ok' : 'impossible'})`);
     if (kind === 'fermeture') verifie(Math.abs(O.angleCoupes - P.theta) < 1e-4, `${tag} : angle entre les traits ${f(O.angleCoupes, 4)}° ≠ θ`);
     // prescription
     const pr = C.prescription(P, kind);
@@ -126,7 +138,7 @@ for (const cas of C.CAS) {
     nGrille++;
   }
 }
-console.log(`\nGrille : ${nGrille} variantes supplémentaires contrôlées.`);
+console.log(`\nGrille : ${nGrille} variantes supplémentaires contrôlées${nLimites ? ` (${nLimites} limite(s) connue(s), voir plus haut)` : ''}.`);
 
 // ------------------------------------------------------------ torsion
 console.log('\nTorsion (os sain tordu de τ, posé de travers de ρ) :');

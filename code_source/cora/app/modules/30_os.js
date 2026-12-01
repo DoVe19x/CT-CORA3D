@@ -284,9 +284,10 @@ const MAT_GUIDE = {
   distal: new THREE.MeshStandardMaterial({ color: 0x23a08f, roughness: 0.55, metalness: 0.05 }),
   ponts: new THREE.MeshStandardMaterial({ color: 0xe8822b, roughness: 0.5, metalness: 0.05 }),
   reduction: new THREE.MeshStandardMaterial({ color: 0x8e44ad, roughness: 0.5, metalness: 0.05 }),
+  cale: new THREE.MeshStandardMaterial({ color: 0xd4a017, roughness: 0.5, metalness: 0.05 }),
 };
-// pièces montrées après la correction (vue « réduction ») et leur matériau
-const APRES_CORRECTION = { reduction: 'reduction' };
+// pièces montrées après la correction (vue « réduction ») et leur matériau ; la cale n'existe qu'en coin d'ouverture
+const APRES_CORRECTION = { reduction: 'reduction', cale: 'cale' };
 function meshGuide(m, mat) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3));
@@ -296,11 +297,21 @@ function meshGuide(m, mat) {
 }
 function construireGuides(meshes) {
   clearGroup(G.guide); clearGroup(G.guideRed);
-  // clés « proximal », « distal », « ponts » (guide de coupe) ; « reduction » (après la correction)
+  // clés « proximal », « distal », « ponts » (guide de coupe) ; « reduction », « cale » (après la correction)
   for (const [k, m] of Object.entries(meshes)) {
     if (APRES_CORRECTION[k]) G.guideRed.add(meshGuide(m, MAT_GUIDE[APRES_CORRECTION[k]]));
     else if (MAT_GUIDE[k]) G.guide.add(meshGuide(m, MAT_GUIDE[k]));
   }
+}
+// zone de la plaque (option) : pavé gris translucide, montré avec le guide de réduction (configuration corrigée)
+function ajouterZonePlaque(pl) {
+  if (!pl?.centre || !pl.demi_mm || !pl.axes) return;
+  const [a, w, f] = pl.axes.map((x) => new THREE.Vector3(...x));
+  const m = new THREE.Mesh(new THREE.BoxGeometry(2 * pl.demi_mm[0], 2 * pl.demi_mm[1], 2 * pl.demi_mm[2]),
+    new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.6, transparent: true, opacity: 0.35, depthWrite: false }));
+  m.matrixAutoUpdate = false;
+  m.matrix.makeBasis(a, w, f).setPosition(pl.centre[0], pl.centre[1], pl.centre[2]);
+  G.guideRed.add(m);
 }
 function viderGuides() { clearGroup(G.guide); clearGroup(G.guideRed); }
 // guide de coupe de l'ulna (2e os) et ses broches, sur les os avant correction

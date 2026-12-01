@@ -230,11 +230,6 @@ class Noise:
         return np.sin(p @ self.k.T + self.ph) @ self.a
 
 
-def smoothstep(e0, e1, x):
-    t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
-    return t * t * (3 - 2 * t)
-
-
 # =============================================================================
 # 2. Définition des os
 # =============================================================================
@@ -763,21 +758,6 @@ def build_pelvis():
                 crop_planes=[([0, PELVIS_CROP[1], 0], [0, 1, 0]), ([0, PELVIS_CROP[0], 0], [0, -1, 0])])
 
 
-def build_sacrum():
-    xm = PELVIS_MID
-    body = chain([[xm, 94.0, 30.0], [xm, 62.0, 33.0], [xm, 36.0, 34.0]], [10.0, 7.0, 4.6])
-    wings = ellipsoid([xm, 84.0, 30.0], [26.5, 11.0, 8.0])
-    crest = capsule([xm, 90.0, 41.0], [xm, 42.0, 40.0], 2.4)
-    noise = Noise(73, amp=0.15)
-
-    def sdf(p):
-        d = smin(body(p), wings(p), 6.0)
-        d = smin(d, crest(p), 4.0)
-        return d + noise(p)
-
-    return dict(name="sacrum", sdf=sdf, bbox=([xm - 30, 28.0, 18.0], [xm + 30, 108.0, 47.0]),
-                h=0.45, tris=8000, cart=None, landmarks=lambda v: {})
-
 
 # =============================================================================
 # 3. Maillage : grille -> marching cubes -> lissage -> décimation -> attributs
@@ -891,6 +871,401 @@ def bake_attributes(spec, v, f):
         cart = np.where(on, 0.0, cart)
         ao = np.where(on, np.maximum(ao, 0.85), ao)
     return ao, cart, med
+
+
+# =============================================================================
+# 3 bis. Membre thoracique (patte avant droite) : humérus, radius, ulna
+# =============================================================================
+# Même principe que le membre pelvien : SDF + marching cubes, repère local de chaque os X latéral, Y proximal,
+# Z caudal (mm). L'ulna est construite dans le repère du radius (comme la fibula dans celui du tibia) : la déformité
+# imposée au radius la déforme aussi (déformité de l'avant-bras). Les repères portent les noms de l'étape 6
+# (etape6_reperes.reperes_radius : rad_*, uln_*) ; ceux de l'humérus (hum_*) sont nouveaux. Les lignes articulaires
+# sont construites pour que l'os sain ait les angles publiés :
+#   radius  : MPRA 75°, LDRA 87°, CrPRA 84,4°, CdDRA 75,6° (Kwon et al. 2022, Beagle), procurvatum ≈ 15° et valgus
+#             ≈ 4° (courbure normale : Duncan et al. 2022) ;
+#   humérus : mMPHA 84° (Shih-Tzu, 83,7 ± 4,0), mLDHA 86,9°, mCaPHA 43,3°, mCrDHA 71,9° (Wood et al. 2014).
+HUMERUS = {}
+RADIUS = {}
+CIBLES_RADIUS = {"MPRA": 75.0, "LDRA": 87.0, "CrPRA": 84.4, "CdDRA": 75.6}
+CIBLES_HUMERUS = {"mMPHA": 84.0, "mLDHA": 86.9, "mCaPHA": 43.3, "mCrDHA": 71.9}
+
+
+def _rot2(a, deg):
+    t = math.radians(deg)
+    c, s = math.cos(t), math.sin(t)
+    return np.array([c * a[0] - s * a[1], s * a[0] + c * a[1]])
+
+
+def _dir_angle(ref2, angle, comp, signe):
+    """Direction 2D unitaire qui fait l'angle (°, non signé) avec ref2 ; des deux solutions, celle dont la composante
+    `comp` a le signe `signe`."""
+    r = np.asarray(ref2, float) / np.linalg.norm(ref2)
+    c1, c2 = _rot2(r, angle), _rot2(r, -angle)
+    return c1 if signe * c1[comp] > signe * c2[comp] else c2
+
+
+def _angU(a, b):
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    return math.degrees(math.acos(np.clip(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)), -1, 1)))
+
+
+def _ang(a, b):
+    return math.degrees(math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]))
+
+
+# ---------------------------------------------------------------- HUMÉRUS ---
+def build_humerus():
+    # axe mécanique (centre de la tête -> centre du condyle) le long de Y, comme le tibia : une déformité imposée
+    # (rotation autour d'un axe ⊥ Y) n'y ajoute pas de fausse torsion
+    Hc = np.array([-1.5, 180.0, 8.5])          # centre de la tête (caudale, un peu médiale)
+    Rh = 13.5
+    Dc = np.array([-1.5, 13.0, 8.5])           # centre du condyle (trochlée + capitulum)
+    Rc = 10.5
+    dm = normalize(Dc - Hc)                    # axe mécanique (vers distal)
+    dF, dS = dm[[0, 1]], dm[[2, 1]]            # projections de face (x, y) et de profil (z, y)
+    # face : ligne proximale (mMPHA, vecteur médial) et distale (mLDHA, vecteur latéral) ; profil : proximale (mCaPHA,
+    # vecteur caudal) et distale (mCrDHA, vecteur crânial), comme mesurer() du JavaScript
+    m2 = _dir_angle(dF, CIBLES_HUMERUS["mMPHA"], 0, -1)
+    l2 = _dir_angle(-dF, CIBLES_HUMERUS["mLDHA"], 0, +1)
+    c2 = _dir_angle(dS, CIBLES_HUMERUS["mCaPHA"], 0, +1)
+    k2 = _dir_angle(-dS, CIBLES_HUMERUS["mCrDHA"], 0, -1)
+    m3 = normalize([m2[0], m2[1], 0.0])
+    l3 = normalize([l2[0], l2[1], 0.0])
+    c3 = normalize([0.0, c2[1], c2[0]])
+    k3 = normalize([0.0, k2[1], k2[0]])
+    # condyle : roue d'axe l3 (ligne articulaire distale de face)
+    Rcd = frame_from(l3, [0, 1, 0])
+    ys = np.array([16, 24, 36, 55, 80, 110, 135, 155, 168, 178], float)
+    cx = np.array([-1.5, -1.5, -1.2, -0.8, -0.3, 0.0, 0.0, -0.3, -0.8, -1.2])
+    cz = np.array([7.5, 7.0, 6.0, 4.0, 1.5, 0.0, 0.0, 1.0, 3.0, 5.0])
+    ax = np.array([15.0, 13.0, 10.0, 8.0, 7.3, 7.2, 7.6, 8.6, 10.5, 12.5])
+    az = np.array([9.0, 9.0, 8.2, 7.8, 7.6, 7.8, 8.4, 9.5, 11.0, 12.0])
+    shaft = Tube(ys, cx, cz, ax, az, 18.0, 181.0, end_k=8.0)
+    canal = Tube(ys, cx, cz, ax - 2.6, az - 2.6, 45.0, 150.0, end_k=12.0)
+    head = sphere(Hc, Rh)
+    gt = ellipsoid([5.5, 189.0, -8.0], [8.5, 10.5, 9.5])
+    lt = ellipsoid([-10.5, 179.0, 0.5], [4.0, 6.5, 6.0])
+    groove = capsule([-3.5, 199.0, -13.0], [-3.0, 170.0, -11.0], 2.6)
+    deltoid = ellipsoid([8.0, 128.0, -3.5], [3.0, 15.0, 4.5])
+    teres = ellipsoid([-7.5, 132.0, 2.5], [2.5, 8.0, 3.0])
+    condyle = wheel(Dc, Rc, 14.5, 3.5, R=Rcd)
+    epi_m = ellipsoid(Dc - 15.0 * l3 + np.array([0.0, 10.0, 4.0]), [5.5, 9.0, 7.5])
+    epi_l = ellipsoid(Dc + 14.0 * l3 + np.array([0.0, 11.0, 3.0]), [4.5, 8.0, 6.5])
+    ole_fossa = ellipsoid(Dc + np.array([1.5, 15.0, 9.5]), [7.5, 9.0, 5.0])
+    rad_fossa = ellipsoid(Dc + np.array([2.5, 13.0, -10.0]), [6.0, 6.0, 3.0])
+    noise = Noise(41, amp=0.13)
+
+    def outer(p):
+        d = shaft(p)
+        d = smin(d, head(p), 8.0)
+        d = smin(d, gt(p), 6.0)
+        d = smin(d, lt(p), 4.0)
+        d = smax(d, -groove(p), 2.0)
+        d = smin(d, deltoid(p), 6.0)
+        d = smin(d, teres(p), 4.0)
+        d = smin(d, condyle(p), 6.0)
+        d = smin(d, epi_m(p), 5.0)
+        d = smin(d, epi_l(p), 5.0)
+        d = smax(d, -ole_fossa(p), 3.0)
+        d = smax(d, -rad_fossa(p), 2.5)
+        return d + noise(p)
+
+    def sdf(p):
+        return np.maximum(outer(p), -canal(p))
+
+    def cart(p):
+        q = p - Hc
+        r = _len(q)
+        n_art = normalize([0.0, 0.5, 0.85])                               # la tête regarde vers caudo-proximal
+        tete = (np.abs(r - Rh) < 1.8) & ((q / np.maximum(r, 1e-9)[:, None]) @ n_art > 0.25)
+        w = p - Dc
+        s = w @ l3
+        rad = w - np.outer(s, l3)
+        rr = _len(rad)
+        haut = (rad[:, 1] / np.maximum(rr, 1e-9)) > 0.6                 # secteur proximal (fosses) : pas de cartilage
+        cond = (np.abs(s) < 13.5) & (np.abs(rr - Rc) < 2.0) & ~haut
+        return (tete | cond).astype(float)
+
+    def landmarks(v):
+        L = {}
+        b = 50.0
+        L["hum_head_center"] = Hc.copy()
+        L["hum_dist_center"] = Dc.copy()
+        nF = normalize([-m3[1], m3[0], 0.0])                              # ⊥ à la ligne, vers proximal
+        nF = nF if nF[1] > 0 else -nF
+        L["hum_head_med"] = Hc + Rh * (math.cos(math.radians(b)) * nF + math.sin(math.radians(b)) * m3)
+        L["hum_head_lat"] = Hc + Rh * (math.cos(math.radians(b)) * nF - math.sin(math.radians(b)) * m3)
+        nS = normalize([0.0, c3[2], -c3[1]])
+        nS = nS if nS[1] > 0 else -nS
+        L["hum_head_caud"] = Hc + Rh * (math.cos(math.radians(b)) * nS + math.sin(math.radians(b)) * c3)
+        L["hum_head_cran"] = Hc + Rh * (math.cos(math.radians(b)) * nS - math.sin(math.radians(b)) * c3)
+        nd = normalize([l3[1], -l3[0], 0.0])                              # ⊥ à l'axe du condyle, vers distal
+        nd = nd if nd[1] < 0 else -nd
+        L["hum_dist_med"] = Dc + Rc * nd - 11.0 * l3
+        L["hum_dist_lat"] = Dc + Rc * nd + 11.0 * l3
+        nk = normalize([0.0, -k3[2], k3[1]])
+        nk = nk if nk[1] < 0 else -nk
+        bk = 62.0
+        L["hum_dist_cran"] = Dc + Rc * (math.cos(math.radians(bk)) * nk + math.sin(math.radians(bk)) * k3)
+        L["hum_dist_caud"] = Dc + Rc * (math.cos(math.radians(bk)) * nk - math.sin(math.radians(bk)) * k3)
+        L["hum_cond_med"] = Dc - 14.0 * l3
+        L["hum_cond_lat"] = Dc + 14.0 * l3
+        bas = v[:, 1] < 40.0
+        L["hum_epi_med"] = v[bas][np.argmin(v[bas][:, 0])]
+        L["hum_epi_lat"] = v[bas][np.argmax(v[bas][:, 0])]
+        hautv = v[:, 1] > 165.0
+        L["hum_gt_tip"] = v[hautv][np.argmax(v[hautv][:, 1])]
+        # axe transverse proximal (torsion) : tubercule mineur (médial) -> tubercule majeur (latéral)
+        L["hum_prox_ml_med"] = v[hautv][np.argmin(v[hautv][:, 0])]
+        L["hum_prox_ml_lat"] = v[hautv][np.argmax(v[hautv][:, 0])]
+        y_top, y_bot = float(v[:, 1].max()), float(v[:, 1].min())
+        for f in (25, 75):
+            L[f"hum_shaft_{f}"] = shaft.center(y_top - f / 100 * (y_top - y_bot))
+        return L
+
+    HUMERUS.update(dict(Hc=Hc, Dc=Dc, shaft=shaft))
+    return dict(name="humerus", sdf=sdf, outer=outer, canal=canal,
+                bbox=([-28.0, -4.0, -24.0], [26.0, 206.0, 33.0]), h=0.45, tris=64000, cart=cart, landmarks=landmarks)
+
+
+# ---------------------------------------------------------------- RADIUS ----
+# Axe central arqué : vers crânial (−Z) et un peu vers médial (−X) au milieu, nul aux deux bouts : le segment distal
+# s'écarte du proximal vers caudal (procurvatum normal) et vers latéral (valgus normal).
+RAD_Y0, RAD_Y1 = 8.0, 180.0
+RAD_ARC = (3.3, 9.6)                            # flèches (mm) médiale et crâniale
+
+
+def _rad_centre(y):
+    t = np.clip((np.asarray(y, float) - RAD_Y0) / (RAD_Y1 - RAD_Y0), 0.0, 1.0)
+    s = np.sin(np.pi * t)
+    return -RAD_ARC[0] * s, -RAD_ARC[1] * s
+
+
+def _rad_tube(offset=0.0, y0=RAD_Y0 - 2, y1=RAD_Y1 + 2, end_k=8.0):
+    ys = np.array([2, 8, 22, 40, 70, 110, 140, 160, 172, 180, 186], float)
+    cx, cz = _rad_centre(ys)
+    ax = np.array([13.5, 13.5, 11.0, 9.0, 8.2, 8.0, 8.4, 9.6, 11.0, 11.6, 11.8]) - offset
+    az = np.array([8.5, 8.5, 7.0, 5.6, 5.0, 5.0, 5.3, 6.0, 7.0, 7.4, 7.6]) - offset
+    return Tube(ys, cx, cz, ax, az, y0, y1, end_k=end_k)
+
+
+def _radius_reperes_articulaires(Pp, Pd, y_top, y_bot):
+    """Lignes articulaires du radius sain, construites pour les angles cibles (mêmes définitions que mesurerRadius()
+    du JavaScript : vues propres à chaque articulation, axes anatomiques par les milieux de la diaphyse)."""
+    Lg = y_top - y_bot
+    mil = {}
+    for f in (20, 25, 40, 50, 60, 75, 80):
+        y = y_top - f / 100 * Lg
+        x, z = _rad_centre(y)
+        mil[f] = np.array([float(x), y, float(z)])
+    e2 = normalize(Pp - Pd)
+    ex = np.array([1.0, 0.0, 0.0])
+    e1 = normalize(ex - (ex @ e2) * e2)
+    e3 = np.cross(e1, e2)
+    F2 = lambda q: np.array([q @ e1, q @ e2])
+    S2 = lambda q: np.array([q @ e3, q @ e2])
+    d25, dp, dd = mil[75] - mil[25], mil[40] - mil[20], mil[80] - mil[60]
+    med = _dir_angle(F2(d25), CIBLES_RADIUS["MPRA"], 0, -1)
+    lat = _dir_angle(-F2(d25), CIBLES_RADIUS["LDRA"], 0, +1)
+    cra = _dir_angle(S2(dp), CIBLES_RADIUS["CrPRA"], 0, -1)
+    cau = _dir_angle(-S2(dd), CIBLES_RADIUS["CdDRA"], 0, +1)
+    v3 = lambda a, b, d: normalize(d[0] * a + d[1] * b)
+    return dict(med=v3(e1, e2, med), lat=v3(e1, e2, lat), cran=v3(e3, e2, cra), caud=v3(e3, e2, cau),
+                e1=e1, e2=e2, e3=e3, mil=mil)
+
+
+def build_radius():
+    Pp = np.array([0.0, 189.0, 0.3])            # centre de la surface articulaire proximale (tête radiale)
+    Pd = np.array([0.4, 1.5, 0.8])              # centre de la surface carpienne
+    y_top, y_bot = 190.0, -4.0                  # extrémités approchées (affinées après le maillage)
+    J = _radius_reperes_articulaires(Pp, Pd, y_top, y_bot)
+    # repères des deux articulations : X le long de la ligne de face, Z le long de la ligne de profil
+    Rp = frame_from(-J["med"], np.cross(-J["cran"], -J["med"]))
+    Rd = frame_from(J["lat"], np.cross(J["caud"], J["lat"]))
+    if Rp[:, 1] @ np.array([0, 1.0, 0]) < 0:
+        Rp = frame_from(-J["med"], -np.cross(-J["cran"], -J["med"]))
+    if Rd[:, 1] @ np.array([0, 1.0, 0]) < 0:
+        Rd = frame_from(J["lat"], -np.cross(J["caud"], J["lat"]))
+    shaft = _rad_tube()
+    canal = _rad_tube(2.4, 45.0, 150.0, 12.0)
+    head = ellipsoid(Pp - 6.2 * Rp[:, 1], [11.5, 6.5, 8.0], R=Rp)
+    fovea = sphere(Pp + (15.0 - 1.6) * Rp[:, 1], 15.0)
+    neck = ellipsoid(Pp - 14.0 * Rp[:, 1] + np.array([0.0, 0.0, 0.0]), [9.0, 9.0, 6.5], R=Rp)
+    epi = ellipsoid(Pd + 8.0 * Rd[:, 1], [13.5, 8.5, 8.5], R=Rd)
+    dish = sphere(Pd - (26.0 - 1.4) * Rd[:, 1], 26.0)
+    styl = ellipsoid(Pd + np.array([-13.0, 0.5, 1.2]), [3.4, 6.5, 4.2])
+    noise = Noise(53, amp=0.12)
+
+    def outer(p):
+        d = shaft(p)
+        d = smin(d, neck(p), 6.0)
+        d = smin(d, head(p), 4.0)
+        d = smax(d, -fovea(p), 1.2)
+        d = smin(d, epi(p), 7.0)
+        d = smax(d, -dish(p), 1.2)
+        d = smin(d, styl(p), 3.0)
+        return d + noise(p)
+
+    def sdf(p):
+        return np.maximum(outer(p), -canal(p))
+
+    def cart(p):
+        qp = (p - Pp) @ Rp
+        tete = (qp[:, 1] > -2.2) & (((qp[:, 0] / 10.5) ** 2 + (qp[:, 2] / 7.2) ** 2) < 1.0)
+        qd = (p - Pd) @ Rd
+        carpe = (qd[:, 1] < 2.2) & (((qd[:, 0] / 12.8) ** 2 + (qd[:, 2] / 8.0) ** 2) < 1.0)
+        return (tete | carpe).astype(float)
+
+    def landmarks(v):
+        y_top, y_bot = float(v[:, 1].max()), float(v[:, 1].min())
+        J = _radius_reperes_articulaires(Pp, Pd, y_top, y_bot)
+        L = {"rad_prox_center": Pp.copy(), "rad_dist_center": Pd.copy()}
+        L["rad_head_med"], L["rad_head_lat"] = Pp + 10.0 * J["med"], Pp - 10.0 * J["med"]
+        L["rad_head_cran"], L["rad_head_caud"] = Pp + 6.5 * J["cran"], Pp - 6.5 * J["cran"]
+        L["rad_dist_med"], L["rad_dist_lat"] = Pd - 12.0 * J["lat"], Pd + 12.0 * J["lat"]
+        L["rad_dist_cran"], L["rad_dist_caud"] = Pd - 7.5 * J["caud"], Pd + 7.5 * J["caud"]
+        # axes médio-latéraux des deux articulations (vues propres, torsion) : le long de X
+        L["rad_prox_ml_med"], L["rad_prox_ml_lat"] = Pp - np.array([10.0, 0, 0]), Pp + np.array([10.0, 0, 0])
+        L["rad_dist_ml_med"], L["rad_dist_ml_lat"] = Pd - np.array([12.0, 0, 0]), Pd + np.array([12.0, 0, 0])
+        for f, c in J["mil"].items():
+            L[f"rad_shaft_{f}"] = c          # (recalculés par le JavaScript sur le maillage, comme après correction)
+        bas = v[:, 1] < y_bot + 10.0
+        med = bas & (v[:, 0] < 0)
+        L["rad_styloid"] = v[med][np.argmin(v[med][:, 1])]
+        return L
+
+    RADIUS.update(dict(Pp=Pp, Pd=Pd, Rp=Rp, Rd=Rd, outer=outer, shaft=shaft))
+    return dict(name="radius", sdf=sdf, outer=outer, canal=canal,
+                bbox=([-22.0, -10.0, -22.0], [20.0, 198.0, 16.0]), h=0.4, tris=60000, cart=cart, landmarks=landmarks)
+
+
+# ---------------------------------------------------------------- ULNA ------
+ULNA_PTS = [[-1.0, 233.0, 21.0], [-1.5, 222.0, 19.0], [-2.0, 206.0, 17.0], [-1.0, 190.0, 15.5], [1.5, 170.0, 12.0],
+            [4.5, 140.0, 6.5], [7.0, 100.0, 1.0], [10.0, 60.0, 1.5], [14.0, 25.0, 3.0], [18.5, 6.0, 4.0], [19.0, -3.0, 3.5]]
+ULNA_R = [8.5, 8.0, 7.5, 6.8, 5.2, 4.3, 3.6, 3.1, 3.0, 3.6, 3.0]
+
+
+def build_ulna():
+    if "outer" not in RADIUS:
+        build_radius()
+    rad = RADIUS["outer"]
+    corps = chain(ULNA_PTS, ULNA_R)
+    tuber = ellipsoid([-1.0, 231.0, 22.0], [7.5, 6.0, 7.0])
+    ancone = ellipsoid([-2.0, 208.0, 9.5], [5.0, 4.0, 4.0])
+    coronoide = ellipsoid([-7.0, 189.0, 9.5], [3.5, 3.0, 4.0])
+    encoche = sphere([-2.0, 199.0, 2.5], 9.5)                      # incisure trochléaire (face crâniale)
+    styl = ellipsoid([19.0, -1.0, 3.5], [3.2, 5.0, 3.5])
+    noise = Noise(61, amp=0.1)
+
+    def outer(p):
+        d = smin(corps(p), tuber(p), 5.0)
+        d = smin(d, ancone(p), 3.0)
+        d = smin(d, coronoide(p), 2.5)
+        d = smax(d, -encoche(p), 1.5)
+        d = smin(d, styl(p), 3.0)
+        d = smax(d, -(rad(p) - 0.8), 1.0)                          # jamais dans le radius (0,8 mm d'écart)
+        return d + noise(p)
+
+    def cart(p):
+        q = p - np.array([-2.0, 199.0, 2.5])
+        notch = (np.abs(_len(q) - 9.5) < 1.8) & (p[:, 1] > 188.0) & (p[:, 1] < 210.0)
+        bout = p[:, 1] < 1.0
+        return (notch | bout).astype(float)
+
+    def landmarks(v):
+        L = {"uln_olecranon": v[np.argmax(v[:, 1])], "uln_styloid": v[np.argmin(v[:, 1])]}
+        sel = (v[:, 1] > 125.0) & (v[:, 1] < 160.0)
+        L["uln_prox_center"] = v[sel].mean(0)
+        return L
+
+    return dict(name="ulna", sdf=outer, outer=outer, bbox=([-14.0, -12.0, -10.0], [26.0, 242.0, 32.0]),
+                h=0.35, tris=24000, cart=cart, landmarks=landmarks)
+
+
+def calibration_avant(LM):
+    """Angles de l'os sain (patte avant), mesurés comme dans l'application (contrôle)."""
+    out = {}
+    H = LM["humerus"]
+    dm = normalize(H["hum_dist_center"] - H["hum_head_center"])
+    F = lambda q: np.array([q[0], q[1]])
+    S = lambda q: np.array([q[2], q[1]])
+    out["mMPHA"] = _angU(F(H["hum_head_med"] - H["hum_head_lat"]), F(dm))
+    out["mLDHA"] = _angU(F(H["hum_dist_lat"] - H["hum_dist_med"]), -F(dm))
+    out["mCaPHA"] = _angU(S(H["hum_head_caud"] - H["hum_head_cran"]), S(dm))
+    out["mCrDHA"] = _angU(S(H["hum_dist_cran"] - H["hum_dist_caud"]), -S(dm))
+    out["humerus_length"] = float(np.linalg.norm(H["hum_dist_center"] - H["hum_head_center"]))
+    R = LM["radius"]
+    out["radius_length"] = float(np.linalg.norm(R["rad_prox_center"] - R["rad_dist_center"]))
+    return out
+
+
+def ajouter_avant(preview=None):
+    """Construit humérus, radius et ulna et les AJOUTE au paquet existant (build/bones_pack.*) sans régénérer les os
+    du membre pelvien (leurs maillages restent identiques octet pour octet)."""
+    meta = json.loads((BUILD / "bones_pack.json").read_text(encoding="utf-8"))
+    ancien = gzip.decompress((BUILD / "bones_pack.bin.gz").read_bytes())
+    raw = bytearray()
+    for n in ("humerus", "radius", "ulna"):                     # version précédente de la patte avant : retirée
+        meta["bones"].pop(n, None)
+        meta["landmarks"].pop(n, None)
+    for n, info in meta["bones"].items():                       # os du membre pelvien : octets recopiés tels quels
+        for key in ("pos", "idx", "ao", "cart", "med"):
+            off, size = info[key]
+            while len(raw) % 4:
+                raw.append(0)
+            info[key] = [len(raw), size]
+            raw.extend(ancien[off:off + size])
+    meshes, LM = {}, {}
+    for b in (build_humerus, build_radius, build_ulna):
+        spec = b()
+        v, f = mesh_bone(spec)
+        ao, cart, med = bake_attributes(spec, v, f)
+        LM[spec["name"]] = {k: np.asarray(x, float) for k, x in spec["landmarks"](v).items()}
+        meshes[spec["name"]] = dict(v=v, f=f, ao=ao, cart=cart, med=med)
+    if preview:
+        render_preview(meshes, preview)
+
+    def add(arr):
+        while len(raw) % 4:
+            raw.append(0)
+        o = len(raw)
+        b = arr.tobytes()
+        raw.extend(b)
+        return o, len(b)
+
+    for name, m in meshes.items():
+        v, f = m["v"], m["f"]
+        lo, hi = v.min(0), v.max(0)
+        scale = (hi - lo) / 65535.0
+        q = np.round((v - lo) / scale).astype(np.uint16)
+        idx_t = np.uint16 if len(v) < 65536 else np.uint32
+        info = {"nv": int(len(v)), "nf": int(len(f)), "lo": lo.tolist(), "scale": scale.tolist(), "index32": bool(idx_t == np.uint32)}
+        info["pos"] = add(q.reshape(-1))
+        info["idx"] = add(f.astype(idx_t).reshape(-1))
+        info["ao"] = add(np.round(np.clip(m["ao"], 0, 1) * 255).astype(np.uint8))
+        info["cart"] = add(np.round(np.clip(m["cart"], 0, 1) * 255).astype(np.uint8))
+        info["med"] = add(np.round(np.clip(m["med"], 0, 1) * 255).astype(np.uint8))
+        meta["bones"][name] = info
+        meta["landmarks"][name] = {k: [round(float(c), 4) for c in x] for k, x in LM[name].items()}
+    # axe central vrai (apex des déformités) et extrémités (niveaux en fraction de la longueur)
+    vr, vh = meshes["radius"]["v"], meshes["humerus"]["v"]
+    ys = np.arange(float(np.ceil(vr[:, 1].min())) + 2, float(vr[:, 1].max()) - 2, 2.0)
+    cx, cz = _rad_centre(ys)
+    meta["centerline"]["radius"] = [[round(float(y), 2), round(float(x), 3), round(float(z), 3)] for y, x, z in zip(ys, cx, cz)]
+    ys = np.arange(float(np.ceil(vh[:, 1].min())) + 2, float(vh[:, 1].max()) - 2, 2.0)
+    meta["centerline"]["humerus"] = [[round(float(y), 2), round(float(x), 3), round(float(z), 3)] for x, y, z in HUMERUS["shaft"].center(ys)]
+    meta["axis"]["radius"] = {"y_top": float(vr[:, 1].max()), "y_bot": float(vr[:, 1].min())}
+    meta["axis"]["humerus"] = {"y_top": float(vh[:, 1].max()), "y_bot": float(vh[:, 1].min())}
+    meta.setdefault("group", {}).update({"humerus": "humerus", "radius": "radius", "ulna": "radius"})
+    rep = calibration_avant(LM)
+    meta["calibration"].update(rep)
+    print("\nCalibration (patte avant) :")
+    for k, x in rep.items():
+        print(f"  {k:20s} {x:8.2f}")
+    gz = gzip.compress(bytes(raw), 9)
+    (BUILD / "bones_pack.bin.gz").write_bytes(gz)
+    (BUILD / "bones_pack.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    print(f"Paquet : brut {len(raw) / 1e6:.2f} Mo, gzip {len(gz) / 1e6:.2f} Mo")
 
 
 # =============================================================================
@@ -1145,5 +1520,10 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="*", default=None, help="os à générer (aperçu rapide)")
     ap.add_argument("--preview", default=None, help="chemin PNG de l'aperçu")
+    ap.add_argument("--avant", action="store_true",
+                    help="patte avant : ajoute humérus, radius et ulna au paquet existant (sans toucher au membre pelvien)")
     a = ap.parse_args()
-    run(only=a.only, preview=a.preview)
+    if a.avant:
+        ajouter_avant(preview=a.preview)
+    else:
+        run(only=a.only, preview=a.preview)

@@ -24,13 +24,13 @@ CT-CORA3D/
 
 \section{Le programme de calcul : \texorpdfstring{\fichier{code_source/}}{code\_source/}}
 
-\fiche{parametres.py}{198 lignes}
+\fiche{parametres.py}{220 lignes}
 \textbf{Rôle} : tous les réglages du programme, au même endroit, chacun avec son origine (document de cadrage,
 littérature ou mesure sur les scanners du projet). Aucune autre valeur « magique » ne doit apparaître dans les scripts.
 Il définit aussi les dossiers : le dossier du projet, celui des scanners (\fichier{dicom/}), celui des résultats
 (\fichier{resultats/}) et celui des exemples livrés (\fichier{exemples/}). Toutes les valeurs sont listées à l'\cref{ann:parametres}.
 
-\fiche{etape1_lecture_dicom.py}{251 lignes}
+\fiche{etape1_lecture_dicom.py}{254 lignes}
 \textbf{Rôle} : inventaire des séries d'un dossier et construction du volume (\cref{chap:lecture}).
 \textbf{Entrée} : un dossier DICOM. \textbf{Sorties} : objets \code{Serie} et \code{Volume} (en mémoire).
 \textbf{Fonctions} : \code{inventaire()} (fouille et regroupement par série), \code{charger()} (tri le long de la
@@ -38,7 +38,7 @@ normale, contrôles, rééchantillonnage, conversion en HU, matrice $\mt{A}$), \
 \code{trouver()} (série par son nom) ; la classe \code{Volume} convertit indices et millimètres
 (\code{vers_lps()}, \code{vers_indices()}).
 
-\fiche{etape2_segmentation.py}{374 lignes}
+\fiche{etape2_segmentation.py}{425 lignes}
 \textbf{Rôle} : séparer les os (\cref{chap:segmentation}). \textbf{Entrée} : le \code{Volume}. \textbf{Sortie} :
 un objet \code{Segmentation} (étiquettes, image lissée, géométrie de la zone recadrée).
 \textbf{Fonctions} : \code{recadrage()}, \code{lisser()}, \code{graines_automatiques()} (seuil qui monte),
@@ -47,27 +47,27 @@ un objet \code{Segmentation} (étiquettes, image lissée, géométrie de la zone
 \code{raffiner()}, \code{boule()} ; \code{depuis_fichier()} relit une segmentation enregistrée ;
 \code{boite_englobante()} calcule une boîte englobante 50 fois plus vite que la méthode classique.
 
-\fiche{etape3_identification.py}{644 lignes}
+\fiche{etape3_identification.py}{743 lignes}
 \textbf{Rôle} : nommer les os et corriger la segmentation (\cref{chap:identification}). \textbf{Entrées} : la
 \code{Segmentation}, les points de l'utilisateur. \textbf{Sorties} : noms, raisons, repère de la tête du fémur.
 \textbf{Fonctions} : \code{decrire()} (descripteurs, ACP), \code{identifier()} (les 13 règles), \code{tete_femorale()}
 et \code{ajuster_sphere()} (chapeau haut-de-forme et RANSAC), \code{separer_fibula()}, \code{separer_par_points()},
 \code{nettoyer_morceaux()}, \code{nommer_cotes()}.
 
-\fiche{etape4_maillage.py}{396 lignes}
+\fiche{etape4_maillage.py}{397 lignes}
 \textbf{Rôle} : un STL étanche par os et la segmentation au format de 3D Slicer (\cref{chap:maillage}).
 \textbf{Sorties} : \fichier{<os>.stl}, \fichier{segmentation.seg.nrrd}, les mesures de chaque maillage.
 \textbf{Fonctions} : \code{exports()} (un fichier par os, plus le groupe « tarse »), \code{remplir()},
 \code{mailler()}, \code{affiner_demi_hauteur()}, \code{controle()}, \code{bords_touches()}, \code{ecrire_stl()},
 \code{ecrire_seg_nrrd()}, \code{lire_seg_nrrd()}, \code{exporter()}.
 
-\fiche{etape5_controle.py}{267 lignes}
+\fiche{etape5_controle.py}{250 lignes}
 \textbf{Rôle} : sensibilité au seuil, aperçus et rapports (\cref{sec:sensibilite}). \textbf{Sorties} :
 \fichier{rapport.md}, \fichier{rapport.json}, \fichier{apercu_3d.png}, \fichier{apercu_coupes.png},
 \fichier{reperes_auto.mrk.json}. \textbf{Fonctions} : \code{sensibilite_seuil()}, \code{apercu_3d()},
 \code{apercu_coupes()}, \code{markups()}, \code{rapport_md()}, \code{controler()}.
 
-\fiche{etape6_reperes.py}{1236 lignes}
+\fiche{etape6_reperes.py}{1625 lignes}
 \textbf{Rôle} : repère, côté, complétude, repères anatomiques, angles et torsion du fémur et du tibia
 (\cref{chap:reperes}). \textbf{Entrées} : les STL du dossier de résultats (et la fibula, la tête du fémur).
 \textbf{Sorties} : \fichier{cora_<os>.json}, \fichier{cora_<os>.bin}, \fichier{cora_<os>.png}, \fichier{cora_cas.json}.
@@ -78,7 +78,7 @@ et \code{ajuster_sphere()} (chapeau haut-de-forme et RANSAC), \code{separer_fibu
 \code{torsion()}, \code{calibration()}, \code{normales()}, \code{traiter_os()}, \code{choisir_cible()}. Ligne de
 commande : \code{python etape6_reperes.py [dossiers] [--os tibia]}.
 
-\fiche{etape7_guide.py}{2032 lignes}
+\fiche{etape7_guide.py}{2265 lignes}
 \textbf{Rôle} : guide de coupe (deux moitiés reliées par des ponts sécables) et guide de réduction, avec leurs
 contrôles (\cref{chap:guides}). \textbf{Entrées} : \fichier{prescription.json}, le maillage de l'os planifié, les os voisins et
 le cartilage. \textbf{Sorties} : \fichier{guide_coupe.stl}, \fichier{guide_reduction.stl}, \fichier{guide_coupe_scanner.stl}, \fichier{os_corrige.stl},
@@ -92,7 +92,7 @@ cas), \code{Grille}, \code{distance_signee()}, \code{DistanceSurface}, \code{dis
 \code{protocole()},
 \code{dimensions_guide()}, \code{assurer_jeu()}, \code{exporter()}.
 
-\fiche{dessin_guide.py}{1230 lignes}
+\fiche{dessin_guide.py}{1231 lignes}
 \textbf{Rôle} : les plans 2D du guide, générique (cotes en symboles) et coté (ce cas), en SVG, PDF et PNG, présentés
 comme des plans de pièce industrielle (normes ISO). \textbf{Méthode} : projections orthogonales en projection
 européenne, parties cachées par un tampon de profondeur en numpy, arêtes visibles en vecteurs ; coupe exacte
@@ -110,36 +110,40 @@ européenne, parties cachées par un tampon de profondeur en numpy, arêtes visi
 \textbf{Rôle} : n'importer que les classes de VTK utilisées (0,5~s au lieu de 2,2~s au démarrage). Usage :
 \code{import vtk_leger as vtk}.
 
+\fiche{rendu_apercu.py}{110 lignes} Aperçus 3D en PNG (os segmentés à l'étape 5, guides à l'étape 7), sans VTK : il reprend le tampon de profondeur en numpy des plans 2D. Remplace pyvista depuis le 01/12/2026 (application autonome plus légère).
+
 \fiche{calibration_reperes.json}{fichier de données}
 \textbf{Rôle} : cache des écarts de définition des angles (\cref{sec:calibration}), recalculé si
 \fichier{etape6_reperes.py} change.
 
 \section{Les tests : \texorpdfstring{\fichier{code_source/tests/}}{code\_source/tests/}}
 
-\fiche{test_chaine.py}{172 lignes} Faux scanner écrit en DICOM, de géométrie connue ; contrôle de bout en bout des
+\fiche{tout_tester.py}{65 lignes} Lance les six suites de tests en une commande (environ 1~min) et donne le bilan ; le détail d'une suite n'est affiché que si elle échoue.
+
+\fiche{test_chaine.py}{171 lignes} Faux scanner écrit en DICOM, de géométrie connue ; contrôle de bout en bout des
 étapes 1 à 5 (14 contrôles).
 
 \fiche{test_reperes.py}{149 lignes} Os fictif dans des poses au hasard (repères exacts connus) et os du lévrier
 (40 contrôles).
 
-\fiche{test_guide.py}{378 lignes} Guides sur un os coudé synthétique (prescriptions écrites à la main) et sur les os du
+\fiche{test_guide.py}{381 lignes} Guides sur un os coudé synthétique (prescriptions écrites à la main) et sur les os du
 lévrier ; option \code{--rapide}.
 
 \fiche{modele_cora.py}{33 lignes} Lit l'os fictif (\fichier{cora/build/bones_pack.*}) depuis Python, pour les tests.
 
-\fiche{campagne_export.mjs}{111 lignes} Génère les cas d'une campagne de guides (planification par le cœur
+\fiche{campagne_export.mjs}{114 lignes} Génère les cas d'une campagne de guides (planification par le cœur
 JavaScript, os, voisins et cartilage déformés).
 
-\fiche{campagne_guides.py}{519 lignes} Construit les guides des cas en parallèle et les contrôle « avec l'œil du
+\fiche{campagne_guides.py}{488 lignes} Construit les guides des cas en parallèle et les contrôle « avec l'œil du
 chirurgien » ; écrit \fichier{rapport_campagne.md} et \fichier{resultats_campagne.jsonl}. Options \code{--processus},
 \code{--filtre}, \code{--reprendre}, \code{--rapport}.
 
-\fiche{campagne_strategie.mjs}{209 lignes} Campagne de la stratégie (préréglages et cas au hasard, règles R1 à R9) ;
+\fiche{campagne_strategie.mjs}{201 lignes} Campagne de la stratégie (préréglages et cas au hasard, règles R1 à R9) ;
 option \code{--exporter} pour préparer une campagne de guides.
 
 \section{La planification : \texorpdfstring{\fichier{code_source/cora/}}{code\_source/cora/}}
 
-\fiche{app/cora_simple.js}{1727 lignes}
+\fiche{app/cora_simple.js}{2415 lignes}
 \textbf{Rôle} : le cœur de calcul de la planification, sans graphisme, utilisable sous Node (\cref{chap:planification}).
 \textbf{Contenu} : vecteurs 2D et 3D, rotations (Rodrigues) et transformations rigides, réglages, préréglages
 cliniques, paramètres du guide générique, valeurs publiées, \code{modeleReel()} (os segmenté au format du modèle),
@@ -148,42 +152,43 @@ cliniques, paramètres du guide générique, valeurs publiées, \code{modeleReel
 \code{prescription()}, \code{mesuresTorsion()}, \code{planTorsion()}, \code{clipMesh()} (découpe de maillages),
 \code{stlBinary()}.
 
-\fiche{app/modules/10_base.js}{154 lignes} Utilitaires de l'interface (DOM, formatage), décodage du modèle osseux, et
+\fiche{app/modules/10_base.js}{162 lignes} Utilitaires de l'interface (DOM, formatage), décodage du modèle osseux, et
 la liste des références bibliographiques avec leurs DOI.
 
 \fiche{app/modules/20_scene.js}{200 lignes} La scène 3D : rendu, caméra orthographique (comme une radiographie),
 matériaux, et outils de dessin des tracés (lignes, points, arcs d'angle, plans, étiquettes).
 
-\fiche{app/modules/30_os.js}{274 lignes} Les os dans la scène : os déformé, os sain en fantôme, fragments de
+\fiche{app/modules/30_os.js}{328 lignes} Les os dans la scène : os déformé, os sain en fantôme, fragments de
 l'ostéotomie, broches, os tordu de l'étape « torsion ».
 
-\fiche{app/modules/40_etapes.js}{1137 lignes} Les 13 étapes : titre, vue, légende et texte explicatif de chacune, avec
+\fiche{app/modules/40_etapes.js}{1368 lignes} Les 14 étapes : titre, vue, légende et texte explicatif de chacune, avec
 leurs chiffres et leurs sources.
 
 \fiche{app/modules/45_export.js}{134 lignes} L'export pour le guide : archive ZIP (prescription, STL de l'os et des
 voisins, carte du cartilage, mode d'emploi), écrite sans bibliothèque.
 
-\fiche{app/modules/50_main.js}{1044 lignes} Le programme principal de l'onglet : état, panneaux, curseurs, sources (os
+\fiche{app/modules/50_main.js}{1180 lignes} Le programme principal de l'onglet : état, panneaux, curseurs, sources (os
 segmenté ou fictif), caméra, animation de la correction, construction des guides par le serveur, rendu à la demande
 (\code{demanderImage()}).
 
-\fiche{app/index.src.html}{401 lignes} Le gabarit de la page : structure et styles.
+\fiche{app/index.src.html}{402 lignes} Le gabarit de la page : structure et styles.
 
-\fiche{build_app.py}{97 lignes} Assemble le gabarit, le cœur, les modules, Three.js, les polices et l'os fictif en un
+\fiche{build_app.py}{98 lignes} Assemble le gabarit, le cœur, les modules, Three.js, les polices et l'os fictif en un
 seul fichier, \fichier{application/interface/cora/index.html}. À relancer après toute modification du JavaScript.
 
-\fiche{generate_bones.py}{1149 lignes} Fabrique l'os fictif (fémur, tibia, fibula, rotule, fabelles d'un chien de
-30~kg) par fonctions de distance et marching cubes, avec ses repères exacts et sa carte de cartilage ; écrit
-\fichier{build/bones_pack.json} et \fichier{bones_pack.bin.gz}.
+\fiche{generate_bones.py}{1529 lignes} Fabrique l'os fictif (fémur, tibia, fibula, rotule, fabelles d'un chien de
+30~kg ; humérus, radius et ulna de la patte avant avec l'option \code{--avant}) par fonctions de distance et marching
+cubes, avec ses repères exacts et sa carte de cartilage ; écrit \fichier{build/bones_pack.json} et
+\fichier{bones_pack.bin.gz}.
 
-\fiche{tests/test_cas.mjs}{163 lignes} Planification sur l'os fictif : 12 cas, une grille d'amplitudes et de niveaux,
+\fiche{tests/test_cas.mjs}{175 lignes} Planification sur l'os fictif : 24 cas (dont la patte avant), 504 variantes d'amplitudes et de niveaux,
 la torsion ; vérifie $\theta$, $F$, $S$, la formule de l'angle vrai, le CORA, la correction et les broches.
 
-\fiche{tests/test_reel.mjs}{138 lignes} Planification sur les os segmentés, tels quels puis avec six déformités de test.
+\fiche{tests/test_reel.mjs}{182 lignes} Planification sur les os segmentés, tels quels puis avec six déformités de test.
 
 \section{L'application : \texorpdfstring{\fichier{application/}}{application/}}
 
-\fiche{serveur.py}{1027 lignes} Le serveur local et les actions (inventaire, ouverture, segmentation, corrections,
+\fiche{serveur.py}{1078 lignes} Le serveur local et les actions (inventaire, ouverture, segmentation, corrections,
 guides) ; sert l'interface ; lance la fenêtre (\cref{sec:serveur}). Options : \code{--port}, \code{--sans-fenetre},
 \code{--dossier}.
 
@@ -195,7 +200,7 @@ lanceurs.
 
 \fiche{interface/index.html}{130 lignes} La page à deux onglets (thème clair ou sombre, bouton Quitter).
 
-\fiche{interface/ct/}{app.js 828, index.html 205 lignes} L'onglet \ui{Segmentation CT} : liste des séries, coupes,
+\fiche{interface/ct/}{app.js 861, index.html 205 lignes} L'onglet \ui{Segmentation CT} : liste des séries, coupes,
 os en 3D, corrections.
 
 \fiche{interface/cora/index.html}{fichier produit} L'onglet \ui{Planification CORA}, assemblé par
@@ -211,7 +216,7 @@ appelé par \fichier{CT-CORA3D.app}.
 \fiche{icone/creer_icone.py}{68 lignes} Dessine l'icône (coupe de scanner, fémur, axes et CORA) aux formats PNG, ICNS
 et ICO.
 
-\fiche{requirements.txt}{liste} Les bibliothèques Python : numpy, scipy, pydicom, SimpleITK, vtk, trimesh, pyvista,
+\fiche{requirements.txt}{liste} Les bibliothèques Python : numpy, scipy, pydicom, SimpleITK, vtk, trimesh,
 matplotlib, pillow, manifold3d.
 
 \section{Les documents : \texorpdfstring{\fichier{documents/}}{documents/}}

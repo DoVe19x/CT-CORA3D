@@ -25,11 +25,6 @@ OS_CONTROLES = ("femur", "tibia", "fibula", "talus", "calcaneus", "tarse", "pate
 
 
 # =============================================================================== sensibilité au seuil (H2)
-def surface(m):
-    """Voxels de surface d'un masque (voxels de l'objet qui touchent le fond par une face)."""
-    return m & ~ndi.binary_erosion(m, iterations=1, border_value=0)
-
-
 def champ(plein, esp):
     """Masque plein légèrement flouté (comme avant le maillage) : la surface est l'isovaleur 0,5."""
     return ndi.gaussian_filter(plein.astype(np.float32), sigma=P.SIGMA_MAILLAGE_MM / np.asarray(esp))
@@ -96,28 +91,16 @@ def sensibilite_seuil(seg, etiquettes, delta=None):
 
 # =============================================================================== aperçus
 def apercu_3d(dossier, bilan, chemin):
-    """Rendu des STL exportés (deux vues), sans fenêtre."""
-    import pyvista as pv
-    pv.OFF_SCREEN = True
+    """Rendu des STL exportés (deux vues), sans fenêtre : moteur numpy de rendu_apercu.py (ni VTK ni pyvista)."""
+    import rendu_apercu as R
     noms = [n for n in bilan if not (n == "tarse" and any(k in bilan for k in ("talus", "calcaneus")))]
     if not noms:
         return
-    pl = pv.Plotter(off_screen=True, window_size=(1600, 900), shape=(1, 2), border=False)
-    for k in range(2):
-        pl.subplot(0, k)
-        pl.set_background("white")
-        for n in noms:
-            m = pv.read(str(Path(dossier) / bilan[n]["fichier"]))
-            pl.add_mesh(m, color=E4.couleur(n), smooth_shading=True, specular=0.25)
-        if k == 0:
-            pl.view_xz()
-        else:
-            pl.view_yz()
-        pl.camera.up = (0, 0, 1)
-        pl.reset_camera()
-        pl.add_text(["vue de face (x, z)", "vue de profil (y, z)"][k], font_size=10, color="black")
-    pl.screenshot(str(chemin))
-    pl.close()
+    objets = [(*R.lire_stl(Path(dossier) / bilan[n]["fichier"]), E4.couleur(n)) for n in noms]
+    # repère LPS : vue de face depuis l'avant (−y), vue de profil depuis la gauche (+x) ; la tête (+z) en haut
+    R.assembler(chemin, [("vue de face (x, z)", R.image(objets, R.vue([0, -1, 0], [0, 0, 1]), 780, 840)),
+                         ("vue de profil (y, z)", R.image(objets, R.vue([1, 0, 0], [0, 0, 1]), 780, 840))],
+                largeur_px=1600, hauteur_px=900)
 
 
 def apercu_coupes(seg, volume, chemin):
@@ -178,7 +161,7 @@ def rapport_md(r):
               f"*Calcul du {r['date']} (durée {r['duree_s']} s).*", "",
               "## Série DICOM", "",
               "| Élément | Valeur |", "|---|---|",
-              f"| Patient / étude | {i.get('patient', '')} · {i.get('date', '')} · {i.get('description', '')} |",
+              f"| Étude | {i.get('date', '')} · {i.get('description', '')} |",
               f"| Scanner | {i.get('fabricant', '')}, noyau {i.get('noyau', '')}, {i.get('kv', '')} kV |",
               f"| Volume | {' × '.join(map(str, i['dimensions_kji']))} voxels (coupes × lignes × colonnes) |",
               f"| Voxel | {i['espacement_kji_mm'][0]:.3f} × {i['espacement_kji_mm'][1]:.3f} × {i['espacement_kji_mm'][2]:.3f} mm |",

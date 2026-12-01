@@ -1,0 +1,250 @@
+{
+  "schema_version": "v2.2",
+  "generateur": "CT-CORA3D (PMD2, ECAM), os segmenté sur CT : 2e os (ulna), suit la correction du radius",
+  "os": "ulna",
+  "cote": "droit",
+  "unites": "mm",
+  "fichier_maillage": "ulna_deforme.stl",
+  "repere": "X latéral, Y proximal, Z caudal (repère du maillage)",
+  "deformite": {
+    "theta_deg": 20.7536,
+    "suit": "radius"
+  },
+  "strategie": {
+    "type_coin": "section",
+    "regle_paley": null,
+    "abord": "caudo-latéral",
+    "abord_non_usuel": false,
+    "faisable_abord_usuel": true,
+    "voisin_sur_lame": null,
+    "charniere_profondeur_mm": 0,
+    "coin_mixte": false,
+    "configuration_broches": "1+1",
+    "osteotomie_complete": true,
+    "suit_os": "radius",
+    "type_coin_premier_os": "fermeture",
+    "niveau_coupe_mm": 0,
+    "niveau_coupe_fraction": 0.642
+  },
+  "charniere": {
+    "point": [
+      12.3648,
+      49.2322,
+      8.9168
+    ],
+    "direction": [
+      -0.7294,
+      0.1203,
+      0.6734
+    ],
+    "d_mm": 0,
+    "marge_mm": 0,
+    "axe_correction_point": [
+      12.3648,
+      49.2322,
+      8.9168
+    ]
+  },
+  "plans_coupe": [
+    {
+      "point": [
+        12.3648,
+        49.2322,
+        8.9168
+      ],
+      "normale": [
+        0.2153,
+        -0.894,
+        0.3929
+      ],
+      "profondeur": "complete"
+    }
+  ],
+  "correction": {
+    "angle_deg": 0,
+    "derotation_deg": 0,
+    "T_4x4": [
+      [
+        0.926036,
+        0.307453,
+        0.218928,
+        -15.101106
+      ],
+      [
+        -0.251316,
+        0.935037,
+        -0.250092,
+        3.653677
+      ],
+      [
+        -0.281597,
+        0.176574,
+        0.943146,
+        -10.609029
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "suit": "fragment distal du radius"
+  },
+  "broches": [
+    {
+      "fragment": "proximal",
+      "point_axe": [
+        8.9855,
+        55.7991,
+        4.5863
+      ],
+      "direction": [
+        -0.9663,
+        -0.2533,
+        -0.0468
+      ],
+      "diametre_mm": 1.6
+    },
+    {
+      "fragment": "distal",
+      "point_axe": [
+        15.6806,
+        37.5462,
+        11.8146
+      ],
+      "direction": [
+        -0.9663,
+        -0.2533,
+        -0.0468
+      ],
+      "diametre_mm": 1.6
+    }
+  ],
+  "broches_reduction": [
+    {
+      "fragment": "proximal",
+      "point_axe": [
+        8.9855,
+        55.7991,
+        4.5863
+      ],
+      "direction": [
+        -0.9663,
+        -0.2533,
+        -0.0468
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    },
+    {
+      "fragment": "distal",
+      "point_axe": [
+        15.6806,
+        37.5462,
+        11.8146
+      ],
+      "direction": [
+        -0.9663,
+        -0.2533,
+        -0.0468
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    }
+  ],
+  "placement_broches": {
+    "rotation_deg": -40,
+    "inclinaison_deg": 0,
+    "distance_coupe_mm": [
+      8.3,
+      12.3
+    ],
+    "contraintes_respectees": true
+  },
+  "guide": {
+    "face_appui": [
+      0.6493,
+      0.4316,
+      0.6262
+    ],
+    "axe_os": [
+      0.2153,
+      -0.894,
+      0.3929
+    ],
+    "axe_distal": [
+      0.2153,
+      -0.894,
+      0.3929
+    ],
+    "centre_section": [
+      12.3648,
+      49.2322,
+      8.9168
+    ]
+  },
+  "guide_reduction": false,
+  "premier_os": {
+    "os": "radius",
+    "type_coin": "fermeture",
+    "plans_coupe": [
+      {
+        "point": [
+          1.4844,
+          54.8024,
+          -3.5118
+        ],
+        "normale": [
+          0.0021,
+          -1,
+          0.0027
+        ]
+      },
+      {
+        "point": [
+          1.4844,
+          54.8024,
+          -3.5118
+        ],
+        "normale": [
+          0.2525,
+          -0.9339,
+          0.2531
+        ]
+      }
+    ],
+    "T_4x4": [
+      [
+        0.926036,
+        0.307453,
+        0.218928,
+        -15.101106
+      ],
+      [
+        -0.251316,
+        0.935037,
+        -0.250092,
+        3.653677
+      ],
+      [
+        -0.281597,
+        0.176574,
+        0.943146,
+        -10.609029
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ]
+  },
+  "prevision": {
+    "ecart_bouts_ulna_mm": 7.7
+  },
+  "alertes": [
+    "broches de l'ulna tournées de -40° autour de l'os (radius ou ses broches évités)"
+  ]
+}

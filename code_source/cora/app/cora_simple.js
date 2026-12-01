@@ -102,16 +102,20 @@ export const RT = {
 };
 
 // ------------------------------------------------------------------ les cas --
-export const OS = ['femur', 'tibia'];
+export const OS = ['femur', 'tibia', 'radius', 'humerus'];
 export const FRONTAL = ['varus', 'valgus'];
 export const SAGITTAL = ['aucun', 'procurvatum', 'recurvatum'];
-// Le RADIUS (patte avant ; os segmenté seulement, pas d'os fictif) suit la logique du tibia : deux articulations à lignes
+// Le RADIUS (patte avant ; os segmenté ou os fictif) suit la logique du tibia : deux articulations à lignes
 // articulaires médio-latérales et crânio-caudales, un os voisin fin et parallèle (l'ulna, comme la fibula), deux
 // processus styloïdes (comme les malléoles). Ses repères reçoivent aussi les noms de ceux du tibia (modeleReel), si bien
 // que tout ce qui est commun (cadres articulaires, broches, guide…) est partagé ; ses axes (axesRadius), ses angles
 // (mesurerRadius) et ses valeurs normales lui sont propres.
-export const commeTibia = (bone) => bone === 'tibia' || bone === 'radius';
-export const NOM_OS = { femur: 'Fémur', tibia: 'Tibia', radius: 'Radius' };
+// L'HUMÉRUS (patte avant, os fictif ; os segmenté : repères de l'étape 6 à venir) suit aussi la logique du tibia : axe
+// mécanique du centre de la tête au centre du condyle, deux articulations à lignes articulaires de face et de profil ;
+// angles mMPHA, mLDHA (face), mCaPHA, mCrDHA (profil) (Wood et al. 2014). Ses repères (hum_*) reçoivent aussi les noms
+// de leurs équivalents tibiaux (ALIAS_HUMERUS).
+export const commeTibia = (bone) => bone === 'tibia' || bone === 'radius' || bone === 'humerus';
+export const NOM_OS = { femur: 'Fémur', tibia: 'Tibia', radius: 'Radius', humerus: 'Humérus' };
 export function casDe(id) {
   const [bone, frontal, sagittal = 'aucun'] = id.split('-');
   const titre = `${NOM_OS[bone]} ${frontal}${sagittal === 'aucun' ? '' : ' + ' + sagittal}`;
@@ -126,7 +130,9 @@ export const CAS = OS.flatMap((b) => FRONTAL.flatMap((f) => SAGITTAL.map((s) => 
 export const REGLAGES = {
   femur: { thetaF: 15, thetaS: 10, niveau: 0.72, largeur: 14, niveaux: [0.62, 0.82], thetasF: [5, 30], thetasS: [3, 25] },
   tibia: { thetaF: 15, thetaS: 10, niveau: 0.60, largeur: 12, niveaux: [0.25, 0.85], thetasF: [5, 30], thetasS: [3, 25] },
-  radius: { thetaF: 15, thetaS: 10, niveau: 0.60, largeur: 12, niveaux: [0.25, 0.85], thetasF: [5, 30], thetasS: [3, 25] },
+  // radius : apex à 9,5 mm au moins des niveaux 40, 50, 60, 75 et 80 % (milieux de la diaphyse qui portent ses axes)
+  radius: { thetaF: 15, thetaS: 10, niveau: 0.65, largeur: 12, niveaux: [0.45, 0.85], thetasF: [5, 30], thetasS: [3, 25] },
+  humerus: { thetaF: 15, thetaS: 10, niveau: 0.55, largeur: 12, niveaux: [0.30, 0.75], thetasF: [5, 30], thetasS: [3, 25] },
 };
 // Préréglages cliniques (os fictif ; déformité de test d'un os segmenté) : déformités typiques du membre pelvien du chien,
 // avec leur contexte et, quand il existe, le traitement publié. F, S : angles projetés (°) ; niveau : apex en fraction de la
@@ -166,6 +172,28 @@ export const PRESETS_DEFORMITE = [
     contexte: 'Cal vicieux en recurvatum.' },
   { id: 'fem-varus-procurvatum', os: 'femur', titre: 'Fémur : varus + procurvatum (plan oblique)', frontal: 'varus', sagittal: 'procurvatum', thetaF: 12, thetaS: 10, niveau: 0.75, torsion: 0,
     contexte: 'Une seule angulation oblique au fémur distal.' },
+  // patte avant (os fictif) : déformités de croissance de l'avant-bras et de l'humérus. Radius : apex à 9,5 mm au moins
+  // des niveaux 40, 50, 60, 75 et 80 % (milieux de la diaphyse qui portent ses axes, remesurés après la correction)
+  { id: 'rad-valgus-procurv-ext', os: 'radius', titre: 'Radius : valgus + procurvatum + torsion externe (fermeture de la physe ulnaire distale)', frontal: 'valgus', sagittal: 'procurvatum', thetaF: 15, thetaS: 15, niveau: 0.70, torsion: 15,
+    contexte: 'Déformité de croissance la plus fréquente de l\'avant-bras : la physe distale de l\'ulna se ferme trop tôt, l\'ulna retient le radius qui s\'arque (valgus, procurvatum excessif) et tourne vers l\'extérieur. Traitement publié : ostéotomie du radius au CORA et de l\'ulna, guides imprimés (Fox 2006 ; Carwardine 2021).', ref: 'fox06' },
+  { id: 'rad-valgus-dist', os: 'radius', titre: 'Radius : valgus distal', frontal: 'valgus', sagittal: 'aucun', thetaF: 14, thetaS: 0, niveau: 0.85, torsion: 0,
+    contexte: 'Valgus du radius distal (cal vicieux ou trouble de croissance) ; ulna coupée en plus du radius.' },
+  { id: 'rad-varus-dist', os: 'radius', titre: 'Radius : varus distal (fermeture de la physe radiale distale, partie médiale)', frontal: 'varus', sagittal: 'aucun', thetaF: 12, thetaS: 0, niveau: 0.85, torsion: 0,
+    contexte: 'Fermeture asymétrique de la physe distale du radius : le carpe part vers médial.' },
+  { id: 'rad-procurvatum', os: 'radius', titre: 'Radius : procurvatum excessif', frontal: 'valgus', sagittal: 'procurvatum', thetaF: 0, thetaS: 15, niveau: 0.65, torsion: 0,
+    contexte: 'Courbure crâniale excessive de la diaphyse (le radius normal est déjà arqué vers l\'avant : seul l\'excès est corrigé).' },
+  { id: 'rad-cal-vicieux', os: 'radius', titre: 'Radius : cal vicieux diaphysaire (varus + recurvatum)', frontal: 'varus', sagittal: 'recurvatum', thetaF: 12, thetaS: 10, niveau: 0.55, torsion: 0,
+    contexte: 'Fracture de l\'avant-bras consolidée en mauvaise position, fréquente chez les petites races.' },
+  { id: 'rad-grand', os: 'radius', titre: 'Radius : grande déformité (valgus 25° + procurvatum 15° + torsion externe 20°)', frontal: 'valgus', sagittal: 'procurvatum', thetaF: 25, thetaS: 15, niveau: 0.70, torsion: 20,
+    contexte: 'Déformité sévère de l\'avant-bras : correction angulaire + dérotation (ostéotomie complète).' },
+  { id: 'hum-varus', os: 'humerus', titre: 'Humérus : varus proximal (petites races)', frontal: 'varus', sagittal: 'aucun', thetaF: 15, thetaS: 0, niveau: 0.35, torsion: 0,
+    contexte: 'Humerus varus des petites races (trouble de la physe proximale) : tête et diaphyse inclinées vers médial.' },
+  { id: 'hum-valgus-dist', os: 'humerus', titre: 'Humérus : valgus distal', frontal: 'valgus', sagittal: 'aucun', thetaF: 12, thetaS: 0, niveau: 0.72, torsion: 0,
+    contexte: 'Valgus de l\'humérus distal (cal vicieux supracondylaire).' },
+  { id: 'hum-cal-vicieux', os: 'humerus', titre: 'Humérus : cal vicieux diaphysaire (varus + procurvatum)', frontal: 'varus', sagittal: 'procurvatum', thetaF: 12, thetaS: 10, niveau: 0.55, torsion: 0,
+    contexte: 'Fracture de la diaphyse humérale consolidée en mauvaise position ; abord latéral : attention au nerf radial.' },
+  { id: 'hum-torsion', os: 'humerus', titre: 'Humérus : varus + torsion interne', frontal: 'varus', sagittal: 'aucun', thetaF: 10, thetaS: 0, niveau: 0.5, torsion: -15,
+    contexte: 'Angulation et torsion du segment distal : correction angulaire + dérotation (ostéotomie complète).' },
 ];
 export const CHARNIERE_RETRAIT = 2;     // mm : la charnière reste à 2 mm à l'intérieur de la corticale
 // Instrumentation du guide : mêmes valeurs que la v2 (Planificateur_CORA_3Dv2/code_source/parametres.py)
@@ -175,6 +203,8 @@ export const INSTRUMENT = {
   facteurBroches: 1.2,                  // distance broche–coupe préférée = 1,2 × largeur locale de l'os (si la place le permet)
   paroi: 2.0,                           // mm : parois des manchons et des tours de fente du guide (etape7_guide.py)
   jeuGuide: 0.3, coque: 3.0, guidage: 10.0,   // mm : jeu os-guide, épaisseur de coque, hauteur de guidage (parametres.py)
+  // zone laissée libre pour la plaque (option) : longueur 0 = pas de zone réservée
+  plaqueLongueur: 0, plaqueLargeur: 8, plaqueEpaisseur: 4,
 };
 // rayon d'un manchon, demi-épaisseur d'une tour de fente : une broche reste à leur somme + 0,5 mm de chaque plan de coupe
 export let RAYON_MANCHON = (INSTRUMENT.broche + INSTRUMENT.jeuBroche) / 2 + INSTRUMENT.paroi;
@@ -206,6 +236,11 @@ export const PARAMS_GUIDE = [
   { cle: 'reduction_ecart_mm', sym: 'er', nom: 'Guide de réduction : distance de la barre à l\'os', def: 4, min: 2, max: 15, pas: 0.5, unite: 'mm', groupe: 'Guide de réduction' },
   { cle: 'reduction_manchon_mm', sym: 'lr', nom: 'Guide de réduction : longueur des manchons', def: 12, min: 6, max: 25, pas: 1, unite: 'mm', groupe: 'Guide de réduction' },
   { cle: 'reduction_barre_mm', sym: 'tb', nom: 'Guide de réduction : épaisseur de la barre', def: 6, min: 3, max: 12, pas: 0.5, unite: 'mm', groupe: 'Guide de réduction' },
+  // plaque posée guide de réduction en place (option) : les broches et les manchons restent hors de la zone de la plaque,
+  // la barre du guide de réduction passe au-dessus (étape 7, d'après prescription.plaque) ; 0 = pas de zone réservée
+  { cle: 'plaque_longueur_mm', sym: 'Lp', nom: 'Zone de la plaque : longueur (0 = aucune zone réservée)', def: 0, min: 0, max: 160, pas: 2, unite: 'mm', groupe: 'Plaque (posée guide de réduction en place)', plan: true, inst: 'plaqueLongueur' },
+  { cle: 'plaque_largeur_mm', sym: 'lp', nom: 'Zone de la plaque : largeur', def: 8, min: 4, max: 16, pas: 0.5, unite: 'mm', groupe: 'Plaque (posée guide de réduction en place)', plan: true, inst: 'plaqueLargeur' },
+  { cle: 'plaque_epaisseur_mm', sym: 'ep', nom: 'Zone de la plaque : épaisseur réservée au-dessus de l\'os', def: 4, min: 1.5, max: 8, pas: 0.5, unite: 'mm', groupe: 'Plaque (posée guide de réduction en place)', plan: true, inst: 'plaqueEpaisseur' },
 ];
 const INSTRUMENT_DEFAUT = { ...INSTRUMENT };
 // Applique (pour une planification) les dimensions choisies du guide générique qui comptent pour la planification ;
@@ -247,6 +282,13 @@ export const LITTERATURE = {
     CrPRA: { m: 84.39, sd: 4.30, src: 'Kwon et al. 2022, Beagle' },
     CdDRA: { m: 75.62, sd: 3.87, src: 'Kwon et al. 2022, Beagle' },
   },
+  // humérus : axe mécanique (centre de la tête -> centre du condyle)
+  humerus: {
+    mMPHA: { m: 83.74, sd: 3.95, src: 'étude au scanner du Shih-Tzu (J. Vet. Clin.) ; pas de valeur de grande race retenue' },
+    mLDHA: { m: 86.92, sd: 1.24, src: 'Wood et al. 2014, grandes races (d\'après le résumé)' },
+    mCaPHA: { m: 43.28, sd: 5.44, src: 'Wood et al. 2014, grandes races (d\'après le résumé)' },
+    mCrDHA: { m: 71.86, sd: 3.97, src: 'Wood et al. 2014 (Smith et al. 2017 : 72,9 ± 7,8)' },
+  },
 };
 // Angles articulaires normaux du radius par race (Kwon et al. 2022, radiographies de chiens sains) : [moyenne, écart-type],
 // mêmes valeurs que etape6_reperes.NORMALES_RADIUS. Leur ligne proximale de face va du bord latéral de la tête radiale au
@@ -263,6 +305,7 @@ export const CLES = {
   tibia: { F: ['mMPTA', 'mMDTA', 'valgusTib'], S: ['mCaPTA', 'mCrDTA'] },
   femur: { F: ['aLPFA', 'aLDFA', 'varusFem'], S: ['aCdDFA'] },
   radius: { F: ['MPRA', 'LDRA', 'angulation_frontale'], S: ['CrPRA', 'CdDRA', 'procurvatum'] },
+  humerus: { F: ['mMPHA', 'mLDHA'], S: ['mCaPHA', 'mCrDHA'] },
 };
 
 // ------------------------------------------------------- modèle osseux (accès) --
@@ -283,11 +326,15 @@ export function landmarks(meta, bone) {
   const L = {};
   for (const [k, v] of Object.entries(meta.landmarks[bone])) L[k] = [...v];
   if (bone === 'tibia') for (const [k, v] of Object.entries(meta.landmarks.fibula)) L[k] = [...v];
+  // patte avant (os fictif) : repères de l'ulna avec ceux du radius, puis noms des équivalents tibiaux
+  if (bone === 'radius' && meta.landmarks.ulna) for (const [k, v] of Object.entries(meta.landmarks.ulna)) L[k] = [...v];
+  const alias = bone === 'radius' ? ALIAS_RADIUS : bone === 'humerus' ? ALIAS_HUMERUS : null;
+  if (alias) for (const [a, k] of Object.entries(alias)) if (L[k] && !L[a]) L[a] = [...L[k]];
   // fémur : milieu des points caudaux des condyles (extrémité caudale de la JOL sagittale distale)
   if (bone === 'femur') L.caud_mid = V.mid(L.cond_med_caud, L.cond_lat_caud);
   return L;
 }
-export const BONE_MESHES = { femur: ['femur'], tibia: ['tibia', 'fibula'], radius: ['radius', 'ulna'] };
+export const BONE_MESHES = { femur: ['femur'], tibia: ['tibia', 'fibula'], radius: ['radius', 'ulna'], humerus: ['humerus'] };
 // maillages réellement présents (un os segmenté peut ne pas avoir de fibula)
 export const meshesOf = (model, bone) => BONE_MESHES[bone].filter((n) => model.bones[n]);
 
@@ -304,6 +351,16 @@ export const ALIAS_RADIUS = {
   caud_med: 'rad_prox_ml_med', caud_lat: 'rad_prox_ml_lat',                     // axe transverse proximal (torsion)
   ant_med: 'rad_dist_ml_med', ant_lat: 'rad_dist_ml_lat',                       // axe transverse distal (torsion)
   tib_shaft_prox: 'rad_shaft_25', tib_shaft_dist: 'rad_shaft_75',
+};
+// Humérus : repères hum_* (os fictif, generate_bones.py), sous le nom de leur équivalent tibial
+export const ALIAS_HUMERUS = {
+  eminence: 'hum_head_center', distal_center: 'hum_dist_center',                // centre de la tête, centre du condyle
+  plat_med: 'hum_head_med', plat_lat: 'hum_head_lat', plat_cran: 'hum_head_cran', plat_caud: 'hum_head_caud',
+  groove_med: 'hum_dist_med', groove_lat: 'hum_dist_lat', dist_cran: 'hum_dist_cran', dist_caud: 'hum_dist_caud',
+  mall_med: 'hum_epi_med', mall_lat: 'hum_epi_lat',                             // épicondyles (axe transverse distal)
+  caud_med: 'hum_prox_ml_med', caud_lat: 'hum_prox_ml_lat',                     // tubercules mineur -> majeur
+  ant_med: 'hum_cond_med', ant_lat: 'hum_cond_lat',                             // axe du condyle
+  tib_shaft_prox: 'hum_shaft_25', tib_shaft_dist: 'hum_shaft_75',
 };
 // Repères sans lesquels un radius ne se planifie pas (repères propres du coude et du carpe, axes de la diaphyse) :
 // un cora_radius_*.json plus ancien que ces repères doit être refait par l'étape 6.
@@ -387,6 +444,30 @@ export function sectionPoints(pos, idx, p0, n) {
   }
   return out;
 }
+// Milieux de la diaphyse du radius CORRIGÉ (mêmes niveaux que l'étape 6 : 20, 25, 40, 50, 60, 75 et 80 % de la
+// longueur depuis proximal, sections horizontales y = cte) : section du fragment proximal (avant le 1er trait) et du
+// fragment distal déplacé par T (après le dernier trait), le coin retiré n'en fait pas partie.
+export function diaphyseCorrigee(main, plans, T, ax) {
+  const { pos, idx } = main, p1 = plans[0], pl = plans[plans.length - 1];
+  const n1 = V.norm(p1.n), nl = V.norm(pl.n), Ti = RT.inv(T), Rt = M3.T(T.R);
+  let yb = Infinity;                                        // nouvelle extrémité distale (fragment distal déplacé)
+  for (let i = 0; i < pos.length; i += 3) {
+    const q = [pos[i], pos[i + 1], pos[i + 2]];
+    if (V.dot(V.sub(q, pl.p), nl) > 0) yb = Math.min(yb, RT.apply(T, q)[1]);
+    else if (V.dot(V.sub(q, p1.p), n1) < 0) yb = Math.min(yb, q[1]);
+  }
+  const yt = ax.y_top, L = yt - yb, out = {};
+  for (const f of [20, 25, 40, 50, 60, 75, 80]) {
+    const y = yt - f / 100 * L, pts = [];
+    for (const q of sectionPoints(pos, idx, [0, y, 0], [0, 1, 0])) if (V.dot(V.sub(q, p1.p), n1) < 0) pts.push(q);
+    for (const q of sectionPoints(pos, idx, RT.apply(Ti, [0, y, 0]), M3.mv(Rt, [0, 1, 0]))) if (V.dot(V.sub(q, pl.p), nl) > 0) pts.push(RT.apply(T, q));
+    if (pts.length < 3) continue;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const q of pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[2]); z1 = Math.max(z1, q[2]); }
+    out[`rad_shaft_${f}`] = [(x0 + x1) / 2, y, (z0 + z1) / 2];
+  }
+  return out;
+}
 // Milieu de la section de l'os par le plan (p0, n), à moins de `rayon` mm de p0 : milieu des bords le long de deux
 // directions du plan (dir projetée dans le plan, et sa perpendiculaire). null si le plan ne coupe pas l'os à cet endroit.
 export function milieuSection(pos, idx, p0, n, dir, rayon) {
@@ -431,6 +512,7 @@ export const JOL = {
   femur: { F: { prox: ['head_center', 'gt_tip'], dist: ['cond_med_dist', 'cond_lat_dist'] }, S: { prox: null, dist: ['troch_dist', 'caud_mid'] } },
 };
 JOL.radius = JOL.tibia;                    // mêmes noms (alias) : bords de la tête radiale et de la surface carpienne
+JOL.humerus = JOL.tibia;                   // mêmes noms (alias) : tête humérale et condyle
 const paire = (L, k) => (k ? [L[k[0]], L[k[1]]] : null);
 function cadresArticulaires(bone, L) {
   const J = JOL[bone];
@@ -444,6 +526,19 @@ function cadresArticulaires(bone, L) {
 function mesurer(bone, L, axe) {
   const F = (k) => VUE.F.to2(L[k]), S = (k) => VUE.S.to2(L[k]);
   if (bone === 'radius') return mesurerRadius(L);
+  if (bone === 'humerus') {
+    // humérus (Wood et al. 2014) : angles articulaires par rapport à l'axe mécanique ; la ligne distale de face se lit
+    // du côté LATÉRAL (mLDHA), les autres comme au tibia
+    const down3 = V.sub(L.distal_center, L.eminence);
+    const dF = VUE.F.to2(down3), dS = VUE.S.to2(down3);
+    return {
+      mMPHA: P2.angU(P2.sub(F('plat_med'), F('plat_lat')), dF),
+      mLDHA: P2.angU(P2.sub(F('groove_lat'), F('groove_med')), P2.neg(dF)),
+      mCaPHA: P2.angU(P2.sub(S('plat_caud'), S('plat_cran')), dS),
+      mCrDHA: P2.angU(P2.sub(S('dist_cran'), S('dist_caud')), P2.neg(dS)),
+      longueur: V.len(down3),
+    };
+  }
   if (bone === 'tibia') {
     const down3 = V.sub(L.distal_center, L.eminence);
     const dF = VUE.F.to2(down3), dS = VUE.S.to2(down3);
@@ -527,6 +622,12 @@ export function reference(model, bone) {
   const L0 = landmarks(meta, bone);
   const ax = axisInfo(meta, bone);
   const ref = { L0, ax };
+  // radius fictif : milieux de la diaphyse mesurés sur le maillage sain, exactement comme sur l'os corrigé
+  // (diaphyseCorrigee) : un même os donne les mêmes angles avant et après une correction qui le rend sain
+  if (bone === 'radius' && !model.reel && model.bones.radius) {
+    Object.assign(L0, diaphyseCorrigee(model.bones.radius, [{ p: [0, 1e6, 0], n: [0, 1, 0] }], RT.I(), ax));
+    L0.tib_shaft_prox = [...L0.rad_shaft_25]; L0.tib_shaft_dist = [...L0.rad_shaft_75];
+  }
   const C = cadresArticulaires(bone, L0);
   if (commeTibia(bone)) {
     const d0 = V.norm(V.sub(L0.distal_center, L0.eminence));      // axe mécanique sain (vers distal)
@@ -550,12 +651,19 @@ export function reference(model, bone) {
 // Sans os sain de référence (membre controlatéral), l'axe d'un segment se construit depuis ses JOL et les angles
 // articulaires NORMAUX, dans chaque vue : direction 2D qui fait l'angle normal avec la JOL et qui pointe vers distal
 // (sens = +1) ou vers proximal (sens = −1) ; les deux directions 2D (face, profil) donnent la direction 3D.
-function dir2DNormale(jol, angle, sens) {
+// ref (facultatif, 2D, vers distal) : direction mesurée de l'os dans cette vue ; parmi les deux directions qui font l'angle
+// normal avec la JOL (symétriques par rapport à sa perpendiculaire), on prend la plus proche de ref. Sans ref : la plus
+// verticale ; ce choix est ambigu quand l'angle normal est proche de 90° (LDRA 87° du radius) : il basculait d'une
+// solution à l'autre au moindre changement.
+function dir2DNormale(jol, angle, sens, ref = null) {
   const a = P2.norm(jol);
   const c1 = P2.rot(a, angle * RAD), c2 = P2.rot(a, -angle * RAD);
   const ok = (c) => (sens > 0 ? c[1] < 0 : c[1] > 0);
-  const c = ok(c1) && ok(c2) ? (Math.abs(c1[0]) < Math.abs(c2[0]) ? c1 : c2) : ok(c1) ? c1 : c2;
-  return sens > 0 ? c : P2.neg(c);                        // toujours vers distal
+  const versDistal = (c) => (sens > 0 ? c : P2.neg(c));
+  let c;
+  if (ref && ok(c1) && ok(c2)) c = P2.dot(versDistal(c1), ref) >= P2.dot(versDistal(c2), ref) ? c1 : c2;
+  else c = ok(c1) && ok(c2) ? (Math.abs(c1[0]) < Math.abs(c2[0]) ? c1 : c2) : ok(c1) ? c1 : c2;
+  return versDistal(c);                                    // toujours vers distal
 }
 // direction 3D (vers distal) dont les projections de face (x, y) et de profil (z, y) sont dF et dS
 const dir3D = (dF, dS) => V.norm([dF[0] / Math.abs(dF[1]), -1, dS[0] / Math.abs(dS[1])]);
@@ -566,6 +674,10 @@ const SPEC_NORMALES = {
     dist: { F: ['mMDTA', 'groove_lat', 'groove_med', -1], S: ['mCrDTA', 'dist_caud', 'dist_cran', -1] },
   },
   femur: { dist: { F: ['aLDFA', 'cond_med_dist', 'cond_lat_dist', -1], S: ['aCdDFA', 'troch_dist', 'caud_mid', -1] } },
+  humerus: {
+    prox: { F: ['mMPHA', 'plat_lat', 'plat_med', 1], S: ['mCaPHA', 'plat_cran', 'plat_caud', 1] },
+    dist: { F: ['mLDHA', 'groove_med', 'groove_lat', -1], S: ['mCrDHA', 'dist_caud', 'dist_cran', -1] },
+  },
 };
 function dirNormale(bone, seg, L, normales) {
   const sp = SPEC_NORMALES[bone][seg];
@@ -617,8 +729,10 @@ function axesRadius(L, normales) {
     // L'axe passe par le centre de la surface carpienne. CdDRA se rapporte à l'axe distal (60 → 80 %) : on retire le
     // procurvatum normal (l'axe proximal est l'axe 20 → 40 %) ; LDRA se rapporte à l'axe unique 25 → 75 %, à mi-chemin des
     // deux : on retire la moitié de l'angulation frontale normale. Un radius normal donne alors des axes parallèles.
-    const dF = dir2DNormale(Wd.F.to2(V.sub(L.groove_lat, L.groove_med)), normales.LDRA, -1);
-    const dS = dir2DNormale(Wd.S.to2(V.sub(L.dist_caud, L.dist_cran)), normales.CdDRA, -1);
+    // choix entre les deux solutions : la plus proche de l'axe anatomique distal mesuré (60 → 80 %), vers distal
+    const dMes = L.rad_shaft_60 && L.rad_shaft_80 ? V.sub(L.rad_shaft_80, L.rad_shaft_60) : V.sub(L.distal_center, L.eminence);
+    const dF = dir2DNormale(Wd.F.to2(V.sub(L.groove_lat, L.groove_med)), normales.LDRA, -1, P2.norm(Wd.F.to2(dMes)));
+    const dS = dir2DNormale(Wd.S.to2(V.sub(L.dist_caud, L.dist_cran)), normales.CdDRA, -1, P2.norm(Wd.S.to2(dMes)));
     const loc = dir3D(dF, dS), [, ey] = Wd.e;
     const dDist = sansCourbure(V.norm(V.add(V.add(V.mul(ex, loc[0]), V.mul(ey, loc[1])), V.mul(ez, loc[2]))), P0, F0 / 2);
     // position (comme le fémur) : de face, l'axe passe par le centre de la surface carpienne ; de profil, il croise
@@ -646,10 +760,11 @@ function axesRadius(L, normales) {
 }
 function axesNormales(bone, L, axeProxFemur, normales, gabarit) {
   if (bone === 'radius') return axesRadius(L, normales);
-  if (bone === 'tibia') {
+  if (bone === 'tibia' || bone === 'humerus') {
+    const sp = SPEC_NORMALES[bone];
     return {
-      prox: { p: L.eminence, d: dirNormale('tibia', 'prox', L, normales), depuis: 'JOL proximales + angles normaux (mMPTA, mCaPTA)' },
-      dist: { p: L.distal_center, d: dirNormale('tibia', 'dist', L, normales), depuis: 'JOL distales + angles normaux (mMDTA, mCrDTA)' },
+      prox: { p: L.eminence, d: dirNormale(bone, 'prox', L, normales), depuis: `JOL proximales + angles normaux (${sp.prox.F[0]}, ${sp.prox.S[0]})` },
+      dist: { p: L.distal_center, d: dirNormale(bone, 'dist', L, normales), depuis: `JOL distales + angles normaux (${sp.dist.F[0]}, ${sp.dist.S[0]})` },
     };
   }
   const d = dirNormale('femur', 'dist', L, normales);
@@ -706,7 +821,8 @@ export const DEROTATION_MIN = 1.0;
 // distal côté crânial, condyles 14,1 % côté caudal, tête 10,4 % du bout proximal côté médial ; tibia, plateau 6,1 %,
 // cochlée 5,8 %.
 export const ZONE_ARTICULAIRE = { femur: { distCran: 0.229, distCaud: 0.141, prox: 0.104 }, tibia: { prox: 0.061, dist: 0.058 },
-  radius: { prox: 0.06, dist: 0.07 } };     // radius : approximation (tête radiale, surface carpienne), à affiner
+  radius: { prox: 0.06, dist: 0.07 },       // radius : approximation (tête radiale, surface carpienne), à affiner
+  humerus: { prox: 0.10, dist: 0.12 } };    // humérus : approximation (tête, condyle) pour un os segmenté sans carte
 export const MARGE_COUPE_CARTILAGE = 5;     // mm entre un trait de coupe et le cartilage (sinon : règle 2)
 export const MARGE_BROCHE_CARTILAGE = 3;    // mm entre l'axe d'une broche et le cartilage
 export const MARGE_BROCHE_VOISIN = 2.0;     // mm entre l'axe d'une broche et les sommets d'un os voisin (rayon 0,8 +
@@ -714,7 +830,7 @@ export const MARGE_BROCHE_VOISIN = 2.0;     // mm entre l'axe d'une broche et le
 export const RETRAIT_DERIVE_MAX = 0.03;    // dérive (sinus) tolérée vers l'autre moitié quand une moitié du guide sort
 export const ANGLE_ENTREE_MAX = 50;         // ° entre une broche et la normale à la corticale d'entrée (au-delà, la
                                             // mèche glisse sur l'os et la broche tient mal)
-export const VOISINS = { femur: ['patella', 'fabellae'], tibia: [], radius: [] };   // (l'ulna est un maillage du radius)
+export const VOISINS = { femur: ['patella', 'fabellae'], tibia: [], radius: [], humerus: [] };   // (l'ulna est un maillage du radius)
 // Abords chirurgicaux usuels (repère de l'os : X latéral, Y proximal, Z caudal ; membre gauche mis en miroir) et
 // demi-ouverture du secteur où le guide peut être posé. Fémur : abord latéral (diaphyse et fémur distal), abord médial
 // pour l'ostéotomie distale ; le crânial (quadriceps, rotule, trochlée) et le caudal (nerf sciatique, vaisseaux) sont
@@ -725,6 +841,8 @@ export const ABORDS = {
   // radius : abord médial (face médiale presque sous-cutanée) et abord crânial (entre les tendons extenseurs) ; le côté
   // caudo-latéral est occupé par l'ulna
   radius: [{ nom: 'médial', dir: [-1, 0, 0], demi: 50 }, { nom: 'crânial', dir: [0, 0, -1], demi: 40 }],
+  // humérus : abord latéral (diaphyse et humérus distal ; nerf radial au tiers distal) et abord médial (plaque médiale)
+  humerus: [{ nom: 'latéral', dir: [1, 0, 0], demi: 55 }, { nom: 'médial', dir: [-1, 0, 0], demi: 45 }],
 };
 // nom d'une direction transverse (repère de l'os)
 export function nomDirection(f) {
@@ -927,6 +1045,32 @@ function distTour(q, t) {
   const y = Math.max(t.l0 - l, l - t.l1, 0), z = Math.max(t.h0 - h, h - t.h1, 0);
   return Math.hypot(x, y, z);
 }
+// Distance d'un point à un pavé { centre, axes (3 unitaires orthogonaux), demi (demi-dimensions) } ; 0 dedans.
+function distBoite(q, b) {
+  const d = V.sub(q, b.centre);
+  return Math.hypot(...b.axes.map((ax, i) => Math.max(Math.abs(V.dot(d, ax)) - b.demi[i], 0)));
+}
+const boiteTransformee = (T, b) => ({ ...b, centre: RT.apply(T, b.centre), axes: b.axes.map((ax) => M3.mv(T.R, ax)) });
+// Zone de la plaque (option, longueur > 0) : pavé posé sur la face d'appui, centré sur le trait, dans la configuration
+// CORRIGÉE (fragment proximal fixe, fragment distal déplacé par T, coin retiré) : de la ligne centrale de l'os jusqu'au
+// point le plus haut de l'os sous la plaque, plus l'épaisseur réservée. Les broches et les manchons du guide de réduction
+// restent hors de ce pavé ; l'étape 7 fait passer la barre du guide de réduction au-dessus : la plaque se glisse de côté
+// sous la barre et se visse, guide de réduction en place (comme le gabarit d'une TPLO). Axes directs (le long de l'os,
+// en travers, vers l'extérieur de la face d'appui).
+export function zonePlaque(pos, plans, T, c0, u, face, L = INSTRUMENT.plaqueLongueur, W = INSTRUMENT.plaqueLargeur, ep = INSTRUMENT.plaqueEpaisseur) {
+  const a = V.norm(u), f = V.norm(V.perp(face, a)), w = V.cross(f, a);
+  const p0 = plans[0], pN = plans[plans.length - 1], n0 = V.norm(p0.n), nN = V.norm(pN.n);
+  let hMax = 0;
+  for (let i = 0; i < pos.length; i += 3) {
+    let p = [pos[i], pos[i + 1], pos[i + 2]];
+    if (V.dot(V.sub(p, pN.p), nN) > 0) p = RT.apply(T, p);                 // fragment distal, après la correction
+    else if (V.dot(V.sub(p, p0.p), n0) >= 0) continue;                       // coin retiré (fermeture)
+    const q = V.sub(p, c0);
+    if (Math.abs(V.dot(q, a)) <= L / 2 && Math.abs(V.dot(q, w)) <= W / 2) hMax = Math.max(hMax, V.dot(q, f));
+  }
+  const h = hMax + ep;
+  return { centre: V.add(c0, V.mul(f, h / 2)), axes: [a, w, f], demi: [L / 2, W / 2, h / 2], longueur: L, largeur: W, epaisseur: ep, hauteurOs: hMax };
+}
 // Une broche (point a de son axe dans l'os, direction d vers l'os) est-elle acceptable ? Contrôles :
 //   - de l'os à traverser (bicorticale), mesuré le long de la broche ;
 //   - à distance des plans de coupe : 2 mm de pont osseux dans l'os, du bon côté ;
@@ -938,6 +1082,12 @@ function evaluerBroche(a, d, ctx) {
   // 1. rejet rapide sur le point a lui-même (toujours dans l'os, sur la ligne centrale du fragment)
   for (const pl of ctx.plans) if (V.dot(V.sub(a, pl.p), V.norm(pl.n)) * cote < 2) return { ok: false, raison: 'trop près du trait de coupe' };
   if (ctx.art && ctx.art.length && nuageProche(ctx.art, a, a, MARGE_BROCHE_CARTILAGE)) return { ok: false, raison: 'dans le cartilage' };
+  // zone de la plaque, rejet rapide : points de la broche sûrement hors de l'os (au-delà de 1,3 × la demi-largeur + 2 mm
+  // de la ligne centrale) dans la zone ou trop près (manchon du guide de réduction autour de la broche, + 1 mm)
+  if (ctx.plaque) {
+    const s0 = 1.3 * (ctx.demiLargeur || 5) + 2;
+    for (let s1 = s0; s1 <= s0 + 15; s1 += 1.5) if (distBoite(V.add(a, V.mul(o, s1)), ctx.plaque) < RAYON_MANCHON + 1) return { ok: false, raison: 'sur la zone de la plaque' };
+  }
   // 2. contrôles exacts le long de la broche
   const et = etendueLeLong(ctx.osPos, a, o);
   if (!et || et.tmax - et.tmin < 5) return { ok: false, raison: 'hors de l\'os' };
@@ -965,6 +1115,11 @@ function evaluerBroche(a, d, ctx) {
   const pointeSecu = V.add(a, V.mul(o, et.tmin - 8));
   for (const vp of ctx.voisins) {
     if (nuageProche(vp, pointeSecu, entree, MARGE_BROCHE_VOISIN) || nuageProche(vp, entree, haut, RAYON_MANCHON + 1)) return { ok: false, raison: 'dans un os voisin' };
+  }
+  // zone de la plaque : la broche hors de l'os et le manchon du guide de réduction qui l'entoure (jusqu'à 25 mm au-dessus
+  // de l'entrée) restent à 1 mm de la zone
+  if (ctx.plaque) {
+    for (let s1 = 0; s1 <= 25; s1 += 1) if (distBoite(V.add(entree, V.mul(o, s1)), ctx.plaque) < RAYON_MANCHON + 1) return { ok: false, raison: 'sur la zone de la plaque' };
   }
   return { ok: true, entree, sortie: V.add(a, V.mul(o, et.tmin)), longueurOs: et.tmax - et.tmin };
 }
@@ -998,6 +1153,11 @@ function placerBroches(g) {
   const es = [];
   for (let e = ePref; e >= 3; e -= 1) es.push(e);
   for (let e = ePref + 2; e <= ePref + 20; e += 2) es.push(e);
+  // zone de la plaque : broches au-delà de ses bouts (ou de côté, par la rotation β)
+  if (g.plaqueProx) {
+    const e0 = Math.ceil(g.plaqueProx.demi[0] + RAYON_MANCHON + 1.5);
+    for (let e = e0; e <= e0 + 16; e += 2) if (!es.includes(e)) es.push(e);
+  }
   const decalages = [0, 2, -2, 4, -4].filter((x) => Math.abs(x) <= 0.2 * largeur);
   const cache = new Map();
   const candidat = (frag, orient, dd, t, e, x) => {
@@ -1006,7 +1166,8 @@ function placerBroches(g) {
     if (!r) {
       const pt = V.add(g.centre(frag, e), V.mul(t, x));
       const propres = frag === 'proximal' ? g.plansProx : g.plansDist;
-      r = { pt, ev: evaluerBroche(pt, dd, { ...g.ctx, plans: propres, autresPlans: (g.tousPlans || []).filter((x) => !propres.includes(x)), distal: frag === 'distal' }) };
+      r = { pt, ev: evaluerBroche(pt, dd, { ...g.ctx, plans: propres, autresPlans: (g.tousPlans || []).filter((x) => !propres.includes(x)), distal: frag === 'distal',
+        plaque: frag === 'proximal' ? g.plaqueProx : g.plaqueDist }) };
       cache.set(cle, r);
     }
     return r;
@@ -1070,7 +1231,7 @@ export const MARGE_TUBEROSITE_MM = 8;       // tubérosité tibiale (insertion d
 export const MARGE_EPICONDYLE_MM = 6;       // épicondyles fémoraux (origine des ligaments collatéraux)
 // physes d'un chien en croissance : zones approchées en fraction de la longueur depuis chaque extrémité (non segmentées :
 // à vérifier sur le scanner, les physes ouvertes y sont visibles)
-export const ZONE_PHYSE = { femur: { prox: 0.10, dist: 0.17 }, tibia: { prox: 0.10, dist: 0.07 }, radius: { prox: 0.08, dist: 0.12 } };
+export const ZONE_PHYSE = { femur: { prox: 0.10, dist: 0.17 }, tibia: { prox: 0.10, dist: 0.07 }, radius: { prox: 0.08, dist: 0.12 }, humerus: { prox: 0.12, dist: 0.10 } };
 export const STRUCTURES_ABORD = {
   tibia: {
     'médial': 'veine et artère saphènes médiales et nerf saphène, qui croisent la face médiale ; derrière l\'os, artères poplitée puis tibiale crâniale (protéger la corticale opposée avec un écarteur de Hohmann)',
@@ -1079,6 +1240,10 @@ export const STRUCTURES_ABORD = {
   radius: {
     'médial': 'veine céphalique et nerf radial superficiel (crânio-médiaux) ; artère, veine et nerf médians derrière l\'os, sous le fléchisseur radial du carpe (protéger la corticale opposée avec un écarteur de Hohmann)',
     'crânial': 'tendons extenseurs (extenseur radial du carpe, extenseur commun des doigts) à écarter ; veine céphalique et nerf radial superficiel',
+  },
+  humerus: {
+    'latéral': 'nerf radial, qui croise la face latérale du tiers distal sous le muscle brachial (le repérer et le protéger) ; veine céphalique',
+    'médial': 'artère et veine brachiales, nerfs médian, ulnaire et musculo-cutané sur la face médiale (les écarter ensemble)',
   },
   femur: {
     'latéral': 'nerf sciatique en arrière du fémur (protéger la corticale caudale) ; vaste latéral et biceps fémoral à écarter',
@@ -1168,7 +1333,147 @@ export function recommanderCoin(osteo, opts = {}) {
   return { kind: d.prefere, decisif: d.id, criteres };
 }
 
+// Radius : compromis équilibré (choix de Dorian, 26/11/2026). Un radius déformé à deux niveaux (diaphyse arquée ET
+// articulation carpienne inclinée sur la diaphyse distale) ne peut pas avoir, avec un seul coin, à la fois l'angle
+// articulaire (LDRA de face, CdDRA de profil) et l'angle entre les axes de la diaphyse (valgus de face, procurvatum de
+// profil) dans la norme : corriger plus rapproche l'un et éloigne l'autre. Dans chaque vue, la cible articulaire qui
+// construit l'axe distal est décalée de δ pour rendre le plus petit possible le pire des deux écarts à la norme (en
+// écarts-types), mesurés sur l'os corrigé. δ dépend de l'os et des valeurs normales seulement : calculé une fois
+// (4 planifications de plus, ≈ 3 s), gardé en cache sur le modèle.
 export function planifier(model, cas, opts = {}) {
+  const refN = opts.reference && opts.reference.type === 'normales' ? opts.reference : null;
+  if (cas.bone !== 'radius' || !refN || opts._interne || opts.equilibre === false) return planifierBase(model, cas, opts);
+  const eq = equilibreRadius(model, cas, opts);
+  const P = planifierBase(model, cas, { ...opts, ajustLDRA: eq.dF, ajustCdDRA: eq.dS, ajustCoraLibre: eq.coraLibre });
+  P.equilibre = eq;
+  return P;
+}
+function equilibreRadius(model, cas, opts) {
+  const refN = opts.reference;
+  const cle = JSON.stringify([cas.id, opts.sansDeformite ? 0 : [opts.thetaF, opts.thetaS, opts.niveau, opts.torsion], refN.valeurs, refN.sd]);
+  model._equilibre = model._equilibre || {};
+  if (model._equilibre[cle]) return model._equilibre[cle];
+  const base = { ...opts, decalageCoupe: null, tMaxPct: 0, charniere: null, _interne: true };
+  const res = { dF: 0, dS: 0, avant: null, apres: null };
+  const ks = [...CLES.radius.F, ...CLES.radius.S];
+  const P0 = planifierBase(model, cas, base);
+  const O0 = P0.osteo.fermeture || P0.osteo.ouverture;
+  const N = P0.mesures.normal, sd = P0.sdRef;
+  if (!O0 || !ks.every((k) => Number.isFinite(N[k]) && sd[k] > 0)) { model._equilibre[cle] = res; return res; }
+  const zs = (post) => ks.map((k) => (post[k] - N[k]) / sd[k]);
+  // d'abord le nombre d'angles hors norme (± 2 écarts-types), puis le pire écart, puis la somme des écarts
+  const cout = (z) => 10 * z.filter((x) => Math.abs(x) > 2).length + Math.max(...z.map(Math.abs)) + 0.02 * z.reduce((s, x) => s + Math.abs(x), 0);
+  // évaluation rapide : même coupe que la planification de base, seule la rotation du fragment distal change (axe distal
+  // construit avec les cibles décalées de δ, même dérotation) ; angles remesurés sur l'os corrigé
+  const ax = reference(model, 'radius').ax, L = P0.L, u = P0.axeProx.d, pl = O0.plans[O0.plans.length - 1];
+  const nl = V.norm(pl.n);
+  const evalue = (dF, dS) => {
+    // correction de base O0.T, puis petite rotation autour de la charnière qui amène le nouvel axe distal sur l'axe proximal
+    const A = axesRadius(L, { ...refN.valeurs, LDRA: refN.valeurs.LDRA + dF, CdDRA: refN.valeurs.CdDRA + dS });
+    const w = M3.mv(O0.T.R, A.dist.d), k = V.cross(w, u);
+    const T = V.len(k) < 1e-9 ? O0.T : RT.compose(RT.aboutAxis(O0.charniere, V.norm(k), V.angle(w, u) * RAD), O0.T);
+    const Lx = {};
+    for (const [key, q] of Object.entries(L)) Lx[key] = V.dot(V.sub(q, pl.p), nl) > 0 ? RT.apply(T, q) : [...q];
+    return cout(zs(mesurer('radius', { ...Lx, ...diaphyseCorrigee(P0.main, O0.plans, T, ax) }, P0.axeProx)));
+  };
+  // recherche par motifs (pas de 8° réduit jusqu'à 0,25°) sur (δF, δS) ∈ [−20, 15]²
+  let x = [0, 0], fx = evalue(0, 0), pas = 8;
+  while (pas >= 0.25) {
+    let mieux = false;
+    for (const [a, b] of [[pas, 0], [-pas, 0], [0, pas], [0, -pas]]) {
+      const y = [x[0] + a, x[1] + b];
+      if (y.some((c) => c < -20 || c > 15)) continue;
+      const fy = evalue(...y);
+      if (fy < fx - 1e-6) { x = y; fx = fy; mieux = true; break; }
+    }
+    if (!mieux) pas /= 2;
+  }
+  // vérification par une planification complète (le CORA, donc la coupe, suit les nouveaux axes) : gardée si elle réduit
+  // le pire écart à la norme, mesuré comme l'affichage
+  // deux variantes : CORA de base gardé (même niveau de coupe) ou CORA libre (il suit les nouveaux axes) ; la meilleure
+  // des trois (base comprise), mesurée comme l'affichage, est gardée
+  const pire = (post) => Math.max(...zs(post).map(Math.abs));
+  let meilleur = { f: cout(zs(O0.post)), post: O0.post, libre: false, d: [0, 0] };
+  if (x[0] || x[1]) {
+    for (const libre of [false, true]) {
+      let P1 = null;
+      try { P1 = planifierBase(model, cas, { ...base, ajustLDRA: x[0], ajustCdDRA: x[1], ajustCoraLibre: libre }); } catch (e) { P1 = null; }
+      const O1 = P1 && (P1.osteo.fermeture || P1.osteo.ouverture);
+      if (O1) { const f1 = cout(zs(O1.post)); if (f1 < meilleur.f) meilleur = { f: f1, post: O1.post, libre, d: x }; }
+    }
+  }
+  // affinage avec la planification complète (la coupe et la dérotation suivent) : pas de 1° puis 0,5° autour du meilleur
+  let budget = 4;                                           // planifications complètes au plus (≈ 0,8 s chacune)
+  if (meilleur.d[0] || meilleur.d[1]) {
+    for (const pas of [1, 0.5]) {
+      let ameliore = true;
+      while (ameliore && budget > 0) {
+        ameliore = false;
+        for (const [a, b] of [[pas, 0], [-pas, 0], [0, pas], [0, -pas]]) {
+          if (budget-- <= 0) break;
+          const y = [meilleur.d[0] + a, meilleur.d[1] + b];
+          let P1 = null;
+          try { P1 = planifierBase(model, cas, { ...base, ajustLDRA: y[0], ajustCdDRA: y[1], ajustCoraLibre: meilleur.libre }); } catch (e) { P1 = null; }
+          const O1 = P1 && (P1.osteo.fermeture || P1.osteo.ouverture);
+          if (O1) { const f1 = cout(zs(O1.post)); if (f1 < meilleur.f - 1e-6) { meilleur = { ...meilleur, f: f1, post: O1.post, d: y }; ameliore = true; break; } }
+        }
+      }
+    }
+  }
+  Object.assign(res, { dF: +meilleur.d[0].toFixed(2), dS: +meilleur.d[1].toFixed(2), coraLibre: meilleur.libre,
+    avant: +pire(O0.post).toFixed(2), apres: +pire(meilleur.post).toFixed(2) });
+  model._equilibre[cle] = res;
+  return res;
+}
+// Radius et humérus, référence « os sain » (os fictif, ou os segmenté avec une déformité de test) : l'axe mécanique
+// d'un os arqué (radius : 10 mm devant la diaphyse au milieu) ou dont la tête est décalée (humérus) passe hors de la
+// diaphyse ; deux axes attachés à lui se couperaient loin de l'os (CORA hors de l'os dès que la déformité a une
+// composante de profil). On recale donc l'os sain sur chaque segment par ses repères articulaires : le mouvement du
+// segment distal par rapport au proximal est une rotation (angulation) composée d'une torsion autour de l'axe mécanique
+// sain (traitée à part : dérotation) ; l'axe de l'angulation est le CORA 3D. Les deux axes passent par le point de cet
+// axe le plus proche de la ligne centrale de la diaphyse saine, dans les directions de l'axe mécanique sain (mêmes
+// directions, donc même θ, mêmes F et S, que la construction des autres os). null : pas d'angulation.
+const rtCadre = (F) => ({ R: [F.e1[0], F.e2[0], F.e3[0], F.e1[1], F.e2[1], F.e3[1], F.e1[2], F.e2[2], F.e3[2]], t: F.o });   // repère -> monde
+function axesParRecalage(ref, C3, Cref) {
+  const Tp = RT.compose(rtCadre(C3.prox), RT.inv(rtCadre(Cref.prox)));   // os sain -> segment proximal
+  const Td = RT.compose(rtCadre(C3.dist), RT.inv(rtCadre(Cref.dist)));   // os sain -> segment distal
+  const M = RT.compose(RT.inv(Tp), Td);                                   // mouvement relatif, repère de l'os sain
+  const d0 = V.norm(ref.axeSain.d), v = V.norm(M3.mv(M.R, d0));
+  const th = V.angle(d0, v) * RAD;
+  if (th < THETA_MIN * RAD) return null;
+  // torsion (autour de l'axe mécanique sain) : première estimée = ce qui reste quand on retire l'angulation minimale
+  // (d0 -> v) ; puis valeur exacte : celle qui laisse une rotation PURE (sans glissement le long de son axe), par la
+  // méthode de la sécante. Sans torsion, c'est exactement la rotation de la déformité.
+  const nMin = V.norm(V.cross(d0, v)), Rtor0 = M3.mul(M3.T(M3.axisAngle(nMin, th)), M.R), w0 = V.norm(V.perp([1, 0, 0], d0));
+  const alpha = Math.atan2(V.dot(V.cross(w0, M3.mv(Rtor0, w0)), d0), V.dot(w0, M3.mv(Rtor0, w0)));
+  const sansTorsion = (b) => RT.compose(M, RT.inv(RT.aboutAxis(ref.axeSain.p, d0, b)));
+  const axeRot = (R) => [R[7] - R[5], R[2] - R[6], R[3] - R[1]];
+  const glissement = (b) => { const Q = sansTorsion(b), a = axeRot(Q.R), l = V.len(a); return l < 1e-12 ? 0 : V.dot(Q.t, a) / l; };
+  let b0 = 0, b1 = alpha, f0 = glissement(b0), f1 = glissement(b1);
+  if (Math.abs(f0) <= Math.abs(f1)) { [b0, b1, f0, f1] = [b1, b0, f1, f0]; }
+  for (let i = 0; i < 40 && Math.abs(f1) > 1e-9 && Math.abs(f1 - f0) > 1e-14; i++) {
+    const b2 = b1 - f1 * (b1 - b0) / (f1 - f0);
+    b0 = b1; f0 = f1; b1 = b2; f1 = glissement(b1);
+  }
+  const A = sansTorsion(b1);                                               // angulation seule : rotation d'axe (x0, n)
+  const n = V.norm(axeRot(A.R)), thA = Math.acos(clamp((A.R[0] + A.R[4] + A.R[8] - 1) / 2, -1, 1));
+  if (!(thA > 1e-6)) return null;
+  const tp = V.sub(A.t, V.mul(n, V.dot(A.t, n)));
+  const e1 = V.norm(V.perp(Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], n)), e2 = V.cross(n, e1);
+  const c = Math.cos(thA), s = Math.sin(thA), t1 = V.dot(tp, e1), t2 = V.dot(tp, e2), den = (1 - c) ** 2 + s * s;
+  const x0 = V.add(V.mul(e1, ((1 - c) * t1 - s * t2) / den), V.mul(e2, (s * t1 + (1 - c) * t2) / den));
+  // point de l'axe le plus proche de la ligne centrale de la diaphyse saine
+  const ecart = (k) => { const q = V.add(x0, V.mul(n, k)); return V.dist(q, ref.ax.centerAt(q[1])); };
+  let kb = 0, eb = Infinity;
+  for (let k = -150; k <= 150; k += 1) { const e = ecart(k); if (e < eb) { eb = e; kb = k; } }
+  for (let h = 0.5; h > 1e-3; h /= 2) for (const k of [kb - h, kb + h]) { const e = ecart(k); if (e < eb) { eb = e; kb = k; } }
+  const X = RT.apply(Tp, V.add(x0, V.mul(n, kb)));
+  return {
+    prox: { p: X, d: V.norm(M3.mv(Tp.R, d0)), depuis: 'os sain recalé sur le segment proximal (repères articulaires) ; passe par le CORA (axe de l\'angulation, au milieu de la diaphyse)' },
+    dist: { p: X, d: V.norm(M3.mv(Tp.R, v)), depuis: 'os sain recalé sur le segment distal (repères articulaires) ; passe par le CORA (axe de l\'angulation, au milieu de la diaphyse)' },
+  };
+}
+function planifierBase(model, cas, opts = {}) {
   appliquerInstrument(opts.parametresGuide);       // dimensions du guide générique choisies pour ce cas
   const { bone, frontal, sagittal } = cas;
   const R0 = REGLAGES[bone];
@@ -1182,7 +1487,11 @@ export function planifier(model, cas, opts = {}) {
 
   // 1) os à planifier : os déformé (vérité terrain connue) ou os segmenté tel quel
   const tauTest = sansDef ? 0 : (opts.torsion ?? 0);
-  const p1 = { frontal, sagittal, thetaF, thetaS, niveau, largeur: R0.largeur, torsion: tauTest, axeTorsion: ref.axeSain };
+  // torsion de test : autour de l'axe mécanique sain ; radius et humérus : autour d'une droite de même direction passant par
+  // l'apex, au milieu de la diaphyse (un os tordu tourne autour de sa diaphyse ; leur axe mécanique passe hors de l'os)
+  const yApex = ax.y_top - niveau * (ax.y_top - ax.y_bot);
+  const axeTor = bone === 'radius' || bone === 'humerus' ? { p: ax.centerAt(yApex), d: ref.axeSain.d } : ref.axeSain;
+  const p1 = { frontal, sagittal, thetaF, thetaS, niveau, largeur: R0.largeur, torsion: tauTest, axeTorsion: axeTor };
   const D = sansDef ? null : makeDeformity(p1, ax);
   const pos = {};
   for (const n of noms) {
@@ -1207,14 +1516,26 @@ export function planifier(model, cas, opts = {}) {
   if (anat) milieux = anat.milieux;
   if (refN) {
     const ap = anat ? { p: anat.p, d: anat.d, depuis: 'milieux de la diaphyse à 1/3 et 1/2 (deux vues)' } : null;
-    const A = axesNormales(bone, L, ap, refN.valeurs, refN.gabarit);
+    // radius, compromis équilibré : cibles articulaires décalées (planifier) ; les valeurs normales affichées ne changent pas
+    const cibles = bone === 'radius' && (opts.ajustLDRA || opts.ajustCdDRA)
+      ? { ...refN.valeurs, LDRA: refN.valeurs.LDRA + (opts.ajustLDRA || 0), CdDRA: refN.valeurs.CdDRA + (opts.ajustCdDRA || 0) } : refN.valeurs;
+    const A = axesNormales(bone, L, ap, cibles, refN.gabarit);
+    if (cibles !== refN.valeurs && !opts.ajustCoraLibre) {
+      // compromis : seule la DIRECTION de l'axe distal change ; il passe par le CORA des axes de base (même niveau de coupe)
+      const A0 = axesNormales(bone, L, ap, refN.valeurs, refN.gabarit), cc0 = coraPerpCommune(A0.prox.p, A0.prox.d, A0.dist.p, A0.dist.d);
+      if (cc0) A.dist = { ...A.dist, p: cc0.C, depuis: `${A.dist.depuis} ; compromis équilibré (cibles LDRA ${opts.ajustLDRA >= 0 ? '+' : ''}${(opts.ajustLDRA || 0).toFixed(1)}°, CdDRA ${opts.ajustCdDRA >= 0 ? '+' : ''}${(opts.ajustCdDRA || 0).toFixed(1)}°)` };
+    }
     axeProx = A.prox; axeDist = A.dist;
   } else {
     // depuis les repères articulaires et l'orientation normale de l'os sain (membre controlatéral)
     const C3 = cadresArticulaires(bone, L);
-    if (commeTibia(bone)) {
-      axeProx = { p: depuisLocal(C3.prox, ref.prox.pt), d: V.norm(depuisLocalDir(C3.prox, ref.prox.dir)), depuis: 'JOL proximales + orientation normale (mMPTA, mCaPTA)' };
-      axeDist = { p: depuisLocal(C3.dist, ref.dist.pt), d: V.norm(depuisLocalDir(C3.dist, ref.dist.dir)), depuis: 'JOL distales + orientation normale (mMDTA, mCrDTA)' };
+    const rec = bone === 'radius' || bone === 'humerus' ? axesParRecalage(ref, C3, cadresArticulaires(bone, ref.L0)) : null;
+    if (rec) {
+      axeProx = rec.prox; axeDist = rec.dist;
+    } else if (commeTibia(bone)) {
+      const sp = SPEC_NORMALES[bone] || SPEC_NORMALES.tibia;
+      axeProx = { p: depuisLocal(C3.prox, ref.prox.pt), d: V.norm(depuisLocalDir(C3.prox, ref.prox.dir)), depuis: `JOL proximales + orientation normale (${bone === 'radius' ? 'MPRA, CrPRA' : `${sp.prox.F[0]}, ${sp.prox.S[0]}`})` };
+      axeDist = { p: depuisLocal(C3.dist, ref.dist.pt), d: V.norm(depuisLocalDir(C3.dist, ref.dist.dir)), depuis: `JOL distales + orientation normale (${bone === 'radius' ? 'LDRA, CdDRA' : `${sp.dist.F[0]}, ${sp.dist.S[0]}`})` };
     } else {
       axeProx = { p: anat.p, d: anat.d, depuis: 'milieux de la diaphyse à 1/3 et 1/2 (deux vues)' };
       axeDist = { p: depuisLocal(C3.dist, ref.dist.pt), d: V.norm(depuisLocalDir(C3.dist, ref.dist.dir)), depuis: 'JOL distales + orientation normale (aLDFA, aCdDFA)' };
@@ -1418,7 +1739,11 @@ export function planifier(model, cas, opts = {}) {
       }
       alpha = a1; sol = s1;
     }
-    const T = sol.Ttot, Lc = sol.Lx;
+    const T = sol.Ttot;
+    // radius : les milieux de la diaphyse (20 à 80 %) sont REMESURÉS sur l'os corrigé, comme sur une radiographie après
+    // l'opération ; déplacer les repères d'avant ne suffit pas : un repère dans le coin retiré (le 60 % du radius gauche
+    // du chien A) resterait sur de l'os qui n'existe plus et fausserait l'angulation de face après correction
+    const Lc = bone === 'radius' ? { ...sol.Lx, ...diaphyseCorrigee(main, plans, T, ax) } : sol.Lx;
     const post = mesurer(bone, Lc, axeProx);
     const vC = M3.mv(T.R, v);
     const Dl = secK.largeur - cp.h;                                          // charnière -> corticale d'entrée de la lame
@@ -1470,9 +1795,12 @@ export function planifier(model, cas, opts = {}) {
     const centre = bone === 'radius'
       ? (frag, e) => { const q = centreAxe(frag, e), m = diaphysisMidpoint(main.pos, main.idx, q[1]); return Number.isFinite(m.mid3[0]) ? m.mid3 : q; }
       : centreAxe;
+    // zone de la plaque (option) : dans la configuration corrigée ; pour le fragment distal, ramenée avant la correction
+    const plaque = INSTRUMENT.plaqueLongueur > 0 ? zonePlaque(main.pos, plans, T, centre('proximal', 0), u, face) : null;
     const pl = placerBroches({
       u, v, face, Tinv, largeur: secK.largeur, centre, tours: toursFente(plans, face, main.pos, main.idx, secK.largeur, sections),
       plansProx: [plans[0]], plansDist: [plans[plans.length - 1]], tousPlans: plans,
+      plaqueProx: plaque, plaqueDist: plaque ? boiteTransformee(Tinv, plaque) : null,
       ctx: { osPos: proche(main.pos), osNrm: proche(nrmOs, main.pos), art: proche(art), voisins: voisinsProches.map((x) => x.pts), demiLargeur: secK.largeur / 2 },
     });
     const mk = (frag, pt, dir, h) => ({ fragment: frag, point: pt, dir, hauteurManchon: h });
@@ -1488,7 +1816,12 @@ export function planifier(model, cas, opts = {}) {
       pr_.ev.forEach((ev, i) => { if (!ev.ok) alertesK.push(`broche ${frag === 'proximal' ? 'P' : 'D'}${i + 1} : ${ev.raison}`); });
       if (!pr_.pts.length) alertesK.push(`fragment ${frag} : aucune position de broche possible`);
     }
-    if (Math.abs(pl.beta) > 0) alertesK.push(`broches tournées de ${pl.beta}° autour de l'os (cartilage ou os voisin évités)`);
+    if (Math.abs(pl.beta) > 0) alertesK.push(`broches tournées de ${pl.beta}° autour de l'os (cartilage, os voisin${plaque ? ' ou zone de la plaque' : ''} évités)`);
+    if (plaque) {
+      alertesK.push(pl.pp.ok && pl.pd.ok
+        ? `zone de la plaque laissée libre (${plaque.longueur} × ${plaque.largeur} mm sur la face d'appui, centrée sur le trait) : broches à ${Math.round(pl.pp.e)} et ${Math.round(pl.pd.e)} mm du trait ; la plaque se pose guide de réduction en place`
+        : `zone de la plaque (${plaque.longueur} × ${plaque.largeur} mm) : pas de place pour les broches hors de la zone ; réduire la longueur de la zone ou poser la plaque après avoir retiré le guide de réduction`);
+    }
     if (pl.gamma) alertesK.push(`broches inclinées de ${Math.abs(pl.gamma)}° le long de l'os (vers ${pl.gamma > 0 ? 'distal' : 'proximal'}) pour que le guide de coupe se retire en deux moitiés`);
     if (pl.retrait === false) alertesK.push('orientation des broches imposée par le cartilage ou les os voisins : les deux moitiés du guide de coupe ne peuvent pas sortir l\'une sans heurter l\'autre');
     if (pl.pd.ok && pl.pd.hauteurManchon < 15) alertesK.push(`manchon distal raccourci à ${pl.pd.hauteurManchon} mm (broche très inclinée : guidage moins précis)`);
@@ -1535,6 +1868,7 @@ export function planifier(model, cas, opts = {}) {
       // le coin refermé, le fragment distal avance encore de cette épaisseur le long de la normale au 1er plan (même
       // compensation que transformation_reelle de l'étape 7 : os, broches et guide de réduction coïncident)
       traitScie: kind === 'fermeture' && plans.length === 2 ? INSTRUMENT.lame : 0,
+      plaque,
       placementBroches: { beta: pl.beta, eProx: pl.pp.e, eDist: pl.pd.e,
         decalageProx: pl.pp.decalage, decalageDist: pl.pd.decalage,
         retraitLibre: pl.retrait !== false, gamma: pl.gamma || 0,
@@ -1636,6 +1970,8 @@ export function prescription(P, kind, extra = {}) {
       voisin_sur_lame: O.abordNonUsuel ? (O.voisinSurLame || null) : null,
       charniere_profondeur_mm: r(O.h ?? CHARNIERE_RETRAIT, 2), coin_mixte: !!O.coinMixte,
       configuration_broches: '1+1',
+      // radius : compromis équilibré entre angle articulaire et angle entre les axes (cibles décalées, en degrés)
+      compromis_radius: P.equilibre && (P.equilibre.dF || P.equilibre.dS) ? { decalage_cible_LDRA_deg: P.equilibre.dF, decalage_cible_CdDRA_deg: P.equilibre.dS, pire_ecart_avant_sd: P.equilibre.avant, pire_ecart_apres_sd: P.equilibre.apres } : null,
       recommandation: P.recommandation ? { type_coin: P.recommandation.kind, critere_decisif: P.recommandation.decisif } : null,
       osteotomie_complete: O.charniereConservee === undefined ? O.regle === 2 || Math.abs(O.derotation) >= DEROTATION_MIN : !O.charniereConservee },
     charniere: { point: p3(O.charniere), direction: p3(P.bis.n), d_mm: r(O.d), marge_mm: r(O.h ?? CHARNIERE_RETRAIT, 2),
@@ -1659,6 +1995,11 @@ export function prescription(P, kind, extra = {}) {
     placement_broches: { rotation_deg: O.placementBroches.beta, inclinaison_deg: O.placementBroches.gamma || 0, distance_coupe_mm: [r(O.placementBroches.eProx, 1), r(O.placementBroches.eDist, 1)],
       contraintes_respectees: O.placementBroches.ok },
     guide_reduction: { broches_apres_correction: O.brochesApres.map((bb) => ({ fragment: bb.fragment, point_axe: p3(bb.point), direction: p3(V.norm(bb.dir)) })) },
+    // zone laissée libre pour la plaque (option) : pavé dans la configuration corrigée ; l'étape 7 fait passer la barre du
+    // guide de réduction au-dessus (la plaque se glisse de côté dessous et se visse, guide en place)
+    plaque: O.plaque ? { longueur_mm: r(O.plaque.longueur, 1), largeur_mm: r(O.plaque.largeur, 1), epaisseur_mm: r(O.plaque.epaisseur, 1),
+      hauteur_os_mm: r(O.plaque.hauteurOs, 2), centre: p3(O.plaque.centre), axes: O.plaque.axes.map((x) => p3(V.norm(x))), demi_mm: O.plaque.demi.map((x) => r(x, 3)),
+      broches_hors_zone: !!O.placementBroches.ok } : null,
     torsion: {
       definition: P.bone === 'radius' ? 'tête radiale → surface carpienne (scanner ; normale : Kroner 2017)' : P.torsion.publiee ? 'publiée (Al Aiyan 2021 / Brühschwein 2023)' : 'CORA 3D (modèle synthétique)',
       avant_deg: r(P.torsion.avant, 2), apres_correction_angulaire_deg: r(O.torsionApresAngle, 2), cible_deg: r(O.torsionCible, 2),
@@ -1745,8 +2086,16 @@ function planifierUlnaA(model, P, kind, niveauDemande) {
     return Float32Array.from(out);
   };
   const brochesRadius = (O.brochesReduction || O.broches).map((bb) => ({ a: V.sub(bb.point, V.mul(V.norm(bb.dir), 25)), b: V.add(bb.point, V.mul(V.norm(bb.dir), 15)) }));
-  const ptsBroches = [];
-  for (const s of brochesRadius) for (let t = 0; t <= 1.0001; t += 0.5 / V.dist(s.a, s.b)) ptsBroches.push(...V.add(s.a, V.mul(V.sub(s.b, s.a), t)));
+  // surface des broches du radius (rayon de la broche + 0,2 mm, comme les cylindres envoyés à l'étape 7), tous les 0,5 mm
+  const ptsBroches = [], rB = INSTRUMENT.broche / 2 + 0.2;
+  for (const s of brochesRadius) {
+    const dd = V.norm(V.sub(s.b, s.a)), e1 = V.norm(V.perp(Math.abs(dd[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], dd)), e2 = V.cross(dd, e1);
+    for (let t = 0; t <= 1.0001; t += 0.5 / V.dist(s.a, s.b)) {
+      const c = V.add(s.a, V.mul(V.sub(s.b, s.a), t));
+      ptsBroches.push(...c);
+      for (let k = 0; k < 8; k++) ptsBroches.push(...V.add(c, V.add(V.mul(e1, rB * Math.cos(k * Math.PI / 4)), V.mul(e2, rB * Math.sin(k * Math.PI / 4)))));
+    }
+  }
   const nrm = normalesSommets(pos, idx);
   // extrémités articulaires de l'ulna (pas de carte du cartilage pour elle) : les 10 mm de chaque bout le long de l'axe
   // (DISTANCE_MIN_ARTICULATION_MM de l'étape 7) sont traités comme du cartilage par le placement des broches
@@ -1881,6 +2230,7 @@ export const AXES_TORSION = {
   femur: { prox: ['head_center', 'neck_base'], dist: ['cond_med_caud', 'cond_lat_caud'], nomProx: 'axe du col fémoral', nomDist: 'axe condylaire caudal' },
   tibia: { prox: ['caud_med', 'caud_lat'], dist: ['mall_med', 'mall_lat'], nomProx: 'axe condylaire caudal du tibia', nomDist: 'axe bimalléolaire' },
   radius: { prox: ['caud_med', 'caud_lat'], dist: ['mall_med', 'mall_lat'], nomProx: 'axe médio-latéral de la tête radiale', nomDist: 'axe des processus styloïdes' },
+  humerus: { prox: ['caud_med', 'caud_lat'], dist: ['mall_med', 'mall_lat'], nomProx: 'axe des tubercules (mineur -> majeur)', nomDist: 'axe des épicondyles' },
 };
 // Définitions publiées (scanner), utilisées dès que les repères existent (os segmenté) :
 //   fémur : Al Aiyan 2021 — axe de la diaphyse, axe du col = centre de la tête → base du col au niveau du petit
@@ -1893,10 +2243,14 @@ export const AXES_TORSION_PUBLIES = {
   // radius (etape6_reperes.py, même définition) : axe médio-latéral de la tête radiale (perpendiculaire à la direction
   // radius → ulna au col) → grand axe de la surface carpienne, autour de l'axe mécanique
   radius: { prox: ['rad_prox_ml_med', 'rad_prox_ml_lat'], dist: ['rad_dist_ml_med', 'rad_dist_ml_lat'], long: ['eminence', 'distal_center'], nomProx: 'axe médio-latéral de la tête radiale', nomDist: 'grand axe de la surface carpienne' },
+  humerus: { prox: ['hum_prox_ml_med', 'hum_prox_ml_lat'], dist: ['hum_epi_med', 'hum_epi_lat'], long: ['eminence', 'distal_center'], nomProx: 'axe des tubercules (mineur -> majeur)', nomDist: 'axe des épicondyles' },
 };
+// humérus : torsion (axe des tubercules -> axe des épicondyles) de l'humérus sain du modèle fictif (mesurée, en °)
+export const TORSION_HUMERUS_SAIN = 22.2;
 export const TORSION_NORMALE = {
   femur: { m: 31, sd: 5, seuils: [20, 35], nom: 'antéversion fémorale', src: 'Al Aiyan et al. 2021 (CT) ; seuils de Longo et al. 2022' },
   tibia: { m: -4, sd: null, seuils: [-10, 2], nom: 'torsion tibiale', src: 'Brühschwein et al. 2023 (3D-CT) ; seuils de Longo et al. 2022 (Méthodes)' },
+  humerus: { m: TORSION_HUMERUS_SAIN, sd: 6, seuils: [TORSION_HUMERUS_SAIN - 12, TORSION_HUMERUS_SAIN + 12], nom: 'torsion humérale', src: 'pas de valeur publiée retenue : humérus sain du modèle fictif, ± 12°' },
   radius: { m: 3.6, sd: 6.4, seuils: [3.6 - 2 * 6.4, 3.6 + 2 * 6.4], nom: 'torsion radiale', src: 'Kroner et al. 2017 (CT, chiens moyens à grands sains : 3,6 ± 6,4°) ; Shih-Tzu 20,9 ± 3,0° (Jeong et al. 2020)' },
 };
 export const axesTorsion = (bone, L) => (AXES_TORSION_PUBLIES[bone][bone === 'femur' ? 'prox' : 'dist'].every((k) => L[k]) && AXES_TORSION_PUBLIES[bone].long.every((k) => L[k])

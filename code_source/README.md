@@ -3,7 +3,7 @@
 Ce dossier contient le programme. L'application (`../application/`) appelle exactement ces fonctions ; la ligne de
 commande `lancer_tout.py` aussi.
 
-* **Python** (étapes 1 à 7) : Python 3.10 ou plus récent ; numpy, scipy, pydicom, SimpleITK, VTK, trimesh, pyvista,
+* **Python** (étapes 1 à 7) : Python 3.10 ou plus récent ; numpy, scipy, pydicom, SimpleITK, VTK, trimesh,
   matplotlib, manifold3d (liste : `../application/requirements.txt`). Étapes 1 à 5 reprises de l'application CT-scan du projet ;
   étapes 6 (repères) et 7 (guides imprimables) nouvelles.
 * **JavaScript** (`cora/`) : la planification CORA (onglet 2), reprise de `../../CORA3D/` et étendue aux os segmentés.
@@ -18,6 +18,7 @@ python lancer_tout.py                         # toutes les séries, étapes 1 à
 python lancer_tout.py --serie hip_to_knee     # une série (un morceau de nom unique suffit)
 python lancer_tout.py --dossier "D:/CT chien 12" --sortie "D:/resultats" --seuil 250 --ras
 python tests/test_chaine.py                   # test automatique sur un fantôme synthétique (≈ 3 s)
+python tests/tout_tester.py [filtre…]         # les six suites de tests d'un coup, avec le bilan (≈ 1 min)
 
 python etape6_reperes.py                      # étape 6 seule, sur tous les dossiers de ../resultats
 python etape6_reperes.py ../exemples/greyhound_hindlimb_knee_to_ankle --os tibia
@@ -27,16 +28,18 @@ python etape7_guide.py --prescription P.json --os os.bin --sortie dossier \
       [--voisin fibula=fibula.bin] [--cartilage cartilage.u8]                               # guides (≈ 15 à 40 s)
 python tests/test_guide.py                    # guides : os synthétique + os réels (≈ 25 s ; --rapide)
 
-node tests/campagne_strategie.mjs <dossier> [n] [graine] [--exporter]  # stratégie : 17 préréglages + n cas au hasard,
+node tests/campagne_strategie.mjs <dossier> [n] [graine] [--exporter]  # stratégie : préréglages + n cas au hasard,
                                                               # règles R1 à R9 (≈ 30 s pour n = 300) ; --exporter :
                                                               # sous-ensemble de cas dans <dossier>/guides/
-node tests/campagne_export.mjs <dossier> [coins|aleatoire|tout] [n] [graine]    # campagne : cas planifiés (os fictif)
+node tests/campagne_export.mjs <dossier> [coins|aleatoire|tout] [n] [graine] [os,os…]   # campagne : cas planifiés
+                                                              # (os fictif ; os : par exemple radius,humerus)
 python tests/campagne_guides.py <dossier> --processus 4       # guides + contrôles « de chirurgien »
 #   --filtre <texte>, --reprendre (cas absents du .jsonl), --rapport (rapport seul, depuis resultats_campagne.jsonl)
 
 cd cora
 python3 build_app.py                                          # reconstruit ../../application/interface/cora/index.html
-node tests/test_cas.mjs                                       # os fictif : 12 cas + 252 variantes + torsion
+python3 generate_bones.py --avant                             # os fictif : ajoute humérus, radius, ulna au paquet
+node tests/test_cas.mjs                                       # os fictif : 24 cas (4 os) + 504 variantes + torsion
 node tests/test_reel.mjs                                      # os segmentés : tels quels + 6 déformités de test chacun
 ```
 
@@ -54,14 +57,16 @@ sur les scanners du dossier).
 | `etape3_identification.py` | noms des os, tête fémorale (sphère), fibula, fabelles, tarse, points de l'utilisateur |
 | `etape4_maillage.py` | remplissage, maillage étanche, affinage « demi-hauteur », STL, `segmentation.seg.nrrd` |
 | `etape5_controle.py` | sensibilité au seuil ± 50 HU (H2), aperçus, `rapport.md`, `rapport.json`, repères Slicer |
-| `etape6_reperes.py` | **nouveau** : repère, côté, complétude et repères anatomiques du fémur et du tibia pour CORA |
+| `etape6_reperes.py` | **nouveau** : repère, côté, complétude et repères anatomiques du fémur, du tibia et du radius pour CORA |
 | `etape7_guide.py` | **nouveau** : guide de coupe (deux moitiés reliées par des ponts sécables) et guide de réduction, avec contrôles |
 | `calibration_reperes.json` | cache de l'étape 6 : écarts de définition mesurés sur l'os du modèle (recalculé si besoin) |
 | `lancer_tout.py` | enchaîne les six étapes (ligne de commande) |
+| `tests/tout_tester.py` | lance les six suites de tests (Python et Node) et donne le bilan |
 | `tests/test_chaine.py` | fantôme synthétique écrit en DICOM, géométrie connue : contrôle de bout en bout |
 | `tests/test_reperes.py` | étape 6 : os du modèle dans des poses aléatoires (repères exacts connus) et os réels |
 | `tests/test_guide.py` | étape 7 : os coudé synthétique (prescriptions écrites à la main) et os réels |
 | `tests/modele_cora.py` | lit le modèle osseux de CORA 3D (`cora/build/bones_pack.*`) depuis Python |
+| `rendu_apercu.py` | aperçus 3D en PNG (étapes 5 et 7) par le tampon de profondeur numpy des plans 2D, sans VTK ni pyvista : l'application autonome passe de 806 à 507 Mo |
 | `vtk_leger.py` | les seules classes VTK utilisées (`import vtk_leger as vtk`) : `import vtk` chargeait toute la bibliothèque (2,2 s au démarrage, 0,5 s désormais) |
 | `cora/` | planification CORA en JavaScript (voir la section « cora/ » plus bas) |
 
@@ -72,6 +77,10 @@ fichiers texte (JSON, rapports, STL ASCII) sont lus et écrits en UTF-8 explicit
 (cp1252) ne connaît ni « ≥ » ni « → » et faisait échouer l'écriture de `guide.json`.
 
 ### Étape 1 — lecture DICOM (comme le module DICOM de 3D Slicer)
+
+Le nom de l'animal et celui du propriétaire (`PatientName`, `PatientID`) servent seulement à la liste des séries de
+l'application : ils ne sont écrits ni dans `rapport.json`, ni dans `rapport.md`, ni dans le journal
+(`etape1_lecture_dicom.PRIVES`).
 
 1. **Inventaire** : tous les fichiers du dossier (sous-dossiers compris, extension quelconque) dont l'en-tête est
    DICOM sont regroupés par série (`SeriesInstanceUID`). Seules les images en coupe sont gardées.
@@ -290,7 +299,11 @@ Entrées : `prescription.json` (format v2.2, étape 12 de l'onglet CORA) et mail
 Sorties dans `resultats/<série>/guide_<os>_<coin>/` (os fictif : `resultats/_os_fictif/…` ; démonstrations dans `../exemples/`, refaites par `refaire_exemples.py`) : `guide_coupe.stl` (à
 imprimer d'une pièce), `guide_coupe_scanner.stl` (même guide dans le repère du scanner), `guide_reduction.stl`,
 `os_corrige.stl`, `guide.json` (contrôles et mode opératoire), `guide.png`, les plans 2D, et des `.bin` pour
-l'affichage dans l'application (moitiés, ponts, guide de réduction, os corrigé).
+l'affichage dans l'application (moitiés, ponts, guide de réduction, os corrigé). Coin d'ouverture : `cale_ouverture.stl`,
+cale imprimée qui remplit l'ouverture prévue (collerette contre la corticale d'entrée de la lame) ; le mode opératoire
+donne aussi l'ouverture à atteindre en mm à cette corticale. Zone de plaque (option, `plaque_longueur_mm` > 0) : les
+broches et le guide de réduction restent hors d'un pavé posé sur la face d'appui, la barre passe au-dessus, et la
+plaque se pose guide de réduction en place.
 
 | Pièce | Conception |
 |---|---|
@@ -402,6 +415,11 @@ Reprise de `../../CORA3D/code_source/` (originaux intacts) ; même structure (`a
   controlatéral, comme l'os sain dans CORA 3D.
 * **Robustesse** : axes parallèles (θ < 0,5°), CORA hors de l'os ou hors de la section → pas d'ostéotomie
   (`osteoPossible`), explication dans les étapes 9 à 12 ; angles hors normes (± 2 écarts-types) listés (`anomalies`).
+* **Patte avant (os fictif)** : humérus, radius et ulna générés comme le membre pelvien (`generate_bones.py --avant`),
+  repères aux noms de l'étape 6 (rad_*, uln_*, hum_*), os sains réglés sur Kwon 2022 et Duncan 2022 (radius) et Wood
+  2014 (humérus). L'humérus suit la logique du tibia (axe mécanique, mMPHA, mLDHA, mCaPHA, mCrDHA). Avec l'os sain
+  comme référence, les axes du radius et de l'humérus passent par l'axe de la rotation qui sépare les deux segments
+  (recalage de l'os sain sur chaque segment, `axesParRecalage`) : leur axe mécanique passe hors de la diaphyse.
 * **Torsion et dérotation** : torsion mesurée avec les définitions publiées ; si elle sort de la normale (ou diffère
   de l'os avant déformité de test), la correction ajoute une dérotation autour d'un axe que la correction garde aligné
   (fermeture : axe distal, avant la fermeture ; ouverture : axe réaligné, après), ajustée par la méthode de la sécante.

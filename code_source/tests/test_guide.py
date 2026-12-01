@@ -17,7 +17,9 @@ test_guide.py — vérifie la construction des guides imprimables (etape7_guide.
 2. Os réels segmentés (facultatif : si node et exemples/*/cora_<os>.json existent) : prescriptions exportées par le
    cœur de calcul JavaScript (fémur, coin de fermeture + torsion de test ; tibia valgus, coin de fermeture conseillé),
    guides sans alerte ; tibia valgus, coin d'ouverture forcé (face latérale, fibula sur le trajet de la lame) : guide
-   refusé (GuideImpossible : il occuperait l'espace entre le tibia et la fibula).
+   refusé (GuideImpossible : il occuperait l'espace entre le tibia et la fibula) ; fémur, coin d'ouverture avec une zone
+   de plaque de 40 mm : cale d'ouverture étanche hors du guide de réduction, zone de la plaque libre (broches et guide de
+   réduction en dehors, barre au-dessus).
 
 Usage (depuis code_source/) : ../../.venv/bin/python tests/test_guide.py [--rapide]   (--rapide : sans la partie 2)
 """
@@ -303,14 +305,16 @@ const RES = path.join(ROOT, 'exemples');
 const lire = (f) => { const b = fs.readFileSync(f), ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); const [nv, nf] = new Uint32Array(ab, 0, 2); return { pos: new Float32Array(ab, 8, nv * 3).slice(), idx: new Uint32Array(ab, 8 + nv * 12, nf * 3).slice() }; };
 const faits = [];
 // tibia valgus : fermeture (face médiale, conseillée) ; ouverture forcée : face latérale, fibula sur le trajet de la lame
-for (const [bone, cas, kind, tau] of [['femur', 'femur-varus-procurvatum', 'fermeture', 15], ['tibia', 'tibia-valgus-aucun', 'fermeture', 0], ['tibia', 'tibia-valgus-aucun', 'ouverture', 0]]) {
+// fémur, coin d'ouverture avec une zone de plaque de 40 mm : cale imprimée et plaque posée guide de réduction en place
+for (const [bone, cas, kind, tau, Lp = 0] of [['femur', 'femur-varus-procurvatum', 'fermeture', 15], ['tibia', 'tibia-valgus-aucun', 'fermeture', 0], ['tibia', 'tibia-valgus-aucun', 'ouverture', 0], ['femur', 'femur-varus-procurvatum', 'ouverture', 0, 40]]) {
   const serie = fs.readdirSync(RES).find((s) => { try { return JSON.parse(fs.readFileSync(path.join(RES, s, `cora_${bone}.json`))).complet; } catch (e) { return false; } });
   if (!serie) continue;
   const json = JSON.parse(fs.readFileSync(path.join(RES, serie, `cora_${bone}.json`)));
   const meshes = Object.fromEntries(Object.entries(json.maillages).map(([n, f]) => [n, lire(path.join(RES, serie, f))]));
-  const P = C.planifier(C.modeleReel(json, meshes), C.casDe(cas), { reference: 'sain', torsion: tau });
-  const d = path.join(OUT, `${bone}_${kind}`); fs.mkdirSync(d, { recursive: true });
-  fs.writeFileSync(path.join(d, 'prescription.json'), JSON.stringify(C.prescription(P, kind)));
+  const pg = Lp ? { plaque_longueur_mm: Lp } : {};
+  const P = C.planifier(C.modeleReel(json, meshes), C.casDe(cas), { reference: 'sain', torsion: tau, parametresGuide: pg });
+  const d = path.join(OUT, `${bone}_${kind}${Lp ? '_plaque' : ''}`); fs.mkdirSync(d, { recursive: true });
+  fs.writeFileSync(path.join(d, 'prescription.json'), JSON.stringify(C.prescription(P, kind, { parametresGuide: pg })));
   const pos = Float32Array.from(P.pos[bone]), idx = Uint32Array.from(meshes[bone].idx);
   fs.writeFileSync(path.join(d, 'os.bin'), Buffer.concat([Buffer.from(new Uint32Array([pos.length / 3, idx.length / 3]).buffer), Buffer.from(pos.buffer), Buffer.from(idx.buffer)]));
   faits.push(`${bone}_${kind} (${serie})`);
@@ -354,6 +358,16 @@ def test_reel():
                  + f", guide de réduction {'construit' if R else 'absent'}"
                  + (f" — alertes : {'; '.join(info['alertes'])}" if info["alertes"] else ""))
         verifier_reduction(info, d / "sortie")
+        if st["type_coin"] == "ouverture":
+            k_ = info.get("cale_ouverture") or {}
+            verifier(k_.get("etanche_stl") and k_.get("heurte_guide_reduction_mm3") == 0 and (d / "sortie" / "cale_ouverture.stl").exists(),
+                     f"{d.name} : cale d'ouverture imprimable ({k_.get('ouverture_corticale_mm')} mm à la corticale, STL étanche, "
+                     f"{k_.get('heurte_guide_reduction_mm3')} mm³ dans le guide de réduction)")
+        if d.name.endswith("_plaque"):
+            z = info.get("plaque") or {}
+            verifier(z.get("libre") is True and z.get("volume_guide_reduction_dans_la_zone_mm3") == 0,
+                     f"{d.name} : zone de la plaque libre (barre {z.get('barre_au_dessus_de_la_zone_mm')} mm au-dessus, broches à "
+                     f"{z.get('distance_broches_zone_mm')} mm, guide de réduction hors de la zone)")
     shutil.rmtree(tmp, ignore_errors=True)
 
 

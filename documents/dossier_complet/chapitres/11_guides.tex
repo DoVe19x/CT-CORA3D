@@ -277,6 +277,38 @@ encore de $s$ le long de la normale $\vb{n}_1$ du premier plan. La position rée
 \end{equation}
 Sans cette compensation, un guide ajusté au dixième de millimètre ne s'enfilerait pas sur les broches.
 
+\section{La cale d'ouverture}
+\label{sec:cale}
+
+En coin d'ouverture, le chirurgien doit écarter les deux fragments d'une valeur précise. Le mode opératoire donne cet
+écart en millimètres, mesuré sur la corticale par où entre la lame. Le logiciel construit aussi une \textbf{cale}
+imprimable : le coin exact compris entre la face proximale et la face distale après correction, trait de scie compris.
+Une collerette de 3~mm reste hors de l'os, percée d'un trou de 1,8~mm pour tenir la cale. Glissée dans l'ouverture,
+elle contrôle l'angle ; elle est retirée avant la plaque, et l'ouverture est comblée (greffe). Fichiers :
+\fichier{cale_ouverture.stl}, et le bloc \code{cale_ouverture} de \fichier{guide.json} (angle, ouverture à la
+corticale, profondeur, étanchéité).
+
+\section{La plaque}
+\label{sec:plaque}
+
+Le guide de réduction tient la correction ; il faut ensuite poser la plaque. Deux façons de faire :
+\begin{itemize}
+  \item \textbf{par défaut}, le mode opératoire fait poser une ou deux broches provisoires (Ø 1,2 à 1,6~mm) croisées à
+  travers le trait, à l'écart de la future plaque, ou une pince de réduction à pointes ; le guide de réduction est
+  retiré, puis la plaque est posée et vissée ;
+  \item \textbf{si l'on donne la longueur de la plaque} (paramètre \code{plaque_longueur_mm} ; largeur 8~mm et
+  épaisseur 4~mm par défaut), le logiciel réserve sur la face d'abord un pavé pour elle : les broches et les manchons
+  restent hors de ce pavé, et la barre du guide de réduction passe au-dessus. La plaque se glisse alors sous la barre,
+  guide de réduction en place. Le contrôle \code{plaque.libre} de \fichier{guide.json} vérifie qu'aucune matière ne
+  reste dans la zone.
+\end{itemize}
+
+\section{Le guide de l'ulna}
+
+Pour le radius, l'ulna est un deuxième os. Son guide est plus simple : une seule fente (une section, sans coin), deux
+moitiés et une broche par fragment. Il n'a pas de guide de réduction, car l'ulna suit le radius : après correction, son
+bout distal est déplacé avec le fragment distal du radius. Ses broches restent à au moins 3~mm de celles du radius.
+
 \section{Les contrôles indépendants}
 
 Chaque guide est vérifié par des mesures qui n'utilisent pas les calculs de sa construction (\cref{tab:controles}).
@@ -337,20 +369,21 @@ vecteurs. La coupe E-E est exacte : les pièces sont coupées par le plan avec m
 \label{sec:protocole}
 
 Le logiciel écrit le mode opératoire de chaque cas dans \fichier{guide.json}, sur le plan coté, et l'affiche à
-l'étape 12 (\cref{fig:deroule}) :
+l'étape 14 (\cref{fig:deroule}) :
 \begin{enumerate}
   \item abord : exposer la face d'appui de l'os sur toute la longueur du guide ;
-  \item poser le guide de coupe (il ne s'emboîte que dans une seule position), puis forer les broches proximales et les
-  distales à travers leurs manchons ;
+  \item poser le guide de coupe (il ne s'emboîte que dans une seule position), puis forer chaque broche à travers son
+  manchon, marquée à la profondeur de forage indiquée (sa pointe doit juste dépasser la corticale opposée) ;
   \item couper par chaque fente jusqu'à la profondeur de lame indiquée (charnière, ou corticale opposée) ; en coupe
   complète, protéger les tissus de l'autre côté (écarteur de Hohmann) ;
   \item couper les deux ponts à la pince coupe-broche ;
   \item retirer la moitié indiquée en premier, puis l'autre, et le coin d'os en fermeture ;
   \item si la fibula croise le plan de coupe tibial, l'ostéotomiser : intacte, elle empêcherait la correction ;
   \item fermer (ou ouvrir) le coin et, s'il le faut, tourner le fragment distal, jusqu'à ce que toutes les broches
-  soient parallèles ;
+  soient parallèles ; en ouverture, contrôler l'écart avec la cale (\cref{sec:cale}) ;
   \item enfiler le guide de réduction sur les broches jusqu'au contact de l'os ;
-  \item fixer (plaque), puis retirer le guide de réduction et les broches.
+  \item fixer : broches provisoires puis plaque, ou plaque glissée sous la barre si sa zone a été réservée
+  (\cref{sec:plaque}) ; retirer enfin le guide de réduction et les broches.
 \end{enumerate}
 
 \fig{deroule_operation.pdf}{Le déroulé prévu d'une opération avec les deux guides. Ce déroulé n'a pas encore été
@@ -371,7 +404,8 @@ broches. Un nouveau scanner donne donc un nouveau guide, construit avec les mêm
 \code{champ_boite_arrondie()}, \code{champ_cylindre()}, \code{champ_capsule()}, \code{champ_secteur()},
 \code{carte_hauteur()}, \code{depouille()}, \code{ombre()}, \code{EntreOs}, \code{sans_parties_fines()},
 \code{isosurface()}, \code{transformation_reelle()}, \code{os_corrige()}, \code{guide_reduction()},
-\code{controles_coupe()}, \code{controles_reduction()}, \code{protocole()}, \code{assurer_jeu()}. Les plans 2D sont
+\code{controles_coupe()}, \code{controles_reduction()}, \code{protocole()}, \code{assurer_jeu()},
+\code{cale_ouverture()}, \code{boite_plaque()}. Les plans 2D sont
 dessinés par \fichier{code_source/dessin_guide.py}.
 \end{danslecode}
 

@@ -235,6 +235,20 @@ insuffisant : le logiciel le signale comme bloquant.
 \fig{regle2.pdf}{Règle 1 et règle 2 (coin d'ouverture). En coupant 22~mm sous le CORA, les axes sont toujours
 réalignés, mais le fragment distal (en bleu) glisse le long de la coupe.}{fig:regle2}
 
+\subsection{La règle 3 : accepter un petit décalage}
+\label{sec:regle3}
+
+Paley décrit une troisième possibilité : couper loin du CORA et tourner autour d'une charnière posée \emph{sur la
+coupe}. Il n'y a alors aucune translation à l'ostéotomie, mais les axes ne se rejoignent plus : ils deviennent
+parallèles et restent décalés de
+\begin{equation}
+  T = 2\,d_1 \tan\frac{\theta}{2},
+\end{equation}
+où $d_1$ est la distance entre la coupe et le CORA (Barksfield et Monsell, 2015). Dans le panneau de gauche, le
+chirurgien peut fixer une tolérance $T_{\max}$, en pourcentage de la largeur de l'os à la coupe. Si la coupe est hors
+du CORA et que $T \le T_{\max}$, le logiciel applique la règle 3 ; sinon, il garde la règle 2. Par défaut,
+$T_{\max} = 0$ : la règle 3 n'est jamais choisie sans demande.
+
 \section{La dérotation}
 \label{sec:derotation}
 
@@ -415,6 +429,34 @@ $4 \times 4$ et dérotation), les broches et leur position après correction, la
 alertes. Il est décrit en détail à l'\cref{ann:prescription}. Pour un os segmenté, il contient aussi la matrice qui
 ramène le repère de l'os à celui du scanner : le guide peut ainsi être superposé au STL de l'os dans 3D Slicer.
 
+\section{La patte avant : radius, ulna et humérus}
+\label{sec:patte-avant}
+
+La même méthode s'applique au membre thoracique. Le radius est planifiable sur un scanner segmenté (cas A de Zurich,
+depuis le 09/11/2026) ; le radius, l'ulna et l'humérus existent aussi en os fictif (depuis le 30/11/2026), avec leurs
+préréglages.
+
+\textbf{Le radius est naturellement arqué.} De profil, il est courbé vers l'avant (procurvatum normal d'environ 17\degre,
+\cite{duncan2022}). Un seul axe ne le décrit pas : comme Fox \cite{fox2006} et Kwon \cite{kwon2022}, le logiciel prend un
+axe de face (milieux de la diaphyse à 25 et 75~\% de la longueur) et deux axes de profil, proximal (20 et 40~\%) et
+distal (60 et 80~\%). Les angles articulaires sont MPRA et LDRA (face), CrPRA et CdDRA (profil). Chaque articulation se
+lit dans son propre repère (le coude : axe de la tête radiale ; le carpe : grand axe de la surface carpienne), comme
+une radiographie centrée sur elle : sinon, la torsion de l'avant-bras fausserait les angles de plus de 5\degre. La
+planification corrige l'\emph{excès} de courbure, pas la courbure entière.
+
+\textbf{Le CORA par recalage.} Sur un os arqué, l'axe mécanique passe hors de la diaphyse et la méthode des deux
+droites peut placer le CORA hors de l'os. Avec la référence « os sain », le logiciel recale donc l'os sain sur chaque
+segment de l'os déformé : le mouvement qui fait passer d'un segment à l'autre est une rotation, et son axe donne le CORA
+(le point de cet axe le plus proche de la ligne centrale de l'os). C'est la fonction \code{axesParRecalage()}.
+
+\textbf{L'ulna, deuxième os.} L'ulna reste intacte pendant la planification du radius. Elle est ensuite coupée par un
+trait simple (« section »), avec son propre petit guide, et son bout distal suit le radius corrigé. Ce guide est placé à
+au moins 3~mm des broches du radius.
+
+\textbf{L'humérus} suit la logique du tibia : axe mécanique du centre de la tête au centre du condyle, et quatre angles
+\cite{wood2014,jeong2020} : mMPHA et mLDHA de face, mCaPHA et mCrDHA de profil. Il n'est planifiable que sur l'os
+fictif : sur un scanner, ses repères automatiques ne sont pas encore assez fiables (\cref{sec:limites}).
+
 \section{Les déformités simulées}
 \label{sec:deformite-simulee}
 
@@ -431,47 +473,52 @@ l'apex, avec le poids
 \begin{equation}
   \omega(t) = t^2\,(3 - 2t), \qquad t = \clamp\!\left(\frac{y_A + w/2 - y}{w},\ 0,\ 1\right),
 \end{equation}
-où $y$ est la hauteur du point. Les 17 \textbf{préréglages cliniques} de l'application (valgus proximal du tibia, pes
-varus du teckel, varus du fémur distal de la luxation de la rotule\ldots) sont des déformités de ce type, avec leur
-contexte et leur traitement publié.
+où $y$ est la hauteur du point. Les 27 \textbf{préréglages cliniques} de l'application (11 du tibia, 6 du fémur, 6 du radius et 4 de
+l'humérus : valgus proximal du tibia, pes varus du teckel, varus du fémur distal de la luxation de la rotule, valgus et
+procurvatum du radius après une fermeture précoce de la physe de l'ulna\ldots) sont des déformités de ce type, avec
+leur contexte et leur traitement publié.
 
-\section{Les 13 étapes à l'écran}
+\section{Les 14 étapes à l'écran}
 
-Dans l'application, la planification est découpée en 13 étapes. Chacune montre l'os en 3D, avec un texte qui
-explique ce qui se passe et ses sources (\cref{tab:13etapes}, \cref{fig:capture-angle-vrai}).
+Dans l'application, la planification est découpée en 14 étapes. Chacune montre l'os en 3D, avec un texte qui
+explique ce qui se passe et ses sources (\cref{tab:13etapes}, \cref{fig:capture-angle-vrai}). Depuis le 15/11/2026,
+leur ordre suit le déroulé vétérinaire de l'équipe (workflow d'Imane Bikass) : d'abord mesurer et comparer aux
+références, ensuite seulement chercher le CORA et planifier.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Les 13 étapes de l'onglet \ui{Planification CORA}.}
+\caption{Les 14 étapes de l'onglet \ui{Planification CORA}.}
 \label{tab:13etapes}
-\begin{tabularx}{\linewidth}{rL{4cm}Y}
+\begin{tabularx}{\linewidth}{rL{4.2cm}Y}
 \toprule
 & \titrecol{Étape} & \titrecol{Ce qu'elle montre} \\
 \midrule
-1 & Le cas & l'os, ses repères, son côté, le dépistage des angles (± 2 écarts-types) \\
-2 & Face : lignes articulaires & les lignes d'orientation articulaire de face \\
-3 & Face : angles articulaires & l'axe et les angles de face, comparés aux normes \\
-4 & Face : axes et CORA & les axes des segments et le CORA de face \\
-5 & Profil : lignes et angles & les lignes articulaires et les angles de profil \\
-6 & Profil : axes et CORA & les axes et le CORA de profil \\
-7 & Angle vrai (3D) & l'angle vrai et le plan oblique de la déformité \\
-8 & Bissectrice et ACA & le plan bissecteur et l'axe de correction \\
-9 & Angle et traits de coupe & la charnière, les plans de coupe, le coin \\
-10 & Correction & la correction animée, avec la dérotation et les broches \\
-11 & Contrôle & les angles après correction, dans les deux plans \\
-12 & Guides de coupe & la prescription, la construction des guides, les contrôles, les fichiers \\
-13 & Et la torsion ? & la torsion mesurée, et pourquoi la radiographie ne suffit pas \\
+1 & Le cas & l'os, ses repères, son côté \\
+2 & Frontal : lignes articulaires & les lignes d'orientation articulaire de face \\
+3 & Frontal : angles articulaires & l'axe et les angles de face \\
+4 & Sagittal : lignes et angles & les lignes articulaires et les angles de profil \\
+5 & Torsion & la torsion mesurée, et pourquoi la radiographie ne suffit pas \\
+6 & Comparaison aux références & les angles comparés aux normes (± 2 écarts-types), un seul apex, le type de correction \\
+7 & Frontal : axes et CORA & les axes des segments et le CORA de face \\
+8 & Sagittal : axes et CORA & les axes et le CORA de profil \\
+9 & Angle vrai (3D) & l'angle vrai et le plan oblique de la déformité \\
+10 & Bissectrice et ACA & le plan bissecteur et l'axe de correction \\
+11 & Ostéotomie et règle de Paley & la charnière, les plans de coupe, le coin, la règle 1, 2 ou 3 \\
+12 & Simulation de la correction & la correction animée, avec la dérotation et les broches \\
+13 & Contrôle & les angles après correction, dans les deux plans \\
+14 & Guides de coupe & la prescription, la construction des guides, les contrôles, les fichiers \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\fig{capture_angle_vrai.png}{L'étape 7 de l'application : un tibia avec 15\degre{} de varus et 10\degre{} de
-procurvatum. La déformité est dans un plan oblique (en rose) et l'angle vrai vaut 17,8\degre.}{fig:capture-angle-vrai}
+\fig{capture_angle_vrai.png}{L'étape « Angle vrai » de l'application (étape 9) : un tibia avec 15\degre{} de varus et
+10\degre{} de procurvatum. La déformité est dans un plan oblique (en rose) et l'angle vrai vaut
+17,8\degre.}{fig:capture-angle-vrai}
 
 \begin{danslecode}
 \fichier{code_source/cora/app/cora_simple.js} : \code{reference()} et \code{axesNormales()} (les deux références),
 \code{coraPerpCommune()} (\cref{eq:perp}), \code{planifier()} (tout le calcul), \code{M3.axisAngle()} (Rodrigues),
 \code{RT.aboutAxis()} et \code{RT.compose()}, \code{choisirAbord()}, \code{contraintesCoupe()},
 \code{recommanderCoin()}, \code{placerBroches()}, \code{mesuresTorsion()}, \code{makeDeformity()},
-\code{prescription()}. L'interface des 13 étapes est dans \fichier{code_source/cora/app/modules/40_etapes.js}.
+\code{prescription()}, \code{axesParRecalage()} (CORA du radius et de l'humérus). L'interface des 14 étapes est dans \fichier{code_source/cora/app/modules/40_etapes.js}.
 \end{danslecode}

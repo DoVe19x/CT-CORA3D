@@ -6,11 +6,18 @@ Groupe : Dorian Verstappen, Imane Bikass, Mohamed-Amine Ahmidouch.
 
 CT-CORA3D est une application de bureau (macOS, Windows) qui :
 
-1. lit un scanner (DICOM) et sépare les os de la patte arrière (fémur, tibia, fibula, rotule…) ;
+1. lit un scanner (DICOM) et sépare les os de la patte arrière (fémur, tibia, fibula, rotule…) et de la patte avant
+   (humérus, radius, ulna…) ;
 2. place automatiquement les repères anatomiques et mesure la déformation ;
-3. planifie l'ostéotomie de correction en 3D par la méthode du CORA (Paley) ;
-4. construit deux guides imprimables : un **guide de coupe** (deux moitiés reliées par des ponts sécables) et un
-   **guide de réduction**, avec **une broche de Kirschner par fragment**.
+3. planifie l'ostéotomie de correction en 3D par la méthode du CORA (Paley), en 14 étapes ;
+4. construit les pièces imprimables : un **guide de coupe** (deux moitiés reliées par des ponts sécables), un
+   **guide de réduction**, avec **une broche de Kirschner par fragment**, et une **cale** pour les coins d'ouverture.
+
+| Os | Scanner segmenté | Os fictif (démonstration) |
+|---|---|---|
+| fémur, tibia | planifiable | planifiable |
+| radius (+ guide de l'ulna) | planifiable | planifiable |
+| humérus | repères pas encore fiables | planifiable |
 
 > Prototype de recherche : ce n'est pas un dispositif médical. Toute planification doit être validée par un vétérinaire.
 
@@ -54,11 +61,11 @@ CT-CORA3D/
 
 ## Tests
 
-Depuis `code_source/` :
+Depuis `code_source/`, tout d'un coup (≈ 1 min) : `python tests/tout_tester.py`. Ou suite par suite :
 
 ```
 node cora/tests/test_cas.mjs        # planification sur l'os fictif (déformations connues)
-node cora/tests/test_reel.mjs       # planification sur les os du lévrier
+node cora/tests/test_reel.mjs       # planification sur les os segmentés (exemples)
 python tests/test_chaine.py         # chaîne complète sur un scanner synthétique
 python tests/test_reperes.py        # repères automatiques
 python tests/test_guide.py          # construction et contrôles des guides

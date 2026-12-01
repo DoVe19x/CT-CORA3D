@@ -518,7 +518,7 @@ def _cartouche(fond, titre, designation, numero, echelle, matiere, tolerances, f
     _case(fond, x + w4, Y0 + 16, w4, 8, "Vérifié par", "", taille=6.0)
     _case(fond, x + 2 * w4, Y0 + 16, w4, 8, "Approuvé par (chirurgien)", "", taille=6.0)
     _case(fond, x + 3 * w4, Y0 + 16, w4, 8, "Date", time.strftime("%d/%m/%Y"), taille=6.5)
-    largeurs = [(f"N° de plan", numero, 56, 7.4, True), ("Échelle", echelle, 18, 9, True), ("Format", "A3", 14, 8, False),
+    largeurs = [("N° de plan", numero, 56, 7.4, True), ("Échelle", echelle, 18, 9, True), ("Format", "A3", 14, 8, False),
                 ("Rév.", revision, 10, 8, False), ("Feuille", feuille, 18, 7.5, False)]
     xc = x
     for et, val, l_, t_, g_ in largeurs:
@@ -653,7 +653,7 @@ def _controle_echelle(fond, ech, x0=CADRE[0] + 5, y0=CADRE[1] + 3.2):
 
 
 def _numero_plan(pr, suffixe):
-    os_ = {"tibia": "TIB", "femur": "FEM", "radius": "RAD"}.get(pr.get("os", ""), "OS")
+    os_ = {"tibia": "TIB", "femur": "FEM", "radius": "RAD", "humerus": "HUM", "ulna": "ULN"}.get(pr.get("os", ""), "OS")
     coin = {"fermeture": "FER", "ouverture": "OUV", "section": "SEC"}.get((pr.get("strategie") or {}).get("type_coin", ""), "COIN")
     return f"CTC3D-{os_}-{coin}-{time.strftime('%y%m%d')}-{suffixe}"
 
@@ -816,7 +816,7 @@ def plan_generique(base, valeurs_cas, defauts, dims=None, titre_cas="", pr=None)
             ("broches → coupe", " ; ".join(f"{b['nom']} {_fr(b['distance_coupe_mm'])}" for b in dims.get("broches", []))),
             ("encombrement", "{} × {} × {}".format(*(_fr(dims["guide_coupe"][k]) for k in ("longueur_axe_os_mm", "largeur_mm", "hauteur_mm")))),
         ]
-        y = _tableau(fond, x_t, y - 4, f"Dimensions qui découlent de l'os (mm)", ["dimension", "ce cas"],
+        y = _tableau(fond, x_t, y - 4, "Dimensions qui découlent de l'os (mm)", ["dimension", "ce cas"],
                      [d for d in derives if d], [30, 75], taille=5.7, h_ligne=2.95)
     notes = [("1.", "Schéma de principe, sans échelle. Les cotes en symboles sont des PARAMÈTRES modifiables (onglet "
                     "CORA, étape 12) ; les cotes « = … » découlent de l'os segmenté et sont recalculées pour chaque "
@@ -832,9 +832,8 @@ def plan_generique(base, valeurs_cas, defauts, dims=None, titre_cas="", pr=None)
              ("6.", "◄ : valeur changée pour ce cas. Os hachuré en gris (pièce voisine) ; PC = plan de coupe de "
                     "l'os.")]
     _tableau(fond, x_t, y - 4, "Notes", ["", ""], notes, [6, 99], taille=5.7, h_ligne=2.95, entete=False)
-    os_ = (pr or {}).get("os", "")
     _cartouche(fond, "GUIDE DE COUPE — MODÈLE PARAMÉTRIQUE",
-               f"Schéma de principe et table des paramètres" + (f" · cas : {titre_cas}" if titre_cas else ""),
+               "Schéma de principe et table des paramètres" + (f" · cas : {titre_cas}" if titre_cas else ""),
                _numero_plan(pr or {}, "00") if pr else "CTC3D-GEN-00", "—", "PA12 (frittage laser) ou résine stérilisable",
                "± 0,1 (impression 3D)")
     return _enregistrer(fig, base)
@@ -1194,10 +1193,10 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
     if red is not None:
         nomen.append(("4", "1", "Guide de réduction", "PA12", "guide_reduction.stl"))
     nomen.append(("5", str(n_b), f"Broche de Kirschner Ø{ob}", "Inox", "du commerce (non fournie)"))
-    y_n = _nomenclature(fond, nomen, CADRE[1] + 52)
+    _nomenclature(fond, nomen, CADRE[1] + 52)
     serie = (pr.get("os_segmente") or {}).get("serie")
     derot = float((pr.get("correction") or {}).get("derotation_deg") or 0)
-    os_nom = {"tibia": "Tibia", "femur": "Fémur", "radius": "Radius", "ulna": "Ulna"}.get(pr.get("os"), pr.get("os", ""))
+    os_nom = {"tibia": "Tibia", "femur": "Fémur", "radius": "Radius", "ulna": "Ulna", "humerus": "Humérus"}.get(pr.get("os"), pr.get("os", ""))
     if kind == "section":                # 2e os (ulna) : ostéotomie simple, son bout distal suit le 1er os
         designation = (f"{os_nom} {pr.get('cote', '')} · ostéotomie simple, suit la correction du "
                        f"{(pr.get('premier_os') or {}).get('os', 'radius')} · {serie or 'os fictif (modèle)'}")

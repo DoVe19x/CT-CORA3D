@@ -103,7 +103,7 @@ for (const serie of series) {
         ok(O.regle !== 1 || (ecart < 1.0 && O.decalage < lg / 3),
           `radius : fragments en face l'un de l'autre après correction (milieux des faces à ${ecart.toFixed(2)} mm, règle ${O.regle}) ; translation entre les axes ${O.decalage.toFixed(2)} mm (largeur ${lg.toFixed(1)} mm)`);
         const dirs = O.brochesApres.map((bb) => V3n(bb.dir));
-        ok(Math.max(...dirs.map((d) => angDeg(d, dirs[0]))) < 1e-6, 'radius : les 2 broches parallèles après correction');
+        ok(Math.max(...dirs.map((d) => angDeg(d, dirs[0]))) < 1e-4, 'radius : les 2 broches parallèles après correction');   // (10⁻⁴ ° : bruit d'arrondi de acos près de 1)
         // 2e os : l'ulna, coupée à son propre niveau (automatique), son bout distal suit le radius
         if (meshes.ulna) {
           let U = null, err = null;

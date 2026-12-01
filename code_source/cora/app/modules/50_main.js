@@ -377,12 +377,13 @@ async function construireGuide() {
     const info = await lireJSON(`/api/cora/guide?dossier=${encodeURIComponent(dossier)}`);
     const meshes = {};
     const liste = [['proximal', 'guide_coupe_proximal.bin'], ['distal', 'guide_coupe_distal.bin'], ['ponts', 'guide_coupe_ponts.bin'],
-      ['reduction', 'guide_reduction.bin']];
+      ['reduction', 'guide_reduction.bin'], ['cale', 'cale_ouverture.bin']];
     for (const [k, n] of liste) {
       if (info.disponibles.includes(n)) meshes[k] = await lireMaillage(fichierGuide(dossier, n));
     }
     if (Gd.cle !== cleGuide()) { Gd.etat = 'aucun'; refresh(); return; }     // la planification a changé entre-temps
     construireGuides(meshes);
+    ajouterZonePlaque(info.plaque);
     Object.assign(Gd, { etat: 'pret', dossier, info });
   } catch (e) {
     console.error(e);
@@ -463,7 +464,7 @@ const ICONE = {
   procurvatum: '<svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true"><path d="M11 1 5 11l6 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   recurvatum: '<svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true"><path d="M5 1l6 10-6 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
-const LIBELLE = { femur: 'Fémur', tibia: 'Tibia', radius: 'Radius', varus: 'Varus', valgus: 'Valgus', aucun: 'Aucune', procurvatum: 'Procurv.', recurvatum: 'Recurv.' };
+const LIBELLE = { femur: 'Fémur', tibia: 'Tibia', radius: 'Radius', humerus: 'Humérus', varus: 'Varus', valgus: 'Valgus', aucun: 'Aucune', procurvatum: 'Procurv.', recurvatum: 'Recurv.' };
 const groupeCas = (titre, valeurs, courant, choisir, icones = true) => h('div', { class: 'case-group' },
   h('span', { class: 'case-lbl' }, titre),
   h('div', { class: `case-row n${valeurs.length}`, role: 'group', 'aria-label': titre }, valeurs.map((v) => h('button', {
@@ -631,7 +632,7 @@ function renderAdjust() {
 // os segmenté : impose la déformité comme déformité de test (seulement les préréglages de cet os).
 function selectPresets(bone = null) {
   const liste = PRESETS_DEFORMITE.filter((p) => !bone || p.os === bone);
-  const groupes = [['Tibia', (p) => p.os === 'tibia'], ['Fémur', (p) => p.os === 'femur']];
+  const groupes = [['Tibia', (p) => p.os === 'tibia'], ['Fémur', (p) => p.os === 'femur'], ['Radius (patte avant)', (p) => p.os === 'radius'], ['Humérus (patte avant)', (p) => p.os === 'humerus']];
   const sel = h('select', { class: 'choix', 'aria-label': 'Préréglage clinique', onchange: (e) => appliquerPreset(e.target.value) },
     h('option', { value: '', selected: !S.preset }, bone ? 'Déformité de test : préréglage clinique…' : 'Préréglage clinique…'),
     ...groupes.map(([nom, f]) => {
@@ -831,7 +832,7 @@ function renderLegend() {
   }
   L.replaceChildren(...keys.map((k) => {
     const [c, t, forme] = LEG[k];
-    const txt = k === 'mech' ? (PLAN.bone === 'tibia' ? 'Axe mécanique (os entier)' : PLAN.bone === 'radius' ? 'Axes anatomiques (milieux de la diaphyse)' : 'Axe anatomique (milieux de la diaphyse)') : k === 'plan' ? (st.plan2D === 'S' ? 'Plan sagittal' : 'Plan frontal') : k === 'ghost' && PLAN.reel ? 'Os avant déformité (transparence)' : t;
+    const txt = k === 'mech' ? (PLAN.bone === 'tibia' || PLAN.bone === 'humerus' ? 'Axe mécanique (os entier)' : PLAN.bone === 'radius' ? 'Axes anatomiques (milieux de la diaphyse)' : 'Axe anatomique (milieux de la diaphyse)') : k === 'plan' ? (st.plan2D === 'S' ? 'Plan sagittal' : 'Plan frontal') : k === 'ghost' && PLAN.reel ? 'Os avant déformité (transparence)' : t;
     const col = c.startsWith('--') ? `var(${c})` : c;
     return h('div', {}, h('i', { class: forme || '', style: { background: col, color: col } }), txt);
   }));

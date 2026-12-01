@@ -1,0 +1,365 @@
+{
+  "schema_version": "v2.2",
+  "generateur": "CORA 3D (PMD2, ECAM), modèle synthétique",
+  "os": "humerus",
+  "cote": "droit",
+  "unites": "mm",
+  "fichier_maillage": "humerus_deforme.stl",
+  "repere": "X latéral, Y proximal, Z caudal (repère du maillage)",
+  "deformite": {
+    "theta_deg": 15.4387,
+    "frontal_deg": 12,
+    "sagittal_deg": 10,
+    "phi_deg": 39.6775,
+    "torsion_mesuree_deg": 0,
+    "ecart_axes_mm": 0,
+    "cora": [
+      -0.1522,
+      90.7466,
+      0.7632
+    ]
+  },
+  "reference": {
+    "type": "os sain du modèle (membre controlatéral)"
+  },
+  "strategie": {
+    "type_coin": "fermeture",
+    "regle_paley": 1,
+    "torsion": "non corrigée",
+    "decalage_coupe_mm": 0,
+    "decalage_coupe_signe_mm": 0,
+    "translation_osteotomie_mm": 0,
+    "translation_barksfield_mm": 0,
+    "t_max_mm": 0,
+    "abord": "latéral",
+    "face_du_coin": [
+      0.7627,
+      -0.1343,
+      -0.6327
+    ],
+    "abord_non_usuel": false,
+    "faisable_abord_usuel": true,
+    "ecart_face_coin_deg": 0,
+    "voisin_sur_lame": null,
+    "charniere_profondeur_mm": 2,
+    "coin_mixte": false,
+    "configuration_broches": "1+1",
+    "compromis_radius": null,
+    "recommandation": {
+      "type_coin": "fermeture",
+      "critere_decisif": "stabilite"
+    },
+    "osteotomie_complete": false
+  },
+  "charniere": {
+    "point": [
+      -4.3251,
+      91.4878,
+      4.2973
+    ],
+    "direction": [
+      -0.6385,
+      0,
+      -0.7697
+    ],
+    "d_mm": -5.5181,
+    "marge_mm": 2,
+    "axe_correction_point": [
+      -4.3251,
+      91.4878,
+      4.2973
+    ]
+  },
+  "plans_coupe": [
+    {
+      "point": [
+        -4.3251,
+        91.4878,
+        4.2973
+      ],
+      "normale": [
+        0,
+        -1,
+        0
+      ],
+      "profondeur": "charniere"
+    },
+    {
+      "point": [
+        -4.3251,
+        91.4878,
+        4.2973
+      ],
+      "normale": [
+        -0.2049,
+        -0.9639,
+        0.17
+      ],
+      "profondeur": "charniere"
+    }
+  ],
+  "coin": {
+    "angle_deg": 15.4387,
+    "largeur_base_mm": 3.5056,
+    "profondeur_coupe_mm": 12.9312,
+    "delta_L_mm": -1.4824,
+    "r_convexe_mm": 7.4131,
+    "r_concave_mm": 7.5181,
+    "angle_entre_coupes_deg": 15.4387,
+    "orientation_charniere_deg": 39.6775
+  },
+  "correction": {
+    "axe": [
+      0.6385,
+      0,
+      0.7697
+    ],
+    "angle_deg": 15.4387,
+    "point": [
+      -4.3251,
+      91.4878,
+      4.2973
+    ],
+    "derotation_deg": 0,
+    "axe_derotation": {
+      "point": [
+        -0.1522,
+        90.7466,
+        0.7632
+      ],
+      "direction": [
+        0.2049,
+        0.9639,
+        -0.17
+      ]
+    },
+    "T_4x4": [
+      [
+        0.978625,
+        -0.204887,
+        0.017732,
+        18.575974
+      ],
+      [
+        0.204887,
+        0.963916,
+        -0.169964,
+        4.917805
+      ],
+      [
+        0.017732,
+        0.169964,
+        0.985291,
+        -15.409759
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "T_angulaire_4x4": [
+      [
+        0.978625,
+        -0.204887,
+        0.017732,
+        18.575974
+      ],
+      [
+        0.204887,
+        0.963916,
+        -0.169964,
+        4.917805
+      ],
+      [
+        0.017732,
+        0.169964,
+        0.985291,
+        -15.409759
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ]
+  },
+  "broches": [
+    {
+      "fragment": "proximal",
+      "point_axe": [
+        -0.1522,
+        109.4052,
+        0.7632
+      ],
+      "direction": [
+        -0.7627,
+        0.1343,
+        0.6327
+      ],
+      "diametre_mm": 1.6
+    },
+    {
+      "fragment": "distal",
+      "point_axe": [
+        -3.9751,
+        72.7613,
+        3.9345
+      ],
+      "direction": [
+        -0.7076,
+        0.3933,
+        0.587
+      ],
+      "diametre_mm": 1.6
+    }
+  ],
+  "angle_entre_broches_deg": 15.4387,
+  "broches_reduction": [
+    {
+      "fragment": "proximal",
+      "point_axe": [
+        -0.1522,
+        109.4052,
+        0.7632
+      ],
+      "direction": [
+        -0.7627,
+        0.1343,
+        0.6327
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    },
+    {
+      "fragment": "distal",
+      "point_axe": [
+        -3.9751,
+        72.7613,
+        3.9345
+      ],
+      "direction": [
+        -0.7076,
+        0.3933,
+        0.587
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    }
+  ],
+  "placement_broches": {
+    "rotation_deg": 0,
+    "inclinaison_deg": 0,
+    "distance_coupe_mm": [
+      17.9,
+      17.9
+    ],
+    "contraintes_respectees": true
+  },
+  "guide_reduction": {
+    "broches_apres_correction": [
+      {
+        "fragment": "proximal",
+        "point_axe": [
+          -0.1522,
+          109.4052,
+          0.7632
+        ],
+        "direction": [
+          -0.7627,
+          0.1343,
+          0.6327
+        ]
+      },
+      {
+        "fragment": "distal",
+        "point_axe": [
+          -0.1522,
+          73.5704,
+          0.7632
+        ],
+        "direction": [
+          -0.7627,
+          0.1343,
+          0.6327
+        ]
+      }
+    ]
+  },
+  "plaque": null,
+  "torsion": {
+    "definition": "publiée (Al Aiyan 2021 / Brühschwein 2023)",
+    "avant_deg": 21.38,
+    "apres_correction_angulaire_deg": 22.15,
+    "cible_deg": 22.15,
+    "apres_deg": 22.15,
+    "derotation_deg": 0,
+    "normale": {
+      "moyenne_deg": 22.2,
+      "seuils_deg": [
+        10.2,
+        34.2
+      ],
+      "source": "pas de valeur publiée retenue : humérus sain du modèle fictif, ± 12°"
+    },
+    "convention": "− = interne, + = externe (Longo 2022)"
+  },
+  "guide": {
+    "face_appui": [
+      0.7627,
+      -0.1343,
+      -0.6327
+    ],
+    "axe_os": [
+      0,
+      -1,
+      0
+    ],
+    "axe_distal": [
+      -0.2049,
+      -0.9639,
+      0.17
+    ],
+    "centre_section": [
+      -0.1166,
+      90.7466,
+      0.8062
+    ]
+  },
+  "contraintes_coupe": [
+    {
+      "niveau": "ok",
+      "id": "cartilage",
+      "texte": "cartilage articulaire à 68,1 mm du trait (≥ 5 mm)"
+    },
+    {
+      "niveau": "info",
+      "id": "consolidation",
+      "texte": "diaphyse : os cortical, consolidation plus lente (contact osseux et stabilité de la fixation importants)"
+    },
+    {
+      "niveau": "info",
+      "id": "abord",
+      "texte": "abord latéral : nerf radial, qui croise la face latérale du tiers distal sous le muscle brachial (le repérer et le protéger) ; veine céphalique"
+    }
+  ],
+  "prevision": {
+    "angle_residuel_deg": 0,
+    "translation_residuelle_mm": 0
+  },
+  "alertes": [],
+  "verite_terrain": {
+    "synthetique": true,
+    "apex": [
+      -0.1523,
+      90.7466,
+      0.7631
+    ],
+    "theta_deg": 15.4387,
+    "torsion_deg": 0,
+    "frontal_deg": 12,
+    "sagittal_deg": 10
+  }
+}

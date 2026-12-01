@@ -5,7 +5,7 @@ serveur.py — application « CT-CORA3D » : un serveur local et une interface d
 Rôle      : sert l'interface (dossier interface/ : page d'accueil à deux onglets, ct/ = segmentation, cora/ =
             planification CORA 3D), l'affiche dans une fenêtre d'application (fenetre.py ; à défaut Chrome / Edge)
             et exécute à la demande le programme de code_source/ : lecture DICOM,
-            segmentation, identification, maillages, contrôle, puis repères du fémur et du tibia pour CORA (étape 6).
+            segmentation, identification, maillages, contrôle, puis repères du fémur, du tibia et du radius pour CORA (étape 6).
             L'onglet « Segmentation CT » montre le scanner en coupes avec les os en couleur, et les os en 3D ; on peut y
             corriger le résultat (renommer un os, séparer un segment par des points), comme dans 3D Slicer. L'onglet
             « Planification CORA » lit les os segmentés (/api/cora/…) ou garde l'os fictif du modèle.
@@ -351,7 +351,8 @@ def dossier_guide(d):
     kind, os_ = pr["strategie"]["type_coin"], pr.get("os")
     # 2e os : l'ulna (ostéotomie simple « section », elle suit le radius), après le radius du même membre
     deuxieme = os_ == "ulna" and kind == "section"
-    if not deuxieme and (kind not in ("fermeture", "ouverture") or os_ not in P.CORA_PLANIFIABLES):
+    permis = P.CORA_PLANIFIABLES if d.get("serie") else P.CORA_PLANIFIABLES_FICTIF
+    if not deuxieme and (kind not in ("fermeture", "ouverture") or os_ not in permis):
         raise ValueError("prescription invalide (os ou type de coin)")
     if d.get("serie"):
         nom = d.get("nom_os") or os_
@@ -617,7 +618,7 @@ def description():
     d = COURANT["dossier"]
     if d.exists():
         out["fichiers"] = sorted(p.name for p in d.iterdir() if p.is_file())
-        # état de l'étape 6 pour chaque fémur / tibia : l'onglet 1 ne propose « CORA → » que pour un os complet
+        # état de l'étape 6 pour chaque fémur, tibia ou radius : l'onglet 1 ne propose « CORA → » que pour un os complet
         out["cora"] = {}
         for nom in E6.fichiers_cora(d):
             r = cora_a_jour(d, nom)
@@ -707,7 +708,7 @@ def cas_courant(serie=None):
 
 def dossier_guide_lu(rel):
     """Dossier de guides désigné par l'interface (« <série>/guide_<os>_<coin> ») : vérifié, sans « ../ »."""
-    if not re.fullmatch(r"[A-Za-z0-9_][^/\\]*/(guide_(femur|tibia|radius)(_gauche|_droit)?_(fermeture|ouverture)|guide_ulna(_gauche|_droit)?_section)", rel or ""):
+    if not re.fullmatch(r"[A-Za-z0-9_][^/\\]*/(guide_(femur|tibia|radius|humerus)(_gauche|_droit)?_(fermeture|ouverture)|guide_ulna(_gauche|_droit)?_section)", rel or ""):
         raise ValueError("dossier de guide invalide")
     d = (P.RESULTATS / rel).resolve()
     if not d.is_relative_to(P.RESULTATS.resolve()) or not d.is_dir():
@@ -716,7 +717,7 @@ def dossier_guide_lu(rel):
 
 
 def cora_liste():
-    """Tous les fémurs et tibias segmentés (un par série et par côté) avec leur état pour la planification."""
+    """Tous les fémurs, tibias et radius segmentés (un par série et par côté) avec leur état pour la planification."""
     out = []
     if not P.RESULTATS.is_dir():
         return out
@@ -872,11 +873,12 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 d = self.lire_json()
                 if d.get("action") not in ACTIONS:
                     return self.erreur(400, "action inconnue")
-                with VERROU:
-                    occupe = TRAVAIL["etat"] == "en_cours"
+                with VERROU:                     # vérifier et réserver d'un seul coup : deux clics simultanés
+                    occupe = TRAVAIL["etat"] == "en_cours"     # (deux fils HTTP) ne lancent qu'un seul calcul
+                    if not occupe:
+                        TRAVAIL.update(etat="en_cours", action=ACTIONS[d["action"]][0], journal=[], erreur=None)
                 if occupe:
                     return self.erreur(409, "un calcul est déjà en cours")
-                etat(etat="en_cours", action=ACTIONS[d["action"]][0], journal=[], erreur=None)
                 FILE.put(d)
                 return self.envoyer(200, {"ok": True})
             if chemin == "/api/choisir_dossier":

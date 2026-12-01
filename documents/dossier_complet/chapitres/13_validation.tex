@@ -18,7 +18,8 @@ geste du chirurgien.
 
 \section{Les tests automatiques}
 
-Le projet contient des tests qui se relancent en une commande (\cref{ann:commandes}).
+Le projet contient des tests qui se relancent en une commande (\cref{ann:commandes}) :
+\fichier{tests/tout_tester.py} lance les six suites et donne le bilan (6 sur 6 le 01/12/2026, en 73~s).
 
 \begin{table}[htbp]
 \centering\small
@@ -30,8 +31,9 @@ Le projet contient des tests qui se relancent en une commande (\cref{ann:command
 \midrule
 \fichier{tests/test_chaine.py} & lecture et segmentation d'un faux scanner DICOM de forme connue : 14 contrôles (environ 3~s) \\
 \fichier{tests/test_reperes.py} & repères sur l'os fictif posé au hasard et sur les os du lévrier : 40 contrôles (environ 13~s) \\
-\fichier{tests/test_guide.py} & guides sur un os coudé synthétique (fermeture, ouverture avec dérotation, os voisin et cartilage) et sur les os du lévrier (environ 25~s) \\
-\fichier{cora/tests/test_cas.mjs} & planification sur l'os fictif : 12 cas, 252 variantes et la torsion \\
+\fichier{tests/test_guide.py} & guides sur un os coudé synthétique (fermeture, ouverture avec dérotation et cale, zone de plaque, os voisin et cartilage) et sur les os du lévrier (environ 30~s) \\
+\fichier{tests/test_parametres.py} & les 20 paramètres du guide ont les mêmes valeurs et bornes en Python et en JavaScript \\
+\fichier{cora/tests/test_cas.mjs} & planification sur l'os fictif : 24 cas (patte avant comprise), 504 variantes et la torsion \\
 \fichier{cora/tests/test_reel.mjs} & planification sur les os segmentés : tels quels, puis 6 déformités de test chacun \\
 \fichier{tests/campagne_strategie.mjs} & 606 stratégies simulées, 9 règles \\
 \fichier{tests/campagne_export.mjs} + \fichier{campagne_guides.py} & centaines de guides construits puis contrôlés « avec l'œil du chirurgien » \\
@@ -152,6 +154,14 @@ durée par guide (min / médiane / max) & 9 / 15 / 25~s & 10 / 15 / 23~s \\
 \end{tabular}
 \end{table}
 
+\subsection{La patte avant}
+
+Une campagne de 400 cas (30/11/2026) a porté sur l'os fictif de la patte avant. Les 208 humérus sont tous construits
+sans erreur. Au total, 382 cas sur 400 sont propres ; les 18 autres sont des radius, et ce sont des limites signalées,
+pas des erreurs : dans 16 cas, un apex à 85~\% de la longueur met la broche distale à 3 à 10~mm du carpe (alerte) ; dans
+2 cas, un apex posé exactement sur un niveau de mesure dépasse 1\degre{} d'écart après correction. Sur le radius, la tolérance après
+correction est de 1\degre{} (et non quelques millièmes), car ses axes anatomiques sont remesurés sur l'os corrigé.
+
 \subsection{Sur les os du lévrier}
 
 Avec des déformités de test, les guides du fémur (coin de fermeture, torsion de test de 15\degre) et du tibia (coins de
@@ -171,6 +181,7 @@ d'une vraie opération viendra d'ailleurs.
   \item Les calculs sont exacts à quelques millièmes de degré sur les cas simulés.
   \item Plus de 2 300 cas (stratégies et guides) passent tous les contrôles écrits à l'avance.
   \item Les campagnes ont surtout servi à \textbf{trouver des erreurs} : 434 cas sur 480 en avaient au départ.
-  \item Rien n'a encore été imprimé ni essayé sur un os, et aucun vrai cas n'a été planifié : c'est le niveau 3.
+  \item Un vrai cas a été planifié (le radius du cas A de Zurich), mais rien n'a encore été essayé sur un os : c'est le
+  niveau 3.
 \end{itemize}
 \end{aretenir}

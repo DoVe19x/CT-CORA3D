@@ -1,0 +1,378 @@
+% Du guide générique au guide sur mesure : exemple du radius gauche du chien A (projet PMD2, ECAM)
+% Compilateur Overleaf : pdfLaTeX. Figures : script/figures.py (rendus 3D) ; schémas en TikZ dans ce fichier.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\frenchsetup{StandardItemLabels=true, CustomiseFigTabCaptions=false}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage{newunicodechar} % caractères tapés directement dans le texte
+\newunicodechar{α}{\ensuremath{\alpha}}
+\newunicodechar{δ}{\ensuremath{\delta}}
+\newunicodechar{θ}{\ensuremath{\theta}}
+\newunicodechar{ψ}{\ensuremath{\psi}}
+\newunicodechar{β}{\ensuremath{\beta}}
+\newunicodechar{Ø}{\O}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage[labelsep=colon]{caption}
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,babel}
+\usepackage[hidelinks]{hyperref}
+
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em
+
+\definecolor{ecam}{RGB}{30,60,140}
+\definecolor{os}{RGB}{232,220,196}
+\definecolor{guide}{RGB}{47,109,181}
+\titleformat{\section}{\Large\bfseries\color{ecam}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{ecam}}{\thesubsection}{0.6em}{}
+\setlist{itemsep=2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em plus 0.2em}
+\renewcommand{\arraystretch}{1.25}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Du guide générique au guide sur mesure}
+\rhead{\small CT-CORA3D, projet PMD2, ECAM}
+\cfoot{\thepage}
+
+\newcommand{\champ}[1]{\texttt{\small #1}}
+\newcommand{\groupe}[1]{\multicolumn{4}{@{}l}{\rule{0pt}{1.4em}\textbf{\color{ecam}#1}}\\ \midrule}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+\begin{center}
+  \includegraphics[width=0.22\textwidth]{images/logo_ecam.png}\par\vspace{0.4cm}
+  {\LARGE\bfseries\color{ecam} Du guide générique au guide sur mesure\par}\vspace{0.2cm}
+  {\large Comment chaque paramètre du guide de coupe s'adapte à un vrai os :\\ exemple du radius gauche du chien A\par}\vspace{0.3cm}
+  {\normalsize Dorian Verstappen, Imane Bikass, Mohamed-Amine Ahmidouch\par}
+  {\normalsize Master en ingénierie biomédicale, ECAM Brussels Engineering School, \today\par}
+\end{center}
+
+\section{La question}
+
+Le guide de coupe \textbf{générique} (plans CTC3D-GEN-01 et CTC3D-GEN-02) est dessiné sur un os idéal : un
+\textbf{cylindre de 16~mm} de diamètre. Le guide \textbf{sur mesure} est construit par le programme (étape~7,
+\champ{etape7\_guide.py}) sur l'os segmenté du scanner. Ce document répond à trois questions, sur l'exemple du radius
+gauche du chien~A (série « 1 os filtre osseux ») :
+\begin{enumerate}
+  \item quels sont les paramètres du guide (ses « entrées ») ;
+  \item quelles données de l'os servent à l'adapter (les « sorties » de l'os, utiles et utilisées) ;
+  \item ce que devient chaque grandeur quand on passe du cylindre au vrai radius, et pourquoi.
+\end{enumerate}
+Une dernière partie explique comment le chirurgien pose les broches avec le guide (section~\ref{sec:broches}).
+
+Le guide est un modèle \textbf{paramétrique}. Trois familles de grandeurs interviennent (figure~\ref{fig:principe}) :
+\begin{itemize}
+  \item les \textbf{paramètres de conception} : 20 valeurs (jeu, épaisseurs, diamètres\dots), les mêmes pour tous
+        les os, modifiables dans l'application si on le souhaite ;
+  \item les \textbf{données de l'os} : elles viennent de la planification CORA (plans de coupe, charnière, broches,
+        correction) et de mesures que l'étape~7 fait sur la surface de l'os ;
+  \item les \textbf{dimensions calculées} : longueur des fentes, hauteur des tours, position des manchons, étendue de
+        la coque\dots{} Elles changent d'un os à l'autre.
+\end{itemize}
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[node distance=0.5cm and 0.7cm, every node/.style={font=\small},
+      bloc/.style={draw=ecam, thick, rounded corners, fill=ecam!8, align=center, minimum height=1.3cm, text width=4.0cm},
+      calc/.style={draw=gray!70, thick, rounded corners, fill=gray!10, align=center, minimum height=1.3cm, text width=3.2cm},
+      fl/.style={-{Stealth}, thick, ecam}]
+    \node[bloc] (p) {\textbf{Paramètres de conception}\\ 20 valeurs, identiques\\ pour tous les os};
+    \node[bloc, below=of p] (o) {\textbf{Données de l'os}\\ planification CORA\\ + mesures sur l'os};
+    \node[calc, right=1.2cm of $(p.east)!0.5!(o.east)$] (e) {\textbf{Étape 7}\\ construction\\ du guide};
+    \node[bloc, right=of e] (d) {\textbf{Dimensions de ce guide}\\ fentes, tours, manchons,\\ coque, broches};
+    \draw[fl] (p.east) -- (e); \draw[fl] (o.east) -- (e); \draw[fl] (e) -- (d);
+  \end{tikzpicture}
+  \caption{Le guide sur mesure combine des paramètres fixes et les données d'un os.}
+  \label{fig:principe}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.92\textwidth]{images/cylindre_et_radius.png}
+  \caption{Même modèle, deux os. a) Guide générique sur le cylindre de 16~mm (coin de 20°). b) Guide construit sur le
+  radius gauche du chien~A (coin de 33,4° et dérotation de 43,5°) : moitié proximale en bleu, moitié distale en vert,
+  ponts sécables en orange, ulna en transparence.}
+  \label{fig:comparaison}
+\end{figure}
+
+\section{Le point de départ : le guide sur cylindre}
+
+Le guide générique sert à montrer le modèle et ses cotes. Il repose sur des hypothèses simples :
+\begin{itemize}
+  \item os = cylindre droit de largeur l = 16~mm (rayon R = 8~mm) ;
+  \item coin de fermeture θ = 20°, charnière à 2~mm de la corticale opposée, sans dérotation ;
+  \item une broche par fragment, à d = kd × l = 1,2 × 16 = 19,2~mm de la coupe ;
+  \item pas d'os voisin, pas de cartilage articulaire.
+\end{itemize}
+Avec ces hypothèses, toutes les dimensions se calculent à la main : rayon intérieur de la coque R + j = 8,3~mm,
+fente de 0,8 × 18~mm, tour de 4,8 × 22~mm, haut des tours à 21,3~mm de l'axe, profondeur de lame de 27,3~mm,
+coque de 61,9~mm de long. Sur un vrai os, la plupart de ces valeurs ne peuvent plus se calculer à la main : l'étape~7
+les mesure sur l'os.
+
+\section{Le cas : radius gauche du chien A}
+
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Donnée} & \textbf{Valeur} \\ \midrule
+Os & radius gauche, analysé en miroir comme un membre droit ; 75~mm ; surface de 95~408 triangles \\
+Os voisin & ulna gauche (107~172 triangles) \\
+Cartilage articulaire & 8~708 sommets de la surface du radius \\
+Planification (réglages par défaut) & coin de fermeture, abord médial, coupe au CORA (règle 1 de Paley), ostéotomie complète \\
+Correction & θ = 33,4° (33,0° de face, 7,0° de profil) ; dérotation de 43,5° (torsion 48,2° ramenée à 3,6°) \\
+Charnière & corticale latérale, à 2~mm à l'intérieur de l'os \\
+Angles avant et après & LDRA 63,4° → 80,8° ; procurvatum 25,7° → 19,9° ; angulation frontale 29,7° → −3,8° \\
+\bottomrule
+\end{tabularx}
+
+Les valeurs de ce document viennent d'une construction du guide avec le code du 26/11/2026 et les réglages par
+défaut de l'application.
+
+\section{Les paramètres de conception (entrées du guide)}
+
+Ce sont les mêmes pour le cylindre et pour le radius : \textbf{aucun n'a été changé} pour ce cas. Ils sont dans
+\champ{parametres.py} et se modifient dans l'application (panneau « Guide générique : dimensions »), entre des bornes.
+
+\begin{longtable}{@{}lL{9.8cm}r@{}}
+\toprule
+\textbf{Symbole} & \textbf{Rôle} & \textbf{Valeur} \\ \midrule \endhead
+j & jeu entre l'os et la face d'appui de la coque & 0,3~mm \\
+e & épaisseur de la coque & 3,0~mm \\
+g & hauteur de guidage des tours et des manchons au-dessus de la coque & 10~mm \\
+p & épaisseur des parois des tours et des manchons & 2,0~mm \\
+s & épaisseur de la lame de scie & 0,6~mm \\
+js & jeu de la lame dans la fente & 0,2~mm \\
+Øb & diamètre des broches de Kirschner & 1,6~mm \\
+jb & jeu de la broche dans son manchon & 0,2~mm \\
+m & dépassement de la coque au-delà des broches & 8~mm \\
+α & demi-ouverture de la coque autour de la face d'appui & 75° \\
+hp & hauteur des ponts sécables & 5~mm \\
+c & chanfrein à l'entrée des fentes et des manchons & 0,5~mm \\
+δ & angle de dépouille (pose et retrait sans accrocher) & 5° \\
+r & rayon des congés & 0,8~mm \\
+emin & épaisseur minimale imprimable & 1,2~mm \\
+jv & distance minimale aux os voisins & 1,0~mm \\
+mc & écart supplémentaire de la coque au cartilage & 1,0~mm \\
+er & guide de réduction : distance de la barre à l'os & 4~mm \\
+lr & guide de réduction : longueur des manchons & 12~mm \\
+tb & guide de réduction : épaisseur de la barre & 6~mm \\
+kd & distance préférée broche à coupe, en largeurs d'os (planification) & 1,2 \\
+\bottomrule
+\end{longtable}
+
+\section{Les données de l'os (sorties utiles et utilisées)}
+
+Pour adapter le guide, l'étape~7 n'utilise que les données ci-dessous. Les sept premières viennent de la
+\textbf{planification CORA} (fichier \champ{prescription.json}) ; les suivantes sont \textbf{mesurées} par l'étape~7
+sur la surface de l'os.
+
+\begin{longtable}{@{}L{3.6cm}L{2.4cm}L{4.4cm}L{4.85cm}@{}}
+\toprule
+\textbf{Donnée} & \textbf{Origine} & \textbf{Radius gauche} & \textbf{Sert à} \\ \midrule \endhead
+Plans de coupe & planification & 2 plans, 33,4° entre eux & placer et orienter les deux fentes \\
+Charnière (point, direction) & planification & corticale latérale, à 2~mm ; ψ = 11,8° & rendre les fentes parallèles à la charnière ; arrêt de la lame de la fente 2 \\
+Face d'appui & planification (abord) & médiale & côté où se pose le guide, direction de pose, centre du secteur ± α \\
+Axes proximal et distal & planification & 33,4° entre eux & orienter chaque moitié de coque autour de son fragment \\
+Centre de la section & planification & milieu de la section à la coupe & centrer la coque \\
+Broches P1 et D1 & planification & à 27,8 et 11,8~mm de la coupe ; 54,1° entre elles & manchons ; retrait de chaque moitié le long de sa broche \\
+Correction T & planification & θ + dérotation (+ 0,6~mm de trait de scie) & os corrigé et guide de réduction \\
+Surface de l'os & segmentation & 95~408 triangles & mouler la coque au jeu j près \\
+Section dans chaque plan & mesure & largeur 9,5 et 9,7~mm & longueur des fentes et des tours \\
+Point le plus haut de l'os dans chaque fente & mesure & côté médial & hauteur des tours \\
+Corticale opposée & mesure & 23,8 et 21,4~mm sous le haut des tours & profondeur de lame \\
+Épaisseur d'os le long de chaque broche & mesure & P1 9,6~mm ; D1 11,6~mm & hauteur des manchons, profondeur de forage \\
+Extrémités de l'os & mesure & 75~mm de long & coque à 10~mm au moins des articulations \\
+Ulna (os voisin) & segmentation & à 1,8~mm du guide & jeu jv, espace entre les deux os laissé libre \\
+Cartilage articulaire & planification & 8~708 sommets & coque et broches tenues à l'écart \\
+\bottomrule
+\end{longtable}
+
+\section{Paramètre par paramètre : du cylindre au radius}
+
+Dans le tableau suivant, la colonne « Cylindre » donne la valeur du guide générique, la colonne « Radius » celle du
+guide du chien~A.
+
+\begin{longtable}{@{}L{3.3cm}L{2.9cm}L{3.3cm}L{5.75cm}@{}}
+\toprule
+\textbf{Grandeur} & \textbf{Cylindre} & \textbf{Radius} & \textbf{Ce qui change et pourquoi} \\ \midrule \endhead
+\groupe{Coque}
+Face d'appui & cylindre de rayon R + j = 8,3~mm & surface de l'os décalée de j ; jeu mesuré 0,32~mm & L'os n'est plus un cylindre : la coque épouse sa forme réelle. C'est ce qui la rend unique : elle ne s'emboîte que dans une position. \\
+Épaisseur e & 3~mm & 3~mm & Inchangée. \\
+Ouverture ± α & 75° autour de la face d'appui & 75° autour de la face médiale, pour chaque fragment & Même règle, mais chaque moitié s'ouvre autour de l'axe de son propre fragment (les deux axes font 33,4°). L'ouverture est réduite là où la coque accrocherait l'os, l'ulna ou le cartilage. \\
+Longueur & 61,9~mm & 55,3~mm & Même règle (de m = 8~mm au-delà de P1 à m au-delà de D1), mais jamais à moins de 10~mm des extrémités articulaires de l'os. \\
+Dépouille δ & sans objet & 5° & Sur un vrai os, certaines zones sont « en dessous » quand on pose le guide ou quand une moitié sort le long de sa broche. La matière y est enlevée, avec une marge de 5°. \\
+Appui mesuré & sans objet & 604~mm² (373 + 231) & Contrôle : chaque moitié s'appuie assez sur l'os pour ne pas basculer. \\
+\groupe{Fentes et tours}
+Angle entre les fentes & θ = 20° & θ = 33,4° & Résultat de la planification CORA. \\
+Charnière & à 2~mm de la corticale opposée & à 2~mm de la corticale latérale, ψ = 11,8° & Chaque fente est rendue parallèle à la charnière : la lame l'atteint à la même profondeur sur toute la longueur de la fente. \\
+Largeur de fente s + js & 0,8~mm & 0,8~mm & Inchangée. \\
+Longueur de fente & l + 2 = 18~mm & 11,5 et 11,7~mm & Largeur réelle de l'os dans chaque plan (9,5 et 9,7~mm) plus 2~mm. Le radius est plus étroit que 16~mm à cet endroit. \\
+Épaisseur de tour s + js + 2p & 4,8~mm & 4,8~mm & Inchangée. \\
+Longueur de tour & 22~mm & 15,5 et 15,7~mm & Longueur de la fente plus deux parois p. \\
+Haut des tours & R + j + e + g = 21,3~mm de l'axe & j + e + g = 13,3~mm au-dessus du point le plus haut de l'os dans la fente & Même règle, appliquée à la section réelle. La hauteur de guidage de la lame reste de 13~mm. \\
+Profondeur de lame & 27,3~mm (jusqu'à la charnière) & fente 1 : 23,8~mm (corticale opposée) ; fente 2 : 21,4~mm (charnière) & La dérotation impose une ostéotomie complète : la fente 1 traverse tout l'os, la fente 2 s'arrête au sommet du coin. Les valeurs dépendent de la hauteur réelle de l'os. \\
+Dérotation & aucune & 43,5° & Ne change pas la forme des fentes. Elle change la direction de la broche D1 et rend l'ostéotomie complète. \\
+\groupe{Broches et manchons}
+Distance broche à coupe & d = kd × l = 19,2~mm & P1 : 27,8~mm ; D1 : 11,8~mm & Distance préférée kd × largeur locale : 1,2 × 9,9 = 11,8~mm (D1). P1 est éloignée jusqu'à la première position qui respecte toutes les règles (cartilage, ulna, tour de fente, retrait des moitiés). \\
+Direction de P1 & radiale, depuis la face d'appui & depuis la face médiale, tournée de −10° autour de l'os & La rotation β écarte la broche de l'ulna et du cartilage. \\
+Direction de D1 & parallèle au 2e plan de coupe & forée avec l'inverse de la correction : 54,1° avec P1 & L'angle et la dérotation sont « mémorisés » dans D1 : après la correction, P1 et D1 deviennent parallèles. \\
+Manchon & Ø 5,8~mm, trou Ø 1,8~mm & idem & Inchangé (Øb + jb + 2p et Øb + jb). \\
+Hauteur du manchon & g au-dessus de la coque & 13,3~mm au-dessus de l'os & Même règle (os sous le manchon + j + e + g), mesurée sur l'os réel. \\
+Profondeur de forage & non donnée & P1 : 25,9~mm ; D1 : 27,9~mm depuis le haut du manchon & Nouvelle donnée du mode opératoire (section~\ref{sec:broches}). \\
+\groupe{Pièces et finitions}
+Ponts sécables p × hp & 2 × 5~mm & 2 × 5~mm & Inchangés, aux deux bouts de la fente 1. \\
+Congés, chanfreins, emin & 0,8 ; 0,5 ; 1,2~mm & idem & Inchangés. \\
+\groupe{Os voisin et cartilage}
+Os voisin & aucun & ulna, à 1,8~mm du guide & Le guide reste à jv = 1~mm au moins de l'ulna, et aucune matière n'est mise entre les deux os : on ne pourrait ni l'y glisser, ni le fixer. \\
+Cartilage & aucun & coque à 4,3~mm du cartilage & La coque s'arrête à j + e + mc = 4,3~mm des surfaces articulaires ; les broches restent à 3~mm du cartilage. \\
+\groupe{Guide de réduction}
+Broches & parallèles, à ± 19,2~mm & parallèles après la correction réelle ; écart mesuré 0,003° & La correction réelle ajoute à θ et à la dérotation les 0,6~mm du trait de scie : sans cela, le guide ne s'emboîterait pas à 0,1~mm près. \\
+Barre & à er = 4~mm du haut du cylindre & à 5,2~mm de l'os et de l'ulna corrigés & La barre passe au-dessus du point le plus haut de l'os ET de l'ulna sous elle, plus er. \\
+Manchons & lr = 12~mm, bouts moulés sur le cylindre & 12~mm, bouts moulés sur l'os corrigé (jeu 0,33~mm) & Même règle, sur l'os corrigé. \\
+Longueur & 44,2~mm & 48,7~mm & Les broches sont plus éloignées l'une de l'autre que sur le cylindre. \\
+\bottomrule
+\end{longtable}
+
+\section{Comment le chirurgien pose les broches}
+\label{sec:broches}
+
+Le chirurgien ne choisit pas lui-même la position des broches : \textbf{le guide la porte}. La planification place
+chaque broche (point et direction) ; l'étape~7 construit autour d'elle un \textbf{manchon} dont le trou fait
+Øb + jb = 1,8~mm pour une broche de 1,6~mm. Comme la coque ne s'emboîte que dans une position, chaque manchon se
+retrouve exactement au bon endroit et dans la bonne direction. Trois choses rendent la pose précise :
+\begin{enumerate}
+  \item \textbf{La position du guide} : la coque est moulée sur l'os nu au jeu de 0,3~mm près et s'appuie sur
+        604~mm² ; elle ne peut ni glisser ni tourner si l'os est bien dégagé.
+  \item \textbf{La direction} : le manchon guide la broche sur 13~mm avec 0,2~mm de jeu ; la broche ne peut pas
+        s'incliner de plus de ± 0,9°, soit au plus 0,2~mm d'écart à la pointe.
+  \item \textbf{La profondeur} : le mode opératoire donne, pour chaque broche, la longueur à marquer sur la broche
+        avant de forer. Quand la marque arrive au haut du manchon, la pointe dépasse la corticale opposée de 3~mm
+        (prise dans les deux corticales). La planification a vérifié qu'il n'y a pas d'ulna ni de cartilage
+        jusqu'à 5~mm au-delà de la corticale (plus 3~mm de marge d'erreur).
+\end{enumerate}
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[x=0.36cm, y=0.36cm, every node/.style={font=\small}]
+    % os (entre la face d'appui et la corticale opposée)
+    \fill[os] (0,-5) rectangle (9.6,5);
+    \draw[thick, brown!70!black] (0,-5) -- (0,5) (9.6,-5) -- (9.6,5);
+    \node[align=center] at (4.8,6.4) {os (9,6~mm traversés)};
+    % coque et manchon
+    \fill[guide!80] (-3.3,-6.5) rectangle (-0.3,6.5);
+    \fill[guide!80] (-13.3,-2.9) rectangle (-3.3,2.9);
+    \fill[white] (-13.3,-0.9) rectangle (-0.3,0.9);
+    \node[align=center, text=guide!70!black] at (-1.8,7.8) {coque\\ (3~mm, jeu 0,3~mm)};
+    \node[align=center, text=guide!70!black] at (-8.3,4.4) {manchon (13,3~mm)};
+    % broche
+    \fill[gray!70] (-18,-0.8) rectangle (12.6,0.8);
+    \fill[gray!70] (12.6,-0.8) -- (13.6,0) -- (12.6,0.8) -- cycle;
+    \draw[red, very thick] (-13.3,-1.6) -- (-13.3,1.6);
+    \node[red, align=center] at (-18.6,3.4) {marque\\ sur la broche};
+    \draw[red, -{Stealth}] (-17.2,2.3) -- (-13.6,1.0);
+    % cotes
+    \draw[{Stealth}-{Stealth}] (-13.3,-8.2) -- (13.6,-8.2) node[midway, below] {25,9~mm : de la marque à la pointe};
+    \draw[{Stealth}-{Stealth}] (9.6,-6.2) -- (13.6,-6.2) node[midway, below] {3~mm};
+    \draw[dashed, gray] (-13.3,-8.6) -- (-13.3,-2.9) (13.6,-8.6) -- (13.6,-0.8) (9.6,-6.6) -- (9.6,-5);
+    \node[align=center] at (11.4,7.8) {corticale\\ opposée};
+    \node[align=center] at (-13.3,-10.6) {haut du manchon};
+  \end{tikzpicture}
+  \caption{Broche P1 du radius gauche dans son manchon (schéma à l'échelle le long de la broche). La broche est marquée à
+  25,9~mm de sa pointe, puis enfoncée jusqu'à ce que la marque arrive au haut du manchon.}
+  \label{fig:broche}
+\end{figure}
+
+\subsection*{Les gestes, dans l'ordre (mode opératoire du radius gauche)}
+
+\begin{enumerate}
+  \item \textbf{Exposer} la face médiale du radius sur toute la longueur du guide (abord médial).
+  \item \textbf{Dégager les tissus mous}, périoste compris, sur la zone d'appui. Le guide est moulé sur l'os nu du
+        scanner : des tissus sous la coque l'empêcheraient de s'asseoir, et toutes les broches seraient décalées.
+  \item \textbf{Poser le guide} et appuyer sur chaque moitié : il ne doit ni basculer ni tourner autour de l'os.
+  \item \textbf{Forer P1} (broche proximale, Ø 1,6~mm, au moteur, vitesse lente) à travers son manchon : la marquer
+        à 25,9~mm de la pointe, l'enfoncer jusqu'à la marque.
+  \item \textbf{Vérifier} que le guide n'a pas bougé : avec une seule broche, il peut encore tourner autour d'elle.
+  \item \textbf{Forer D1} de la même façon, marquée à 27,9~mm (11,6~mm d'os traversés).
+  \item \textbf{Laisser au moins 25~mm} de chaque broche hors de l'os : le guide de réduction s'y enfilera après la
+        correction. Couper l'excédent à la pince coupe-broche.
+\end{enumerate}
+
+\begin{tabularx}{\textwidth}{@{}Xccccc@{}}
+\toprule
+\textbf{Broche} & \textbf{Os traversé} & \textbf{Marque} & \textbf{Au plus} & \textbf{Guidage} & \textbf{Écart de pointe} \\ \midrule
+P1 (proximale) & 9,6~mm & 25,9~mm & 27,9~mm & ± 0,9° & 0,2~mm \\
+D1 (distale) & 11,6~mm & 27,9~mm & 29,9~mm & ± 0,9° & 0,2~mm \\
+\bottomrule
+\end{tabularx}
+
+{\small « Marque » et « au plus » : distances depuis la pointe de la broche, lues au haut du manchon. « Au plus » :
+pointe à 5~mm au-delà de la corticale opposée.}
+
+\textbf{Ce que nous avons amélioré.} Avant, le mode opératoire disait seulement « forer les broches à travers les
+manchons ». Il donne maintenant, pour chaque broche : la longueur à marquer, l'épaisseur d'os traversée, la
+profondeur à ne pas dépasser, la précision du manchon, l'ordre des broches avec la vérification intermédiaire, le
+dégagement des tissus mous et la longueur à laisser pour le guide de réduction. Ces valeurs sont calculées pour
+chaque cas (fichier \champ{guide.json}, champs \champ{profondeur\_forage\_mm}, \champ{os\_traverse\_mm},
+\champ{guidage\_angulaire\_deg}) et affichées à l'étape~14 de l'application.
+
+\section{Résultat et contrôles}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{images/guide_radius_gauche.png}
+  \caption{Guide du radius gauche du chien~A : vue de la face d'appui, vue de profil, et guide de réduction sur l'os
+  corrigé (aperçu produit par l'étape~7).}
+\end{figure}
+
+\begin{tabularx}{\textwidth}{@{}Xl@{}}
+\toprule
+\textbf{Contrôle (mesuré par l'étape 7)} & \textbf{Résultat} \\ \midrule
+Jeu minimal entre le guide et l'os & 0,32~mm (demandé : 0,3~mm) \\
+Surface d'appui & 604~mm² (moitié proximale 373, distale 231) \\
+Pièces après la coupe des ponts & 2 moitiés \\
+Retrait de chaque moitié le long de sa broche & libre (distale d'abord, puis proximale) \\
+Distance à l'ulna ; au cartilage & 1,8~mm ; 4,3~mm \\
+Guide de réduction : barre ; jeu ; parallélisme & 5,2~mm de l'os ; 0,33~mm ; 0,003° \\
+Pièce imprimée & 4,9~g ; 26,5 × 60,2 × 27,8~mm ; STL étanches \\
+Alertes & aucune (construction en 12~s) \\
+\bottomrule
+\end{tabularx}
+
+\section{À retenir}
+
+\begin{itemize}
+  \item Les \textbf{20 paramètres de conception} ne changent pas entre le cylindre et le radius : seules les
+        dimensions qui dépendent de l'os sont recalculées.
+  \item L'os fournit au guide : sa \textbf{surface} (coque), les \textbf{plans de coupe} et la \textbf{charnière}
+        (fentes), la \textbf{face d'appui} et les \textbf{axes} (orientation), la \textbf{position des broches}
+        (manchons), la \textbf{correction} (guide de réduction), et, par mesure, la \textbf{largeur et la hauteur de
+        l'os} dans chaque plan et le long de chaque broche, ses \textbf{extrémités}, l'\textbf{ulna} et le
+        \textbf{cartilage}.
+  \item Les règles restent les mêmes que sur le cylindre ; ce qui change, ce sont les mesures auxquelles on les
+        applique, plus trois contraintes qui n'existent pas sur un cylindre : la \textbf{dépouille}, l'\textbf{os
+        voisin} et le \textbf{cartilage}.
+  \item Les broches sont placées par le guide : le chirurgien n'a qu'à dégager l'os, asseoir le guide et forer
+        jusqu'à la marque donnée par le mode opératoire.
+\end{itemize}
+
+\end{document}

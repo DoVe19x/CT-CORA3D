@@ -6,7 +6,7 @@
 
 | Élément | Valeur |
 |---|---|
-| Patient / étude | greyhoundHL3 · 20130220 · PELVIS |
+| Étude | 20130220 · PELVIS |
 | Scanner | GE MEDICAL SYSTEMS LightSpeed Ultra, noyau BONEPLUS, 120 kV |
 | Volume | 442 × 512 × 512 voxels (coupes × lignes × colonnes) |
 | Voxel | 0.625 × 0.268 × 0.268 mm |

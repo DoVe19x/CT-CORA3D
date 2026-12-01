@@ -341,7 +341,7 @@ def condyles_femur(O, xc):
 
 
 def reperes_femur(O, tete, col=True, r_tete=None):
-    v, n = O.v, O.n
+    v = O.v
     L, yb = O.L, O.ybot
     R = {"head_center": tete}
     # grand trochanter : point le plus proximal du côté latéral (x > axe)
@@ -535,9 +535,8 @@ def reperes_tibia(O, fib=None):
     R["eminence"] = (tm + tl) / 2
     R["eminence"][1] = max(tm[1], tl[1])
     # plateaux : régions articulaires (normales proches de celle du plateau) reliées au centre de chaque condyle
-    cpl, npl = plan_plateau(O)
+    _, npl = plan_plateau(O)
     admis = prox & (n @ npl > np.cos(np.radians(40))) & (np.abs(v[:, 0] - xc) > 0.1 * W)
-    arbre = cKDTree(v)
     for cote, s in (("med", -1), ("lat", 1)):
         cible = np.array([xc + s * 0.27 * W, yt, zc])
         cand = np.flatnonzero(admis & (s * (v[:, 0] - xc) > 0))
@@ -1450,7 +1449,8 @@ def ecrire_binaire(chemin, v, f):
 
 
 def fichiers_cora(dossier):
-    """Fémurs et tibias d'un dossier de résultats : noms de fichier sans extension (« femur », « tibia_gauche »…)."""
+    """Os planifiables d'un dossier de résultats (P.CORA_OS : fémur, tibia, radius) : noms de fichier sans extension
+    (« femur », « tibia_gauche », « radius_droit »…)."""
     out = []
     for type_os in P.CORA_OS:
         for suffixe in ("", "_gauche", "_droit"):
