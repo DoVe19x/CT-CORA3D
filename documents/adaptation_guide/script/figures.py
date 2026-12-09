@@ -37,7 +37,7 @@ pl.add_text("a) guide générique, cylindre de 16 mm", font_size=13)
 pl.add_mesh(pv.Cylinder(center=(0, 0, 0), direction=(0, 1, 0), radius=8.0, height=100, resolution=180), color="#e8dcc4", smooth_shading=True)   # os générique : cylindre l = 16 mm
 pl.add_mesh(stl(GEN / "guide_coupe_generique.stl"), color="#2f6db5", smooth_shading=True)
 pl.camera.focal_point = (0, -4, 8)
-pl.camera.position = (0, -4, 8) + 200 * E.unitaire([0.55, 0.15, 1.0])
+pl.camera.position = (0, -4, 8) + 280 * E.unitaire([0.55, 0.15, 1.0])
 pl.camera.up = (0, 1, 0)
 pl.camera.view_angle = 22
 # (b) guide sur le radius gauche du chien A : face d'appui médiale, ulna en transparence

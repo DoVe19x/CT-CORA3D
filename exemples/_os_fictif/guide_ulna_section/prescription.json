@@ -19,7 +19,7 @@
     "voisin_sur_lame": null,
     "charniere_profondeur_mm": 0,
     "coin_mixte": false,
-    "configuration_broches": "1+1",
+    "configuration_broches": "2+2",
     "osteotomie_complete": true,
     "suit_os": "radius",
     "type_coin_premier_os": "fermeture",
@@ -95,28 +95,56 @@
     {
       "fragment": "proximal",
       "point_axe": [
-        8.9855,
-        55.7991,
-        4.5863
+        9.615,
+        65.7688,
+        1.4748
       ],
       "direction": [
-        -0.9663,
-        -0.2533,
-        -0.0468
+        -0.1005,
+        -0.0775,
+        -0.9919
+      ],
+      "diametre_mm": 1.6
+    },
+    {
+      "fragment": "proximal",
+      "point_axe": [
+        9.059,
+        72.2294,
+        1.0261
+      ],
+      "direction": [
+        -0.1005,
+        -0.0775,
+        -0.9919
       ],
       "diametre_mm": 1.6
     },
     {
       "fragment": "distal",
       "point_axe": [
-        15.6806,
-        37.5462,
-        11.8146
+        13.9166,
+        42.0354,
+        10.2703
       ],
       "direction": [
-        -0.9663,
-        -0.2533,
-        -0.0468
+        -0.1005,
+        -0.0775,
+        -0.9919
+      ],
+      "diametre_mm": 1.6
+    },
+    {
+      "fragment": "distal",
+      "point_axe": [
+        16.0694,
+        35.9078,
+        10.5312
+      ],
+      "direction": [
+        -0.1005,
+        -0.0775,
+        -0.9919
       ],
       "diametre_mm": 1.6
     }
@@ -125,14 +153,29 @@
     {
       "fragment": "proximal",
       "point_axe": [
-        8.9855,
-        55.7991,
-        4.5863
+        9.615,
+        65.7688,
+        1.4748
       ],
       "direction": [
-        -0.9663,
-        -0.2533,
-        -0.0468
+        -0.1005,
+        -0.0775,
+        -0.9919
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    },
+    {
+      "fragment": "proximal",
+      "point_axe": [
+        9.059,
+        72.2294,
+        1.0261
+      ],
+      "direction": [
+        -0.1005,
+        -0.0775,
+        -0.9919
       ],
       "diametre_mm": 1.6,
       "hauteur_manchon_mm": 15
@@ -140,25 +183,40 @@
     {
       "fragment": "distal",
       "point_axe": [
-        15.6806,
-        37.5462,
-        11.8146
+        13.9166,
+        42.0354,
+        10.2703
       ],
       "direction": [
-        -0.9663,
-        -0.2533,
-        -0.0468
+        -0.1005,
+        -0.0775,
+        -0.9919
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    },
+    {
+      "fragment": "distal",
+      "point_axe": [
+        16.0694,
+        35.9078,
+        10.5312
+      ],
+      "direction": [
+        -0.1005,
+        -0.0775,
+        -0.9919
       ],
       "diametre_mm": 1.6,
       "hauteur_manchon_mm": 15
     }
   ],
   "placement_broches": {
-    "rotation_deg": -40,
+    "rotation_deg": 40,
     "inclinaison_deg": 0,
     "distance_coupe_mm": [
-      8.3,
-      12.3
+      18.3,
+      7.3
     ],
     "contraintes_respectees": true
   },
@@ -245,6 +303,6 @@
     "ecart_bouts_ulna_mm": 7.7
   },
   "alertes": [
-    "broches de l'ulna tournées de -40° autour de l'os (radius ou ses broches évités)"
+    "broches de l'ulna tournées de 40° autour de l'os (radius ou ses broches évités)"
   ]
 }

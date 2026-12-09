@@ -1,7 +1,7 @@
 {
   "generateur": "CT-CORA3D étape 7 (etape7_guide.py)",
   "programme": "CT-CORA3D 1.0",
-  "date": "2026-11-30 21:20",
+  "date": "2026-12-09 17:03",
   "os": "humerus",
   "type_coin": "fermeture",
   "prescription": {
@@ -65,7 +65,7 @@
     "translation_osteotomie_mm": 0,
     "charniere_profondeur_mm": 2,
     "decalage_coupe_signe_mm": 0,
-    "configuration_broches": "1+1",
+    "configuration_broches": "2+2",
     "abord_non_usuel": false,
     "coin_mixte": false
   },
@@ -110,10 +110,22 @@
           "axe_manchon_mm": 66.73
         }
       },
+      "P2": {
+        "cartilage": {
+          "axe_broche_mm": 50.51,
+          "axe_manchon_mm": 58.8
+        }
+      },
       "D1": {
         "cartilage": {
           "axe_broche_mm": 50.75,
           "axe_manchon_mm": 50.27
+        }
+      },
+      "D2": {
+        "cartilage": {
+          "axe_broche_mm": 40.76,
+          "axe_manchon_mm": 40.3
         }
       }
     },
@@ -133,10 +145,10 @@
   },
   "guide_coupe": {
     "jeu_demande_mm": 0.3,
-    "jeu_minimal_mesure_mm": 0.305,
+    "jeu_minimal_mesure_mm": 0.309,
     "sommets_trop_proches": 0,
     "volume_interpenetration_mm3": 0.0,
-    "surface_appui_mm2": 1063.1,
+    "surface_appui_mm2": 1484.2,
     "pieces_ecartees_mm3": [],
     "moities_apres_coupe_des_ponts": 2,
     "pieces_attendues": 2,
@@ -174,12 +186,12 @@
     },
     "appui_moities": {
       "proximale": {
-        "surface_mm2": 555.1,
-        "couverture_deg": 136.9
+        "surface_mm2": 771.1,
+        "couverture_deg": 128.5
       },
       "distale": {
-        "surface_mm2": 508.1,
-        "couverture_deg": 139.3
+        "surface_mm2": 713.0,
+        "couverture_deg": 149.0
       }
     },
     "fentes": [
@@ -236,12 +248,12 @@
           -5.033
         ],
         "sortie_os": [
-          -5.496,
-          110.346,
-          5.196
+          -5.491,
+          110.345,
+          5.192
         ],
         "haut_manchon": [
-          16.978,
+          16.979,
           106.389,
           -13.448
         ],
@@ -259,6 +271,47 @@
         "ecart_pointe_max_mm": 0.25
       },
       {
+        "nom": "P2",
+        "fragment": "proximal",
+        "point_axe": [
+          0.882,
+          119.315,
+          -0.094
+        ],
+        "direction": [
+          -0.76268,
+          0.1343,
+          0.63268
+        ],
+        "entree_os": [
+          9.174,
+          117.855,
+          -6.973
+        ],
+        "sortie_os": [
+          -5.804,
+          120.492,
+          5.451
+        ],
+        "haut_manchon": [
+          19.317,
+          116.068,
+          -15.388
+        ],
+        "distance_plan_coupe_mm": 25.47,
+        "traverse_un_plan": false,
+        "distance_extremite_os_mm": 79.9,
+        "trop_pres_articulation": false,
+        "distance_trajet_lame_mm": 23.52,
+        "manchon_plein": 1.0,
+        "hauteur_manchon_mm": 13.3,
+        "os_traverse_mm": 19.6,
+        "profondeur_forage_mm": 35.9,
+        "profondeur_forage_max_mm": 37.9,
+        "guidage_angulaire_deg": 0.88,
+        "ecart_pointe_max_mm": 0.28
+      },
+      {
         "nom": "D1",
         "fragment": "distal",
         "point_axe": [
@@ -272,19 +325,19 @@
           0.58701
         ],
         "entree_os": [
-          0.744,
-          70.138,
-          0.02
+          0.746,
+          70.137,
+          0.018
         ],
         "sortie_os": [
-          -10.086,
-          76.158,
-          9.004
+          -10.085,
+          76.157,
+          9.003
         ],
         "haut_manchon": [
-          10.156,
-          64.907,
-          -7.788
+          10.157,
+          64.906,
+          -7.789
         ],
         "distance_plan_coupe_mm": 14.43,
         "traverse_un_plan": false,
@@ -298,9 +351,52 @@
         "profondeur_forage_max_mm": 33.6,
         "guidage_angulaire_deg": 0.88,
         "ecart_pointe_max_mm": 0.24
+      },
+      {
+        "nom": "D2",
+        "fragment": "distal",
+        "point_axe": [
+          -7.002,
+          63.567,
+          6.445
+        ],
+        "direction": [
+          -0.70762,
+          0.39331,
+          0.58701
+        ],
+        "entree_os": [
+          -1.838,
+          60.697,
+          2.161
+        ],
+        "sortie_os": [
+          -12.803,
+          66.791,
+          11.258
+        ],
+        "haut_manchon": [
+          7.573,
+          55.466,
+          -5.646
+        ],
+        "distance_plan_coupe_mm": 23.8,
+        "traverse_un_plan": false,
+        "distance_extremite_os_mm": 60.2,
+        "trop_pres_articulation": false,
+        "distance_trajet_lame_mm": 23.0,
+        "manchon_plein": 1.0,
+        "hauteur_manchon_mm": 13.3,
+        "os_traverse_mm": 15.5,
+        "profondeur_forage_mm": 31.8,
+        "profondeur_forage_max_mm": 33.8,
+        "guidage_angulaire_deg": 0.88,
+        "ecart_pointe_max_mm": 0.24
       }
     ],
     "angle_broches_deg": 15.443,
+    "parallelisme_paire_proximale_deg": 0.0,
+    "parallelisme_paire_distale_deg": 0.0,
     "inclinaison_max_broche_deg": 0.88,
     "etanche_stl": true,
     "orientation_coherente": true,
@@ -310,25 +406,25 @@
     "pieces": [
       {
         "piece": "guide de coupe",
-        "volume_cm3": 6.413,
-        "masse_g": 6.48,
+        "volume_cm3": 8.443,
+        "masse_g": 8.53,
         "dimensions_mm": [
-          31.2,
-          54.9,
-          31.6
+          33.7,
+          74.3,
+          34.3
         ],
-        "triangles": 132788
+        "triangles": 180406
       }
     ]
   },
   "guide_reduction": {
     "voisins": {},
-    "jeu_minimal_mesure_mm": 0.333,
+    "jeu_minimal_mesure_mm": 0.317,
     "volume_interpenetration_mm3": 0.0,
-    "distance_barre_os_mm": 4.65,
+    "distance_barre_os_mm": 4.31,
     "ecart_demande_mm": 4.0,
     "parallelisme_manchons_deg": 0.00397,
-    "longueur_broche_hors_os_min_mm": 19.2,
+    "longueur_broche_hors_os_min_mm": 19.9,
     "pieces_ecartees_mm3": [],
     "etanche_stl": true,
     "orientation_coherente": true,
@@ -350,6 +446,19 @@
         ]
       },
       {
+        "nom": "P2",
+        "point_axe": [
+          0.882,
+          119.315,
+          -0.094
+        ],
+        "direction": [
+          -0.76268,
+          0.1343,
+          0.63268
+        ]
+      },
+      {
         "nom": "D1",
         "point_axe": [
           -0.152,
@@ -361,41 +470,55 @@
           0.13436,
           0.63268
         ]
+      },
+      {
+        "nom": "D2",
+        "point_axe": [
+          -1.186,
+          64.261,
+          1.621
+        ],
+        "direction": [
+          -0.76267,
+          0.13436,
+          0.63268
+        ]
       }
     ],
     "pieces": [
       {
         "piece": "guide de réduction",
-        "volume_cm3": 1.724,
-        "masse_g": 1.74,
+        "volume_cm3": 2.757,
+        "masse_g": 2.78,
         "dimensions_mm": [
-          16.9,
-          42.2,
-          15.0
+          19.3,
+          61.8,
+          16.5
         ],
-        "triangles": 31614
+        "triangles": 51200
       }
     ]
   },
-  "cale_ouverture": null,
   "plaque": null,
+  "vis_plaque": null,
   "protocole": [
     "Abord latéral : exposer la face d'appui de l'os sur toute la longueur du guide de coupe.",
     "Dégager les tissus mous (périoste compris) sur la zone d'appui : le guide est moulé sur l'os nu du scanner, au jeu de 0,3 mm près ; des tissus sous la coque l'empêcheraient de s'asseoir.",
     "Poser le guide de coupe : il ne s'emboîte que dans une seule position. Appuyer sur chaque moitié : il ne doit ni basculer ni tourner autour de l'os.",
     "Forer d’abord la broche proximale P1 (Ø 1,6 mm, au moteur, vitesse lente) à travers son manchon : la marquer à 32,5 mm de la pointe et l'enfoncer jusqu'à ce que la marque arrive au haut du manchon. Elle traverse 16,2 mm d'os et sa pointe dépasse la corticale opposée de 3 mm (au plus 34,5 mm depuis le haut du manchon). Le manchon la guide à ± 0,9° près.",
-    "Avant de forer la 2e broche, vérifier que le guide est toujours bien assis : avec une seule broche, il peut encore tourner autour d'elle.",
+    "Avant de forer la broche suivante, vérifier que le guide est toujours bien assis : avec une seule broche, il peut encore tourner autour d'elle.",
+    "Puis forer la broche proximale P2 (Ø 1,6 mm, au moteur, vitesse lente) à travers son manchon : la marquer à 35,9 mm de la pointe et l'enfoncer jusqu'à ce que la marque arrive au haut du manchon. Elle traverse 19,6 mm d'os et sa pointe dépasse la corticale opposée de 3 mm (au plus 37,9 mm depuis le haut du manchon). Le manchon la guide à ± 0,9° près.",
     "Puis forer la broche distale D1 (Ø 1,6 mm, au moteur, vitesse lente) à travers son manchon : la marquer à 31,6 mm de la pointe et l'enfoncer jusqu'à ce que la marque arrive au haut du manchon. Elle traverse 15,3 mm d'os et sa pointe dépasse la corticale opposée de 3 mm (au plus 33,6 mm depuis le haut du manchon). Le manchon la guide à ± 0,9° près.",
-    "Laisser au moins 19 mm de chaque broche hors de l'os (le guide de réduction s'y enfilera) ; couper l'excédent à la pince coupe-broche.",
+    "Puis forer la broche distale D2 (Ø 1,6 mm, au moteur, vitesse lente) à travers son manchon : la marquer à 31,8 mm de la pointe et l'enfoncer jusqu'à ce que la marque arrive au haut du manchon. Elle traverse 15,5 mm d'os et sa pointe dépasse la corticale opposée de 3 mm (au plus 33,8 mm depuis le haut du manchon). Le manchon la guide à ± 0,9° près.",
+    "Laisser au moins 20 mm de chaque broche hors de l'os (le guide de réduction s'y enfilera) ; couper l'excédent à la pince coupe-broche.",
     "Couper par la fente 1 jusqu'à la charnière, à 26,4 mm du haut de la tour (repérer cette profondeur sur la lame) : la corticale opposée est conservée.",
     "Couper par la fente 2 jusqu'à la charnière, à 26,2 mm du haut de la tour (repérer cette profondeur sur la lame) : la corticale opposée est conservée.",
     "Couper les 2 ponts (aux deux bouts de la fente 1) au ras des moitiés, à la pince coupe-broche.",
-    "Retirer la moitié distale en la faisant glisser le long de sa broche, puis la moitié proximale ; retirer le coin osseux.",
-    "Fermer le coin jusqu'au contact des surfaces coupées, jusqu'à ce que les 2 broches soient parallèles.",
-    "Enfiler le guide de réduction sur les 2 broches jusqu'au contact de ses manchons avec l'os : il tient les fragments dans la position planifiée (angle, torsion et translation).",
-    "Un fragment ne porte qu'une broche : il peut encore tourner autour d'elle ; vérifier que les manchons du guide de réduction touchent bien l'os de ce fragment avant de fixer.",
+    "Retirer la moitié distale en la faisant glisser le long de ses broches, puis la moitié proximale ; retirer le coin osseux.",
+    "Fermer le coin jusqu'au contact des surfaces coupées, jusqu'à ce que les 4 broches soient parallèles.",
+    "Enfiler le guide de réduction sur les 4 broches jusqu'au contact de ses manchons avec l'os : il tient les fragments dans la position planifiée (angle, torsion et translation). Deux broches par fragment empêchent chaque fragment de tourner autour de ses broches ; seul le glissement le long des broches reste libre : garder le guide pressé contre les deux fragments jusqu'à la fixation.",
     "Tenir la réduction pour poser la plaque : une ou deux broches provisoires (Ø 1,2 à 1,6 mm) croisées à travers le trait, à l'écart de la future plaque, ou une pince de réduction à pointes. Retirer alors le guide de réduction, qui gênerait la plaque.",
-    "Poser et visser la plaque ; retirer ensuite les broches provisoires et les broches P1 et D1."
+    "Poser et visser la plaque ; retirer ensuite les broches provisoires et les broches P1, P2, D1 et D2."
   ],
   "alertes": [],
   "fichiers": [
@@ -408,7 +531,7 @@
     "plan_guide.pdf",
     "plan_guide.png"
   ],
-  "duree_s": 6.9,
+  "duree_s": 11.3,
   "dimensions": {
     "parametres": {
       "jeu_mm": 0.3,
@@ -469,14 +592,30 @@
         "hauteur_manchon_mm": 13.3
       },
       {
+        "nom": "P2",
+        "fragment": "proximal",
+        "distance_coupe_mm": 27.8,
+        "hauteur_manchon_mm": 13.3
+      },
+      {
         "nom": "D1",
         "fragment": "distal",
         "distance_coupe_mm": 17.9,
         "hauteur_manchon_mm": 13.3
+      },
+      {
+        "nom": "D2",
+        "fragment": "distal",
+        "distance_coupe_mm": 27.8,
+        "hauteur_manchon_mm": 13.3
       }
     ],
+    "ecart_broches_mm": {
+      "proximal": 10.0,
+      "distal": 10.0
+    },
     "coque": {
-      "longueur_mm": 53.3,
+      "longueur_mm": 73.1,
       "epaisseur_mm": 3.0,
       "jeu_mm": 0.3,
       "secteur_deg": 75.0
@@ -489,9 +628,9 @@
       ]
     },
     "guide_coupe": {
-      "longueur_axe_os_mm": 54.9,
-      "largeur_mm": 22.2,
-      "hauteur_mm": 22.6
+      "longueur_axe_os_mm": 74.3,
+      "largeur_mm": 23.1,
+      "hauteur_mm": 25.7
     },
     "formules": {
       "longueur de fente": "largeur de l'os dans le plan de coupe + 2 mm",
@@ -503,13 +642,13 @@
       "ponts": "p × hp, en haut des parois d'extrémité de la 1re fente"
     },
     "guide_reduction": {
-      "longueur_axe_os_mm": 42.2,
+      "longueur_axe_os_mm": 61.8,
       "largeur_mm": 6.2,
-      "hauteur_mm": 15.4,
+      "hauteur_mm": 16.0,
       "barre_epaisseur_mm": 6.0,
       "manchon_longueur_mm": 12.0,
       "ecart_os_mm": 4.0,
-      "nombre_manchons": 2
+      "nombre_manchons": 4
     }
   }
 }

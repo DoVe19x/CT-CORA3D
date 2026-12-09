@@ -3,16 +3,18 @@ etape7_guide.py — guides imprimables à partir de la prescription CORA (format
 CT ou os fictif) : un guide de coupe et un guide de réduction.
 
 Rôle    : 1. GUIDE DE COUPE patient-spécifique : coque moulée sur l'os, fente(s) de scie dans le(s) plan(s) prescrit(s),
-             2 manchons de broches (1 par fragment). Il s'imprime d'une pièce, mais il est fait de deux moitiés
+             4 manchons de broches (2 par fragment). Il s'imprime d'une pièce, mais il est fait de deux moitiés
              (proximale, distale) reliées par 2 ponts sécables, aux extrémités de la 1re fente : après la coupe, on coupe
-             les ponts et chaque moitié glisse le long de SA broche (la broche distale n'est pas parallèle à la
-             proximale avant la correction). En fermeture, la 2e fente est une fente fermée de la
-             moitié distale. Chaque fente est parallèle à la charnière : la profondeur de lame, du haut de la tour à la
+             les ponts et chaque moitié glisse le long de SES deux broches, parallèles entre elles (les broches distales
+             ne sont pas parallèles aux proximales avant la correction). En fermeture, la 2e fente est une fente fermée
+             de la moitié distale. Chaque fente est parallèle à la charnière : la profondeur de lame, du haut de la tour à la
              charnière (ou à la corticale opposée en coupe complète), est la même sur toute la fente ; elle est donnée
              dans le mode opératoire et sur le plan coté.
-          2. GUIDE DE RÉDUCTION séparé : barre à 2 manchons parallèles. Après la correction, les 2 broches sont
+          2. GUIDE DE RÉDUCTION séparé : barre à 4 manchons parallèles. Après la correction, les 4 broches sont
              parallèles ; on enfile la barre sur les broches jusqu'au contact de l'os : elle tient les fragments dans la
-             position planifiée (6 degrés de liberté) pendant la fixation.
+             position planifiée pendant la fixation. Deux broches par fragment bloquent la rotation de chaque fragment
+             autour de ses broches ; seul le glissement le long des broches reste libre (tenu par l'appui des manchons
+             sur l'os, puis par la fixation provisoire).
           3. Finitions : arêtes des tours arrondies, entrées chanfreinées (fentes, manchons).
           (Version simplifiée du 06/11/2026 : la butée graduée, le verrou de réduction intégré « 2 en 1 », la pièce du
           coin séparée et les gravures de la v3 ont été retirés.)
@@ -623,7 +625,8 @@ def dans_secteur(pts, a, axe, c0, A):
 
 
 def lire_broches(pr):
-    """Broches de la prescription (une par fragment depuis le 11/11/2026), nommées P1 (proximale) et D1 (distale)."""
+    """Broches de la prescription (deux par fragment depuis le 09/12/2026), triées et nommées P1, P2 (proximales, de la
+    plus proche de l'ostéotomie à la plus éloignée), D1, D2 (distales)."""
     src = pr.get("broches_reduction") or pr.get("broches") or []
     K = np.array(pr["guide"]["centre_section"], float)
     out = []
@@ -1303,58 +1306,6 @@ OS_A_OSTEOTOMISER = {"fibula": ("la fibula", "tibiale", "un court abord latéral
                      "ulna": ("l'ulna", "radiale", "un court abord caudo-latéral")}
 
 
-def cale_ouverture(pr, v, f, plans, T):
-    """Coin d'ouverture : cale imprimée qui remplit l'écart prévu entre les deux faces coupées, près de la corticale
-    d'entrée de la lame (à l'opposé de la charnière), avec une collerette qui bute sur cette corticale. Quand la cale entre
-    à fond, l'ouverture est celle de la planification (angle θ, translation comprise). Construite sur l'os CORRIGÉ
-    (fragment proximal fixe) : entre la face proximale et la face distale déplacée par T, trait de scie compris (comme
-    os_corrige). Renvoie (manifold, infos) ou (None, raison)."""
-    s2 = 0.5 * P.GUIDE_LAME_MM
-    p, n = plans[0]
-    T = np.asarray(T, float)
-    R, t_ = T[:3, :3], T[:3, 3]
-    H = np.array(pr["charniere"]["point"], float)
-    k = np.asarray(pr["charniere"]["direction"], float)
-    k = unitaire(k - (k @ n) * n)
-    nT = R @ n
-    Pd = R @ (p + s2 * n) + t_                       # face distale après la correction (point, normale nT)
-    e0 = unitaire(np.cross(k, n))
-    # côté de l'ouverture : un point du plan de coupe y reste en deçà de la face distale déplacée
-    e = e0 if (H + 10 * e0 - Pd) @ nT < (H - 10 * e0 - Pd) @ nT else -e0
-
-    def ecart(r):                                    # écart entre les deux faces, le long de n, à r mm de la charnière
-        x = H + r * e - s2 * n
-        return float(-((x - Pd) @ nT) / (n @ nT))
-    # corticale d'entrée : sommets de l'os dans le plan de coupe, en face de la charnière (le long de e)
-    q = v - H
-    pres = (np.abs(q @ n) < 0.6) & (np.abs(q @ k) < 1.5) & (q @ e > 0)
-    if pres.sum() < 3:
-        return None, "corticale d'entrée introuvable dans le plan de coupe"
-    rc = float((q[pres] @ e).max())
-    sec = (np.abs(q @ n) < 0.6) & (q @ e > 0.5 * rc)
-    w = float(np.clip(0.6 * (np.ptp(q[sec] @ k) if sec.sum() > 3 else 8.0), 4.0, 10.0))
-    r0 = next((float(r) for r in np.linspace(0.3 * rc, rc - 2.0, 40) if ecart(r) >= 1.2), None)
-    if r0 is None or rc - r0 < 2.0:
-        return None, "ouverture trop faible pour une cale (moins de 1,2 mm à 2 mm de la corticale)"
-    kk = k if np.linalg.det(np.column_stack([e, k, n])) > 0 else -k
-
-    def boite(r_a, r_b, l, z_a, z_b):                # pavé dans le repère (e, k, n) de la charnière
-        c = H + e * (r_a + r_b) / 2 + n * (z_a + z_b) / 2
-        return boite_m(c, (e, kk, n), ((r_b - r_a) / 2, l / 2, (z_b - z_a) / 2))
-    z_haut = ecart(rc + 3.0) + 3.0
-    corps = boite(r0, rc + 0.01, w, -s2 - 3.0, z_haut)
-    corps = corps.trim_by_plane(tuple(n), float(n @ p) - s2)          # au-delà de la face proximale
-    corps = corps.trim_by_plane(tuple(-nT), float(-nT @ Pd))           # en deçà de la face distale déplacée
-    collerette = boite(rc, rc + 3.0, w + 2.0, -s2 - 1.5, ecart(rc + 3.0) + 1.5)
-    trou = cylindre_m(H + (rc + 1.5) * e, n, -20.0, 20.0, 0.9)        # pour un fil (la cale ne se perd pas)
-    cale = (corps + collerette) - trou
-    if cale.is_empty():
-        return None, "cale vide"
-    return cale, {"angle_deg": round(float(pr.get("coin", {}).get("angle_deg") or pr["deformite"]["theta_deg"]), 2),
-                  "ouverture_corticale_mm": round(ecart(rc), 2), "distance_charniere_corticale_mm": round(rc, 1),
-                  "profondeur_mm": round(rc - r0, 1), "largeur_mm": round(w, 1), "collerette_mm": 3.0}
-
-
 def voisin_corrige(nom, vv, ff, plans, T, pr=None):
     """Os voisin après la correction planifiée : la fibula (ou l'ulna) est ostéotomisée au niveau de la coupe et suit les
     deux fragments ; la rotule et les fabelles suivent le fragment distal (ou restent en place du côté proximal).
@@ -1416,8 +1367,8 @@ def distance_boite(q, boite):
 
 
 def guide_reduction(pr, vc, fc, broches_c, journal=print, voisins_c=()):
-    """Guide de réduction : barre (enveloppe convexe des 2 broches, vue le long des broches, épaissie du rayon des
-    manchons) au-dessus de l'os corrigé et des os voisins corrigés, et 2 manchons parallèles avec butées sur l'os."""
+    """Guide de réduction : barre (enveloppe convexe des 4 broches, vue le long des broches, épaissie du rayon des
+    manchons) au-dessus de l'os corrigé et des os voisins corrigés, et 4 manchons parallèles avec butées sur l'os."""
     J, W, JV = P.GUIDE_JEU_MM, P.GUIDE_PAROI_MM, P.GUIDE_JEU_VOISIN_MM
     rh = (P.GUIDE_BROCHE_MM + P.GUIDE_JEU_BROCHE_MM) / 2
     Rs, k, alpha = rh + W, P.GUIDE_CONGE_MM, np.radians(P.GUIDE_DEPOUILLE_DEG)
@@ -1512,7 +1463,7 @@ def controles_coupe(pr, v, f, man_os, guide, moities, geo):
         heurt = balayage(m, autre, r) if nom == premiere and autre is not None else 0.0
         retrait[nom] = {"direction": [round(float(x), 4) for x in r], "points_testes": n, "points_bloques": touches,
                         "heurte_autre_moitie_mm3": round(heurt, 3), "libre": touches == 0 and heurt < FROTTEMENT_MM3}
-        # appui de la moitié seule (après la coupe des ponts, chaque moitié tient sur sa broche) : surface au
+        # appui de la moitié seule (après la coupe des ponts, chaque moitié tient sur ses 2 broches) : surface au
         # contact de l'os et couverture angulaire autour de l'os (une moitié posée sur une crête bascule)
         t_ = mv[mf]
         a_ = 0.5 * np.linalg.norm(np.cross(t_[:, 1] - t_[:, 0], t_[:, 2] - t_[:, 0]), axis=1)
@@ -1598,6 +1549,8 @@ def controles_coupe(pr, v, f, man_os, guide, moities, geo):
         "bras_ajoutes": geo["bras"], "manchons_isoles": geo["manchons_isoles"], "ilots_coque_ecartes_mm3": geo["ilots"],
         "broches": br,
         "angle_broches_deg": round(angle_deg(np.mean(dp, 0), np.mean(dd, 0)), 3),
+        "parallelisme_paire_proximale_deg": round(max(angle_deg(dp[0], x) for x in dp), 4) if dp else None,
+        "parallelisme_paire_distale_deg": round(max(angle_deg(dd[0], x) for x in dd), 4) if dd else None,
         "inclinaison_max_broche_deg": round(float(np.degrees(np.arctan(P.GUIDE_JEU_BROCHE_MM / (P.GUIDE_EPAISSEUR_MM + P.GUIDE_GUIDAGE_MM)))), 2),
         "_moities": (m_prox, m_dist),
     }
@@ -1699,18 +1652,20 @@ def lignes_broches(cc, ordre=("proximal", "distal"), garder_hors_os=None):
     (la broche est marquée avant de forer), os traversé, guidage du manchon ; longueur à laisser hors de l'os pour le
     guide de réduction."""
     lignes = []
-    for i, fr_ in enumerate(ordre):
+    j = 0
+    for fr_ in ordre:
         for b in [x for x in cc["broches"] if x["fragment"] == fr_]:
             lignes.append(
-                f"{'Puis forer' if i else 'Forer d’abord'} la broche {fr_}e {b['nom']} (Ø {_fr(P.GUIDE_BROCHE_MM, 1)} mm, au moteur, "
+                f"{'Puis forer' if j else 'Forer d’abord'} la broche {fr_}e {b['nom']} (Ø {_fr(P.GUIDE_BROCHE_MM, 1)} mm, au moteur, "
                 f"vitesse lente) à travers son manchon : la marquer à {_fr(b['profondeur_forage_mm'])} mm de la pointe et "
                 f"l'enfoncer jusqu'à ce que la marque arrive au haut du manchon. Elle traverse {_fr(b['os_traverse_mm'])} mm "
                 f"d'os et sa pointe dépasse la corticale opposée de {_fr(POINTE_BROCHE_MM, 0)} mm (au plus "
                 f"{_fr(b['profondeur_forage_max_mm'])} mm depuis le haut du manchon). Le manchon la guide à "
                 f"± {_fr(b['guidage_angulaire_deg'], 1)}° près.")
-            if i == 0:
-                lignes.append("Avant de forer la 2e broche, vérifier que le guide est toujours bien assis : avec une seule "
-                              "broche, il peut encore tourner autour d'elle.")
+            if j == 0:
+                lignes.append("Avant de forer la broche suivante, vérifier que le guide est toujours bien assis : avec une "
+                              "seule broche, il peut encore tourner autour d'elle.")
+            j += 1
     if garder_hors_os:
         lignes.append(f"Laisser au moins {_fr(garder_hors_os, 0)} mm de chaque broche hors de l'os (le guide de réduction "
                       "s'y enfilera) ; couper l'excédent à la pince coupe-broche.")
@@ -1722,7 +1677,35 @@ def _fr(x, d=1):
     return f"{float(x):.{d}f}".replace(".", ",")
 
 
-def protocole(pr, cc, cv=None, cr=None, cale=None, plaque=None):
+def controle_vis_plaque(pr, broches, T):
+    """Vis de la plaque du chirurgien (option de la prescription, vis_plaque) contre les broches de réduction du guide
+    construit. Les vis sont perpendiculaires à la plaque, donc à l'os, à des distances connues du trait, le long de l'os
+    corrigé. Une broche occupe, le long de l'os, l'intervalle compris entre son entrée et sa sortie de l'os (broches
+    distales ramenées dans la configuration corrigée par T). Garder cet intervalle à au moins marge_mm de chaque vis
+    protège la broche (et son trou, une fois retirée) où que soit posée la plaque autour de l'os, y compris exactement
+    sur le guide de réduction. Renvoie None sans vis dans la prescription."""
+    vp = pr.get("vis_plaque")
+    if not vp or not vp.get("distances_coupe_mm"):
+        return None
+    c0 = np.asarray(vp["centre_trait"], float)
+    ax = unitaire(vp["axe_proximal"])
+    rb, rv = P.GUIDE_BROCHE_MM / 2, float(vp["diametre_mm"]) / 2
+    res = []
+    for b in broches:
+        pts = np.array([b["entree_os"], b["sortie_os"]], float)
+        if b["fragment"] == "distal":
+            pts = appliquer(T, pts)
+        t = (pts - c0) @ ax * (1.0 if b["fragment"] == "proximal" else -1.0)
+        lo, hi = float(t.min()), float(t.max())
+        d = min(max(lo - s1, s1 - hi, 0.0) - rb - rv for s1 in vp["distances_coupe_mm"])
+        res.append({"nom": b["nom"], "position_le_long_de_l_os_mm": [round(lo, 2), round(hi, 2)], "degagement_mm": round(d, 2)})
+    dmin = min(x["degagement_mm"] for x in res) if res else None
+    return {"par_fragment": vp.get("par_fragment"), "distances_coupe_mm": vp["distances_coupe_mm"],
+            "diametre_mm": vp["diametre_mm"], "marge_mm": vp["marge_mm"], "broches": res,
+            "degagement_min_mm": dmin, "libre": bool(dmin is not None and dmin >= float(vp["marge_mm"]) - 0.05)}
+
+
+def protocole(pr, cc, cv=None, cr=None, plaque=None, vis=None):
     """Mode opératoire du chirurgien. cc : contrôles du guide de coupe ; cv : os voisins ; cr : contrôles du guide de
     réduction (None s'il n'a pas pu être construit)."""
     st = pr["strategie"]
@@ -1733,8 +1716,9 @@ def protocole(pr, cc, cv=None, cr=None, cale=None, plaque=None):
     fentes = cc["fentes"]
     p1, p2 = cc["ordre_retrait"]
     abord = st.get("abord")
-    noms = {fr_: [x["nom"] for x in cc["broches"] if x["fragment"] == fr_] for fr_ in ("proximal", "distal")}
-    n_tot = len(cc["broches"])
+    tous = [x["nom"] for x in cc["broches"]]
+    n_tot = len(tous)
+    liste_broches = ", ".join(tous[:-1]) + " et " + tous[-1] if n_tot > 1 else (tous[0] if tous else "")
 
     lignes = []
     if abord:
@@ -1764,7 +1748,7 @@ def protocole(pr, cc, cv=None, cr=None, cale=None, plaque=None):
                           "sur la lame) : la corticale opposée est conservée.")
     lignes.append(f"Couper les 2 ponts (aux deux bouts de {'la fente 1' if len(fentes) > 1 else 'la fente'}) au ras des "
                   "moitiés, à la pince coupe-broche.")
-    lignes.append(f"Retirer la moitié {p1} en la faisant glisser le long de sa broche, puis la moitié {p2}"
+    lignes.append(f"Retirer la moitié {p1} en la faisant glisser le long de ses broches, puis la moitié {p2}"
                   + (" ; retirer le coin osseux." if kind == "fermeture" else "."))
     for nom in (cv or {}).get("a_osteotomiser") or (["fibula"] if (cv or {}).get("fibula_a_osteotomiser") else []):
         quoi, coupe, abord_v = OS_A_OSTEOTOMISER[nom]
@@ -1785,32 +1769,38 @@ def protocole(pr, cc, cv=None, cr=None, cale=None, plaque=None):
         dec = (pr.get("prevision") or {}).get("translation_residuelle_mm") or 0
         geste += (f", sans translation (règle 3 de Paley : coupe hors du CORA, rotation autour de la charnière ; les axes "
                   f"restent parallèles, décalés de {_fr(dec)} mm, décalage accepté par le chirurgien)")
-    ouv = cale.get("ouverture_corticale_mm") if cale else (pr.get("coin") or {}).get("largeur_base_mm")
+    ouv = (pr.get("coin") or {}).get("largeur_base_mm")
     if kind == "ouverture" and ouv:
         cote_ouv = f"la corticale {abord}e" if abord in ("médial", "latéral", "crânial", "caudal") else "la corticale d'entrée de la lame"
         geste += (f", jusqu'à {_fr(ouv)} mm d'écart entre les deux faces coupées sur {cote_ouv} (côté de l'entrée de la "
                   "lame ; jauge ou pied à coulisse)")
     lignes.append(geste + f", jusqu'à ce que les {n_tot} broches soient parallèles.")
-    if kind == "ouverture" and cale and cale.get("ouverture_corticale_mm"):
-        lignes.append("Contrôler l'ouverture avec la cale imprimée (cale_ouverture.stl) : la glisser dans l'ouverture, côté "
-                      "de l'entrée de la lame ; elle doit entrer à fond, sa collerette contre la corticale. Si elle bloque "
-                      "avant, ouvrir encore ; si elle flotte, refermer un peu.")
     if cr is not None:
         lignes.append(f"Enfiler le guide de réduction sur les {n_tot} broches jusqu'au contact de ses manchons avec l'os : il "
-                      "tient les fragments dans la position planifiée (angle, torsion et translation).")
-        if min(len(v_) for v_ in noms.values()) == 1:
-            lignes.append("Un fragment ne porte qu'une broche : il peut encore tourner autour d'elle ; vérifier que les manchons "
-                          "du guide de réduction touchent bien l'os de ce fragment avant de fixer.")
-    avec_cale = kind == "ouverture" and cale and cale.get("ouverture_corticale_mm")
-    if avec_cale:
-        lignes.append("Retirer la cale (sa collerette dépasse de l'os et gênerait la plaque) ; combler l'ouverture (greffe) "
-                      "selon l'habitude du chirurgien.")
+                      "tient les fragments dans la position planifiée (angle, torsion et translation). Deux broches par "
+                      "fragment empêchent chaque fragment de tourner autour de ses broches ; seul le glissement le long des "
+                      "broches reste libre : garder le guide pressé contre les deux fragments jusqu'à la fixation.")
+    if kind == "ouverture":
+        lignes.append("Combler l'ouverture (greffe) selon l'habitude du chirurgien.")
+    l_vis = []                                   # vis de la plaque : dit juste avant la pose de la plaque
+    if vis and vis.get("libre"):
+        dv = " ; ".join(_fr(x) for x in vis["distances_coupe_mm"])
+        l_vis.append(f"Vis de la plaque ({vis['par_fragment']} de chaque côté du trait, à {dv} mm) : les broches et leurs "
+                      f"trous passent entre les vis, avec au moins {_fr(vis['degagement_min_mm'])} mm d'os. Centrer la plaque "
+                      f"sur le trait comme prévu : décalée de plus de {_fr(vis['degagement_min_mm'])} mm le long de l'os, une vis "
+                      "toucherait une broche (augmenter la marge mv pour plus de tolérance). "
+                      "Si la plaque recouvre des broches (posée sur la même face que le guide de réduction), les retirer après "
+                      "la fixation provisoire : aucune vis ne tombera dans leur trou.")
+    elif vis:
+        l_vis.append("Vis de la plaque : au moins une broche est sur le trajet d'une vis prévue. Retirer cette broche avant "
+                      "de forer le trou de cette vis (fixation provisoire en place), ou décaler la plaque.")
     if cr is not None and plaque and plaque.get("libre"):
+        lignes += l_vis
         lignes.append(f"Zone de la plaque laissée libre ({_fr(plaque['longueur_mm'], 0)} × {_fr(plaque['largeur_mm'], 0)} mm sur la "
                       f"face d'appui, centrée sur le trait) : glisser la plaque de côté sous la barre du guide de réduction "
                       f"(barre à {_fr(plaque['barre_au_dessus_de_la_zone_mm'])} mm au-dessus de la zone), la plaquer contre "
                       "l'os et la visser, guide de réduction en place.")
-        lignes.append("Retirer ensuite le guide de réduction, puis les broches P1 et D1.")
+        lignes.append(f"Retirer ensuite le guide de réduction, puis les broches {liste_broches}.")
         return lignes
     if cr is not None:
         lignes.append("Tenir la réduction pour poser la plaque : une ou deux broches provisoires (Ø 1,2 à 1,6 mm) croisées à "
@@ -1819,7 +1809,8 @@ def protocole(pr, cc, cv=None, cr=None, cale=None, plaque=None):
     else:
         lignes.append("Tenir la réduction (broches parallèles) avec une ou deux broches provisoires croisées à travers le "
                       "trait, ou une pince de réduction à pointes.")
-    lignes.append("Poser et visser la plaque ; retirer ensuite les broches provisoires et les broches P1 et D1.")
+    lignes += l_vis
+    lignes.append(f"Poser et visser la plaque ; retirer ensuite les broches provisoires et les broches {liste_broches}.")
     return lignes
 
 
@@ -1842,7 +1833,7 @@ def protocole_section(pr, cc):
         f"{_fr(x['profondeur_lame_mm'], 1)} mm du haut de la tour) ; la lame sort du côté du {premier} : protéger "
         "l'espace entre les deux os (écarteur).",
         "Couper les 2 ponts au ras des moitiés, à la pince coupe-broche.",
-        f"Retirer la moitié {p1} en la faisant glisser le long de sa broche, puis la moitié {p2} ; retirer les broches de l'ulna.",
+        f"Retirer la moitié {p1} en la faisant glisser le long de ses broches, puis la moitié {p2} ; retirer les broches de l'ulna.",
         f"Corriger le {premier} (son guide de réduction) : le bout distal de l'ulna suit le fragment distal du {premier}. "
         f"Les deux bouts de l'ulna ne se font plus face (écart prévu ≈ {_fr((pr.get('prevision') or {}).get('ecart_bouts_ulna_mm', 0), 0)} mm) : "
         "c'est attendu, l'ulna n'est pas fixée.",
@@ -1919,13 +1910,18 @@ def dimensions_guide(pr, geo, cc, guide, red=None, gred=None, broches_c=()):
         broches.append({"nom": x["nom"], "fragment": x["fragment"],
                         "distance_coupe_mm": round(min(abs(float((x["a"] - p) @ n)) for p, n in plans), 1),
                         "hauteur_manchon_mm": round(float(x["t_haut"] - x["t_os"]), 1)})
+    ecarts = {}
+    for fr_ in ("proximal", "distal"):
+        g_ = [x for x in geo["broches"] if x["fragment"] == fr_]
+        if len(g_) >= 2:
+            ecarts[fr_] = round(float(np.linalg.norm(g_[0]["a"] - g_[1]["a"])), 1)
     s_haut, s_bas = geo["etendue_coque"]
     d = {
         "parametres": valeurs_parametres(),
         "fentes": fentes,
         "angle_entre_fentes_deg": round(angle_deg(plans[0][1], plans[-1][1]), 2) if len(plans) == 2 else 0.0,
         "manchon_diametre_exterieur_mm": round(2 * geo["Rs"], 2), "trou_broche_mm": round(2 * geo["rh"], 2),
-        "broches": broches,
+        "broches": broches, "ecart_broches_mm": ecarts,
         "coque": {"longueur_mm": round(s_bas - s_haut, 1), "epaisseur_mm": round(geo["E"], 2), "jeu_mm": round(geo["J"], 2),
                   "secteur_deg": round(float(P.GUIDE_SECTEUR_DEG), 1)},
         "ponts": {"nombre": 2, "section_mm": [round(float(P.GUIDE_PAROI_MM), 2), round(float(geo["Hp"]), 2)]},
@@ -2033,7 +2029,7 @@ def _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)
     red = vc = fc = man_c = gred = None
     cr = None
     broches_c, voisins_c = geo["broches_c"], geo["voisins_c"]
-    raison_reduction = "il faut au moins 1 broche par fragment et un os manifold"
+    raison_reduction = "il faut 2 broches par fragment et un os manifold"
     nb_fr = {fr: sum(x["fragment"] == fr for x in geo["broches"]) for fr in ("proximal", "distal")}
     if man_os is not None:
         man_c = os_corrige(man_os, geo["plans"], T)
@@ -2043,7 +2039,7 @@ def _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)
         fichiers.append("os_corrige.stl")
     sans_reduction = pr.get("guide_reduction") is False      # 2e os (ulna) : il suit le 1er, tenu par son guide de réduction
     geo["sans_reduction"] = sans_reduction
-    if man_c is not None and min(nb_fr.values()) >= 1 and not sans_reduction:
+    if man_c is not None and min(nb_fr.values()) >= 2 and not sans_reduction:
         try:
             red, gred = guide_reduction(pr, vc, fc, broches_c, journal, voisins_c)
         except ValueError as exc:
@@ -2080,25 +2076,9 @@ def _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)
                 distance_broches_zone_mm=round(min(d_min), 2) if d_min else None)
             plaque_info["libre"] = bool(plaque_info["volume_guide_reduction_dans_la_zone_mm3"] < 0.01
                                         and (not d_min or min(d_min) >= gred["Rs"]))
+    # vis de la plaque (option) contre les broches, sur le guide construit (configuration corrigée réelle)
+    vis_info = controle_vis_plaque(pr, cc["broches"], T)
     tours = geo["tours"]
-    # coin d'ouverture : cale imprimée (gabarit de l'ouverture), sur l'os corrigé
-    cale_info = None
-    if pr["strategie"]["type_coin"] == "ouverture" and len(geo["plans"]) == 1:
-        try:
-            cale, cale_info = cale_ouverture(pr, v, f, geo["plans"], T)
-            if cale is not None:
-                cale, cv_, cf_, etat_c = exporter(cale, dossier / "cale_ouverture.stl", "cale d'ouverture")
-                ecrire_bin(dossier / "cale_ouverture.bin", cv_, cf_)
-                cale_info.update(etanche_stl=etat_c["etanche_stl"], volume_mm3=round(float(cale.volume()), 1),
-                                 heurte_guide_reduction_mm3=round(float((cale ^ red).volume()), 3) if red is not None else None)
-                fichiers.append("cale_ouverture.stl")
-            else:
-                journal(f"[étape 7] cale d'ouverture non construite : {cale_info}")
-                cale_info = {"raison": cale_info}
-        except Exception as exc:                     # la cale est un complément : son échec n'arrête pas les guides
-            journal(f"[étape 7] cale d'ouverture non construite : {exc}")
-            cale_info = {"raison": str(exc)}
-
     alertes = []
     if cc["jeu_minimal_mesure_mm"] < geo["J"] - 0.05 or (cc["volume_interpenetration_mm3"] or 0) > 0.01:
         alertes.append("le guide de coupe touche l'os (jeu inférieur au jeu demandé) : NE PAS IMPRIMER")
@@ -2162,6 +2142,10 @@ def _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)
                     alertes.append(f"broche {nb} ou son manchon trop près du cartilage ({min(dd_.values())} mm de l'axe)")
             elif dd_["axe_broche_mm"] < lim["broche_voisin_axe_mm"] - 0.1 or dd_["axe_manchon_mm"] < lim["manchon_voisin_axe_mm"] - 0.1:
                 alertes.append(f"broche {nb} ou son manchon contre {nom} ({min(dd_.values())} mm de l'axe)")
+    if vis_info and not vis_info["libre"]:
+        pres = [x["nom"] for x in vis_info["broches"] if x["degagement_mm"] < vis_info["marge_mm"] - 0.05]
+        alertes.append(f"broche(s) {', '.join(pres)} à moins de {_fr(vis_info['marge_mm'])} mm d'une vis de la plaque "
+                       f"({_fr(vis_info['degagement_min_mm'])} mm) : la retirer avant de forer cette vis")
     if cr is None:
         if not sans_reduction:
             alertes.append(f"guide de réduction non construit ({raison_reduction})")
@@ -2208,9 +2192,9 @@ def _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)
                                      noeuds_coque_retires_cartilage=geo["noeuds_coque_cartilage"]),
         "guide_coupe": dict(cc, pieces=[mesures_piece(guide, "guide de coupe")]),
         "guide_reduction": dict(cr, pieces=[mesures_piece(red, "guide de réduction")]) if cr else None,
-        "cale_ouverture": cale_info,
         "plaque": plaque_info,
-        "protocole": protocole(pr, cc, cv, cr, cale_info, plaque_info),
+        "vis_plaque": vis_info,
+        "protocole": protocole(pr, cc, cv, cr, plaque_info, vis_info),
         "alertes": alertes,
         "fichiers": fichiers,
         "duree_s": None,

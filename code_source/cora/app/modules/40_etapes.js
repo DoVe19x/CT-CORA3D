@@ -793,10 +793,10 @@ const ETAPES_DEF = [
           ? boite('warn', 'Dérotation', para(`La torsion mesurée (${P.torsion.publiee ? 'définition publiée' : 'définition du modèle'}) passe de ${deg(P.torsion.avant)} avant correction à ${deg(O.torsionApresAngle)} après la seule correction angulaire, pour une cible de ${deg(O.torsionCible)} : le fragment distal tourne en plus de <b>${deg(O.derotation)}</b> autour de son axe long (${ctx.kind === 'fermeture' ? 'avant de refermer le coin' : 'après l\'ouverture'}). Torsion finale : ${deg(O.torsionApres)}.`),
             para(`Une dérotation impose une ostéotomie <b>complète</b> (la charnière corticale ne peut pas tourner) : c'est le <b>guide de réduction</b> qui fixe alors la position des fragments.`))
           : null,
-        para(`Les <b>deux broches de réduction</b> (une par fragment) ont été forées avec un angle de ${deg(O.angleBroches)} entre les fragments : à la fin de la correction, elles sont <b>parallèles</b>, et le guide de réduction s'y enfile (étape 14).`),
+        para(`Les <b>quatre broches de réduction</b> (deux par fragment) ont été forées avec un angle de ${deg(O.angleBroches)} entre les fragments : à la fin de la correction, elles sont <b>parallèles</b>, et le guide de réduction s'y enfile (étape 14).`),
         h('table', { class: 't' }, h('tbody', {},
           h('tr', {}, h('td', {}, 'Angle restant entre les axes'), h('td', { class: 'hi', id: 'live-angle' }, deg(P.theta))),
-          h('tr', {}, h('td', {}, 'Angle entre les deux broches'), h('td', { class: 'hi', id: 'live-pins' }, deg(O.angleBroches))),
+          h('tr', {}, h('td', {}, 'Angle entre les broches proximales et distales'), h('td', { class: 'hi', id: 'live-pins' }, deg(O.angleBroches))),
           h('tr', {}, h('td', {}, 'Torsion (avant → après)'), h('td', { class: 'hi' }, `${deg(P.torsion.avant)} → ${deg(O.torsionApres)}`)))),
         boiteBroches(P, O),
         boiteDerotation(P, O, ctx.kind),
@@ -987,11 +987,11 @@ function boiteBroches(P, O) {
   return boite('def', 'À quoi servent les broches ?',
     h('ol', {},
       h('li', { html: '<b>Fixer le guide de coupe</b> sur l\'os pendant la coupe : il ne peut ni glisser ni basculer.' }),
-      h('li', { html: '<b>Mémoriser la correction</b> : la broche distale est forée avec l\'inverse de la correction (angle + dérotation). Quand les fragments sont à la position planifiée, les deux broches deviennent <b>parallèles</b> : un repère visible immédiatement.' }),
+      h('li', { html: '<b>Mémoriser la correction</b> : les broches distales sont forées avec l\'inverse de la correction (angle + dérotation). Quand les fragments sont à la position planifiée, les quatre broches deviennent <b>parallèles</b> : un repère visible immédiatement.' }),
       h('li', { html: '<b>Manipuler les fragments</b> : elles servent de poignées pendant la réduction.' }),
       h('li', { html: '<b>Porter le guide de réduction</b> : il s\'enfile sur les broches parallèles jusqu\'au contact de l\'os et tient la position pendant la pose de la plaque.' }),
-      h('li', { html: '<b>Retirer le guide de coupe</b> : après la coupe des ponts, chaque moitié glisse le long de sa broche.' })),
-    para('<b>Une broche par fragment</b> (une proximale, une distale). Un fragment peut encore tourner autour de sa propre broche sans que le parallélisme change : ce sont les manchons du guide de réduction, au contact de l\'os, qui s\'y opposent.'));
+      h('li', { html: '<b>Retirer le guide de coupe</b> : après la coupe des ponts, chaque moitié glisse le long de ses deux broches.' })),
+    para('<b>Deux broches par fragment</b> (P1, P2 proximales ; D1, D2 distales). Avec une seule broche, un fragment pourrait tourner autour d\'elle sans que le parallélisme change ; deux broches parallèles bloquent cette rotation. Le guide de réduction enfilé sur les quatre broches ne laisse que le glissement le long des broches, tenu par l\'appui des manchons sur l\'os puis par la fixation provisoire.'));
 }
 // Comment fonctionne la dérotation ? (étape 12)
 function boiteDerotation(P, O, kind) {
@@ -1002,7 +1002,7 @@ function boiteDerotation(P, O, kind) {
       h('li', { html: `<b>Décision</b> : référence « valeurs normales » : on ne dérote que si la torsion sort des seuils publiés (${fr(T.normale.seuils[0], 0)} à ${fr(T.normale.seuils[1], 0)}°), jusqu'à la valeur moyenne (${fr(T.normale.m, 0)}°) ; référence « os sain » : jusqu'à la torsion de l'os sain. Seuil : ${fr(DEROTATION_MIN, 0)}°.` }),
       h('li', { html: `<b>Axe</b> : le fragment distal tourne autour de son propre axe long, choisi pour ne pas défaire la correction angulaire : ${kind === 'fermeture' ? 'coin de fermeture : autour de l\'axe distal, avant de refermer (la face distale, perpendiculaire à cet axe, tourne dans son plan et reste en face de la face proximale)' : 'coin d\'ouverture : autour de l\'axe réaligné, après l\'ouverture'}.${P.bone === 'radius' ? (O.regle === 2 ? ' Radius, règle 2 : l\'axe distal construit est gardé, car la translation de la règle 2 est calculée pour réaligner les axes.' : ' <b>Radius</b> : l\'axe distal est construit depuis la surface carpienne et ne passe pas par l\'os à la coupe ; le fragment tourne donc autour de la <b>ligne centrale réelle</b> de l\'os à la coupe (milieu de la section), comme le chirurgien : les fragments restent en face l\'un de l\'autre. L\'ulna, coupée au même niveau, suit le fragment distal et tourne autour du radius : ses deux bouts ne se font plus face après une grande dérotation, ce qui est attendu.') : ''}` }),
       h('li', { html: '<b>Angle</b> : calculé par itérations (méthode de la sécante) pour que la torsion mesurée <b>après</b> toute la correction égale la cible : l\'angulation elle-même change la torsion mesurée de quelques dixièmes de degré.' }),
-      h('li', { html: '<b>Conséquences</b> : une charnière corticale ne peut pas se tordre, l\'ostéotomie devient complète ; la broche distale est forée avec l\'inverse de la correction <b>dérotation comprise</b> : le guide de réduction contrôle la torsion sans qu\'on ait à la mesurer pendant la chirurgie.' })),
+      h('li', { html: '<b>Conséquences</b> : une charnière corticale ne peut pas se tordre, l\'ostéotomie devient complète ; les broches distales sont forées avec l\'inverse de la correction <b>dérotation comprise</b> : le guide de réduction contrôle la torsion sans qu\'on ait à la mesurer pendant la chirurgie.' })),
     para(der ? `<b>Ici</b> : dérotation de <b>${deg(O.derotation)}</b> ; torsion ${deg(T.avant)} → ${deg(O.torsionApres)} (cible ${deg(O.torsionCible)}).` : `<b>Ici</b> : pas de dérotation (torsion ${deg(T.avant)}, ${T.statut === 'normale' ? 'dans la normale' : 'cible atteinte par la seule correction angulaire'}).`),
     sources('alaiyan', 'bruhT', 'longo'));
 }
@@ -1028,8 +1028,14 @@ function boiteStrategie(P, O, kind) {
         ? `<b>Abord ${O.abord}</b> : face du coin (${faceCoin}) ${O.raisonAbord || 'hors des abords usuels'} ; le guide se pose sur la face accessible la plus proche (${face}, à ${fr(O.ecartFace, 0)}° de la face du coin, du côté opposé à la charnière) et l'<b>ostéotomie est complète</b>. Le guide de réduction fixe la position des fragments.`
         : `<b>Abord ${O.abord}</b> (face ${face}) : <b>ostéotomie complète</b>${raisons.length ? ` (${raisons.join(', ')} interdit de garder une charnière)` : ''}. Le guide de réduction fixe la position des fragments.`);
   const pb = O.placementBroches || {};
-  li.push(`<b>Broches</b> : une proximale et une distale${pb.beta ? ` ; tournées de ${fr(pb.beta, 0)}° autour de l'os` : ''}${pb.decalageProx || pb.decalageDist ? ' ; décalées de la ligne centrale' : ''}, hors du cartilage (≥ 3 mm), à ≥ 2 mm des os voisins, manchons hors des tours de fente, entrée sur la corticale à moins de ${ANGLE_ENTREE_MAX}° de la normale.`);
-  const autres = (O.alertes || []).filter((a) => /trop fin|contact osseux|impossible|dans le cartilage|os voisin|trop près|oblique|manchon|non réalisable|aucune position|du cartilage \(minimum|épais/.test(a));
+  li.push(`<b>Broches</b> : deux proximales et deux distales${pb.ecartProx ? `, à ${fr(pb.ecartProx, 1)} mm l'une de l'autre dans chaque paire (entraxe ${pb.entraxeMode === 'imposé' ? (pb.imposeImpossible ? `imposé à ${fr(pb.entraxeImpose, 1)} mm mais impossible, automatique retenu` : 'imposé par le chirurgien') : 'automatique'}, le même pour les deux paires)` : ''}${pb.dispositionProx === 'transversale' || pb.dispositionDist === 'transversale' ? ' (côte à côte sur un fragment court)' : ''}${pb.beta ? ` ; tournées de ${fr(pb.beta, 0)}° autour de l'os` : ''}${pb.decalageProx || pb.decalageDist ? ' ; décalées de la ligne centrale' : ''}, hors du cartilage (≥ 3 mm), à ≥ 2 mm des os voisins, manchons hors des tours de fente, entrée sur la corticale à moins de ${ANGLE_ENTREE_MAX}° de la normale. Parmi les positions permises, le logiciel garde la plus simple à poser : la plus proche de la distance préférée à la coupe, centrée sur l'os, au plus grand écart et avec le moins de rotation.`);
+  if (O.visPlaque) {
+    const dv = O.visPlaque.distances.map((x) => fr(x, 1)).join(', ');
+    li.push(`<b>Vis de la plaque</b> : ${O.visPlaque.distances.length} de chaque côté du trait, à ${dv} mm (Ø ${fr(O.visPlaque.diametre, 1)} mm). ${pb.ok && pb.degagementVis !== null && pb.degagementVis !== undefined
+      ? `Chaque broche passe <b>entre les vis</b>, avec au moins ${fr(pb.degagementVis, 1)} mm d'os jusqu'à la vis la plus proche (minimum ${fr(O.visPlaque.marge, 1)} mm), mesuré le long de l'os corrigé : la plaque peut se poser n'importe où autour de l'os, même exactement sur le guide de réduction, sans qu'une vis touche une broche.`
+      : 'Aucun placement ne laisse les broches entre les vis : changer l\'entraxe ou la plaque, ou retirer les broches avant de visser.'}`);
+  }
+  const autres = (O.alertes || []).filter((a) => /trop fin|contact osseux|impossible|dans le cartilage|os voisin|trop près|oblique|manchon|non réalisable|aucune position|du cartilage \(minimum|épais|pas de place pour les broches entre les vis/.test(a));
   return boite(autres.length ? 'warn' : 'def', 'Stratégie chirurgicale', h('ul', {}, ...li.map((x) => h('li', { html: x }))),
     autres.length ? h('ul', {}, ...autres.map((a) => h('li', {}, a))) : null);
 }
@@ -1051,8 +1057,11 @@ function tablePrescription(P, O, kind) {
       h('tr', {}, h('td', {}, 'Abord / coupe'), h('td', { class: 'hi' }, `${O.abord || 'n.d.'} ; ${O.charniereConservee ? 'charnière conservée' : 'ostéotomie complète'}`)),
       h('tr', {}, h('td', {}, O.charniereConservee ? 'Profondeur de coupe (arrêt avant la charnière)' : 'Profondeur de coupe (charnière → corticale opposée)'), h('td', { class: 'hi' }, mm(O.D))),
       h('tr', {}, h('td', {}, kind === 'fermeture' ? 'Base du coin' : 'Ouverture'), h('td', { class: 'hi' }, mm(O.base))),
-      h('tr', {}, h('td', {}, `Broches de réduction (Ø ${fr(INSTRUMENT.broche)} mm)`), h('td', { class: 'hi' }, `${nb} (1 + 1)`)),
-      h('tr', {}, h('td', {}, 'Angle entre la broche proximale et la distale (avant correction)'), h('td', { class: 'hi' }, deg(O.angleBroches))),
+      h('tr', {}, h('td', {}, `Broches de réduction (Ø ${fr(INSTRUMENT.broche)} mm)`), h('td', { class: 'hi' }, `${nb} (2 + 2)`)),
+      h('tr', {}, h('td', {}, 'Entraxe des deux broches d\'un fragment (le même pour les deux paires)'), h('td', { class: 'hi' }, O.placementBroches && O.placementBroches.entraxe
+        ? `${mm(O.placementBroches.entraxe, 1)} (${O.placementBroches.entraxeMode === 'imposé' && !O.placementBroches.imposeImpossible ? 'imposé' : 'automatique'})` : 'n.d.')),
+      O.visPlaque ? h('tr', {}, h('td', {}, 'Vis de la plaque : distances au trait, de chaque côté'), h('td', { class: 'hi' }, `${O.visPlaque.distances.map((x) => fr(x, 1)).join(' ; ')} mm${O.placementBroches.degagementVis !== null && O.placementBroches.degagementVis !== undefined ? ` (os gardé ≥ ${mm(O.placementBroches.degagementVis, 1)})` : ''}`)) : null,
+      h('tr', {}, h('td', {}, 'Angle entre les broches proximales et distales (avant correction)'), h('td', { class: 'hi' }, deg(O.angleBroches))),
       h('tr', {}, h('td', {}, O.regle === 3 ? 'Décalage des axes prévu (règle 3, accepté)' : 'Translation résiduelle prévue'), h('td', { class: 'hi' }, mm(O.decalage, 2)))));
 }
 // construction des guides par le serveur (étape 7), résultats et contrôles
@@ -1078,7 +1087,7 @@ function boiteGuide3D(P, O, ctx) {
     return [boite('ok', 'Construire les guides imprimables',
       para(`Pour <b>cet os</b> et ce ${kindNom[ctx.kind]}, le programme construit :`),
       h('ul', {},
-        h('li', { html: `le <b>guide de coupe</b> : coque moulée sur l'os (jeu ${fr(ctx.guideParams.jeu_mm ?? 0.3, 2)} mm, épaisseur ${fr(ctx.guideParams.epaisseur_coque_mm ?? 3, 1)} mm, sans contre-dépouille), ${O.plans.length === 2 ? 'deux fentes' : 'une fente'} de scie dans les plans prescrits, ${(O.brochesReduction || O.broches).length} manchons de broches ; deux moitiés reliées par <b>2 ponts sécables</b>, pour que chaque moitié sorte le long de sa broche ; la profondeur de lame de chaque fente est donnée dans le mode opératoire ; entrées chanfreinées, arêtes arrondies ;` }),
+        h('li', { html: `le <b>guide de coupe</b> : coque moulée sur l'os (jeu ${fr(ctx.guideParams.jeu_mm ?? 0.3, 2)} mm, épaisseur ${fr(ctx.guideParams.epaisseur_coque_mm ?? 3, 1)} mm, sans contre-dépouille), ${O.plans.length === 2 ? 'deux fentes' : 'une fente'} de scie dans les plans prescrits, ${(O.brochesReduction || O.broches).length} manchons de broches ; deux moitiés reliées par <b>2 ponts sécables</b>, pour que chaque moitié sorte le long de ses deux broches ; la profondeur de lame de chaque fente est donnée dans le mode opératoire ; entrées chanfreinées, arêtes arrondies ;` }),
         h('li', { html: `le <b>guide de réduction</b> : ${(O.brochesReduction || O.broches).length} manchons parallèles qui s'enfilent sur les broches après la correction et s'appuient sur l'os corrigé ;` }),
         h('li', { html: 'les <b>plans 2D</b> : plan générique (cotes en symboles, tableau des paramètres) et plan coté de ce guide (vues orthogonales, échelle sur A3) ;' }),
         h('li', {}, 'des contrôles indépendants : jeu mesuré, interpénétration, retrait de chaque moitié (lancer de rayons et balayage), étanchéité des STL.')),
@@ -1102,7 +1111,6 @@ function boiteGuide3D(P, O, ctx) {
         : Gd.vue === 'coupe' || Gd.vue === 'ulna'
         ? 'Guide de coupe sur l\'os, avant la coupe : moitié proximale en bleu, moitié distale en vert, ponts sécables en orange.'
         : 'Os corrigé (angle et dérotation) : les broches sont parallèles et le guide de réduction (violet) s\'y enfile jusqu\'au contact de l\'os.'
-          + (I.cale_ouverture?.ouverture_corticale_mm ? ` La cale (jaune) remplit l'ouverture : ${fr(I.cale_ouverture.ouverture_corticale_mm)} mm à la corticale.` : '')
           + (I.plaque?.libre ? ` Zone grise : place réservée à la plaque (${fr(I.plaque.longueur_mm, 0)} × ${fr(I.plaque.largeur_mm, 0)} mm), qui se glisse sous la barre du guide.` : '')),
       h('table', { class: 't compact enveloppe' }, h('caption', {}, 'Contrôles du guide de coupe'), h('tbody', {},
         ligne('Jeu minimal entre guide et os (mesuré)', [mm(C.jeu_minimal_mesure_mm, 2), ' ', tag(C.jeu_minimal_mesure_mm >= C.jeu_demande_mm - 0.05, `≥ ${fr(C.jeu_demande_mm)}`, 'trop proche')]),
@@ -1112,7 +1120,7 @@ function boiteGuide3D(P, O, ctx) {
         ligne('Pièces après coupe des ponts', [String(C.moities_apres_coupe_des_ponts), ' ', tag(C.moities_apres_coupe_des_ponts === (C.pieces_attendues ?? 2), 'deux moitiés')]),
         ligne('Retrait sans heurter l\'os ni l\'autre moitié', Object.entries(C.retrait).map(([k, r]) => h('span', {}, `${k} `, tag(r.libre), ' '))),
         ligne('Ordre de retrait', `moitié ${C.ordre_retrait[0]}, puis ${C.ordre_retrait[1]}`),
-        C.appui_moities ? ligne('Appui de chaque moitié (seule sur sa broche)', Object.entries(C.appui_moities).map(([k, a]) => h('span', {}, `${k} ${fr(a.surface_mm2, 0)} mm² sur ${fr(a.couverture_deg, 0)}° `, tag(a.surface_mm2 >= 100), ' '))) : null,
+        C.appui_moities ? ligne('Appui de chaque moitié (seule sur ses 2 broches)', Object.entries(C.appui_moities).map(([k, a]) => h('span', {}, `${k} ${fr(a.surface_mm2, 0)} mm² sur ${fr(a.couverture_deg, 0)}° `, tag(a.surface_mm2 >= 100), ' '))) : null,
         ...Object.entries(I.voisins_et_cartilage?.voisins || {}).map(([n, r]) => ligne(`Jeu entre guide et ${NOMS_VOISINS[n] || n}`, [r.distance_guide_mm === null ? 'loin' : mm(r.distance_guide_mm, 1), ' ', tag(r.distance_guide_mm === null || r.distance_guide_mm >= (I.parametres.jeu_voisin_mm ?? 1) - 0.1, `≥ ${fr(I.parametres.jeu_voisin_mm ?? 1)}`, 'trop proche')])),
         I.voisins_et_cartilage?.cartilage ? ligne('Distance entre guide et cartilage articulaire', I.voisins_et_cartilage.cartilage.distance_guide_mm === null
           ? ['loin (aucun cartilage près du guide) ', tag(true, 'hors du cartilage')]
@@ -1146,7 +1154,7 @@ function boiteGuide3D(P, O, ctx) {
   out.push(boite('def', 'Mode opératoire', h('ol', {}, I.protocole.map((l) => h('li', {}, l)))));
   out.push(boite('def', 'Fichiers', h('div', { class: 'ligne-btn' },
     fichier('guide_coupe.stl', 'Guide de coupe (STL)'), fichier('guide_reduction.stl', 'Guide de réduction (STL)'),
-    fichier('cale_ouverture.stl', 'Cale d\'ouverture (STL)'), fichier('guide_coupe_scanner.stl', 'Guide de coupe, repère du scanner'), fichier('os_corrige.stl', 'Os corrigé (STL)'),
+    fichier('guide_coupe_scanner.stl', 'Guide de coupe, repère du scanner'), fichier('os_corrige.stl', 'Os corrigé (STL)'),
     fichier('guide.json', 'Contrôles (JSON)'), fichier('guide.png', 'Aperçu (PNG)')),
     h('div', { class: 'ligne-btn' },
       h('button', { type: 'button', class: 'btn petit', onclick: montrerDossierGuide }, 'Ouvrir le dossier'),
@@ -1174,7 +1182,7 @@ function boiteUlna(P, O, ctx) {
   const lignes = plan ? h('table', { class: 't compact' }, h('tbody', {},
     h('tr', {}, h('td', {}, 'Niveau sur l\'ulna'), h('td', { class: 'hi' }, `${fr(100 * plan.fraction, 0)} % de sa longueur (depuis le proximal)`)),
     h('tr', {}, h('td', {}, 'Section de l\'ulna à la coupe'), h('td', { class: 'hi' }, `${mm(plan.sec.l1, 1)} × ${mm(plan.sec.l2, 1)}`)),
-    h('tr', {}, h('td', {}, 'Broches de l\'ulna (1 + 1, parallèles)'), h('td', { class: 'hi' }, plan.ok ? `placées${plan.beta ? `, tournées de ${deg(plan.beta, 0)} pour éviter le radius et ses broches` : ''}` : 'position impossible')),
+    h('tr', {}, h('td', {}, 'Broches de l\'ulna (2 + 2, parallèles)'), h('td', { class: 'hi' }, plan.ok ? `placées${plan.beta ? `, tournées de ${deg(plan.beta, 0)} pour éviter le radius et ses broches` : ''}` : 'position impossible')),
     h('tr', {}, h('td', {}, 'Écart entre les deux bouts de l\'ulna après la correction'), h('td', { class: 'hi' }, `${mm(plan.ecartApres, 0)} (attendu : l'ulna n'est pas fixée)`)))) : null;
   const erreur = U.erreurPlan ? boite('warn', 'Coupe de l\'ulna impossible à ce niveau', para(U.erreurPlan))
     : plan && !ctx.radiusAJourUlna ? boite('warn', 'Guides du radius à reconstruire', para('Le guide de réduction du radius a été construit avant ce niveau de coupe de l\'ulna : il supposait l\'ulna coupée au niveau du radius. Cliquez sur « Reconstruire » (fichiers du radius, plus haut) pour qu\'il évite l\'ulna corrigée à ce niveau.')) : null;
@@ -1208,11 +1216,11 @@ function boiteUlna(P, O, ctx) {
 function boiteBrochesTorsion(P, O) {
   const der = Math.abs(O.derotation) >= DEROTATION_MIN;
   return boite('def', 'Contrôle de la torsion',
-    para('Le contrôle de la torsion exige un moyen de bloquer la rotation des fragments, pas nécessairement des broches. Deux broches seules le font mal :'),
+    para('Le contrôle de la torsion exige un moyen de bloquer la rotation des fragments, pas nécessairement des broches. Une seule broche par fragment le fait mal :'),
     h('ul', {},
-      h('li', { html: 'avec <b>une broche par fragment</b>, on juge le parallélisme à l\'œil (quelques degrés de précision), et une rotation du fragment <b>autour de sa propre broche</b> ne change rien au parallélisme ;' }),
+      h('li', { html: 'avec <b>une seule broche par fragment</b>, on juge le parallélisme à l\'œil (quelques degrés de précision), et une rotation du fragment <b>autour de sa propre broche</b> ne change rien au parallélisme : c\'est pourquoi chaque fragment en porte deux ;' }),
       h('li', { html: 'avec un <b>guide de coupe seul</b>, la rotation est l\'erreur qui reste : 1 membre sur 7 réopéré pour une rotation mal corrigée (Worth 2019).' })),
-    para(`<b>Ici</b> : ${NOM_BROCHES}, forées à travers le guide de coupe ; les distales avec l'inverse de la correction${der ? ` (angle θ + dérotation de ${deg(O.derotation)})` : ''}. Après la correction, les ${(O.brochesReduction || O.broches).length} broches sont parallèles et le <b>guide de réduction</b> s'enfile jusqu'au contact de l'os : il n'y parvient que si les 6 degrés de liberté sont bons (avec une broche par fragment, la rotation autour de chaque broche n'est tenue que par les appuis sur l'os). La torsion est <b>contrôlée sans être mesurée</b>.`),
+    para(`<b>Ici</b> : ${NOM_BROCHES}, forées à travers le guide de coupe ; les distales avec l'inverse de la correction${der ? ` (angle θ + dérotation de ${deg(O.derotation)})` : ''}. Après la correction, les ${(O.brochesReduction || O.broches).length} broches sont parallèles et le <b>guide de réduction</b> s'enfile jusqu'au contact de l'os : il n'y parvient que si la position est bonne. Deux broches par fragment bloquent la rotation autour des broches ; seul le glissement le long des broches reste libre, tenu par l'appui des manchons sur l'os. La torsion est <b>contrôlée sans être mesurée</b>.`),
     para('Avec des guides de réduction, les publications rapportent une torsion à 1,7 ± 2,1° de la cible (fémur, Hall 2019), 2,6 ± 1,3° dans le plan transverse (tibia, Jeon 2023), moins de 2° et 1 mm dans tous les plans (pes varus, Bright 2024), plus de 90 % des paramètres à ≤ 5° (De Armond 2022).'),
     para('<b>Sans broches</b> : une <b>plaque sur mesure</b> (imprimée en titane : Carwardine 2021) dont les trous de vis sont percés à travers le guide de coupe avant l\'ostéotomie impose la position une fois vissée ; des <b>repères de rotation</b> tracés de part et d\'autre du trait (décalés de la valeur prévue après dérotation) ; un contrôle peropératoire (fluoroscopie, scanner) ou la navigation. La plaque sur mesure n\'est pas proposée par l\'application ; le guide de réduction reste le plus simple à vérifier.'),
     sources('worth19', 'hall19', 'jeon23', 'bright24', 'dearmond22', 'carwardine21'));

@@ -29,6 +29,8 @@
     "decalage_coupe_mm": 0,
     "decalage_coupe_signe_mm": 0,
     "translation_osteotomie_mm": 0,
+    "translation_barksfield_mm": 0,
+    "t_max_mm": 0,
     "abord": "médial",
     "face_du_coin": [
       -0.9946,
@@ -41,7 +43,8 @@
     "voisin_sur_lame": null,
     "charniere_profondeur_mm": 2,
     "coin_mixte": false,
-    "configuration_broches": "1+1",
+    "configuration_broches": "2+2",
+    "compromis_radius": null,
     "recommandation": {
       "type_coin": "fermeture",
       "critere_decisif": "abord"
@@ -187,45 +190,60 @@
     {
       "fragment": "proximal",
       "point_axe": [
-        -0.0295,
-        98.2342,
-        -1.0315
+        -0.0285,
+        98.2243,
+        0.9685
       ],
       "direction": [
-        0.9946,
-        0.1037,
-        0
+        0.9908,
+        0.1041,
+        -0.0867
       ],
       "diametre_mm": 1.6
     },
     {
       "fragment": "distal",
       "point_axe": [
-        2.3308,
-        70.5425,
-        -1.1686
+        3.1955,
+        65.6148,
+        -1.1857
       ],
       "direction": [
-        0.9513,
-        0.3082,
-        0.001
+        0.9476,
+        0.3078,
+        -0.0857
       ],
       "diametre_mm": 1.6
     }
   ],
-  "angle_entre_broches_deg": 11.9999,
+  "angle_entre_broches_deg": 11.9545,
   "broches_reduction": [
     {
       "fragment": "proximal",
       "point_axe": [
-        -0.0295,
-        98.2342,
-        -1.0315
+        -0.0285,
+        98.2243,
+        0.9685
       ],
       "direction": [
-        0.9946,
-        0.1037,
-        0
+        0.9908,
+        0.1041,
+        -0.0867
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    },
+    {
+      "fragment": "proximal",
+      "point_axe": [
+        -1.061,
+        108.1699,
+        1.109
+      ],
+      "direction": [
+        0.9908,
+        0.1041,
+        -0.0867
       ],
       "diametre_mm": 1.6,
       "hauteur_manchon_mm": 15
@@ -233,58 +251,113 @@
     {
       "fragment": "distal",
       "point_axe": [
-        2.3308,
-        70.5425,
-        -1.1686
+        3.1955,
+        65.6148,
+        -1.1857
       ],
       "direction": [
-        0.9513,
-        0.3082,
-        0.001
+        0.9476,
+        0.3078,
+        -0.0857
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    },
+    {
+      "fragment": "distal",
+      "point_axe": [
+        6.2733,
+        56.1012,
+        -1.3252
+      ],
+      "direction": [
+        0.9476,
+        0.3078,
+        -0.0857
       ],
       "diametre_mm": 1.6,
       "hauteur_manchon_mm": 15
     }
   ],
   "placement_broches": {
-    "rotation_deg": 0,
+    "rotation_deg": -5,
     "inclinaison_deg": 0,
     "distance_coupe_mm": [
       16,
-      11
+      16
     ],
+    "disposition": [
+      "axiale",
+      "axiale"
+    ],
+    "ecart_mm": [
+      10,
+      10
+    ],
+    "entraxe_mode": "automatique",
+    "entraxe_impose_mm": null,
+    "entraxe_impose_impossible": false,
+    "degagement_vis_mm": null,
     "contraintes_respectees": true
   },
+  "vis_plaque": null,
   "guide_reduction": {
     "broches_apres_correction": [
       {
         "fragment": "proximal",
         "point_axe": [
-          -0.0295,
-          98.2342,
-          -1.0315
+          -0.0285,
+          98.2243,
+          0.9685
         ],
         "direction": [
-          0.9946,
-          0.1037,
-          0
+          0.9908,
+          0.1041,
+          -0.0867
+        ]
+      },
+      {
+        "fragment": "proximal",
+        "point_axe": [
+          -1.061,
+          108.1699,
+          1.109
+        ],
+        "direction": [
+          0.9908,
+          0.1041,
+          -0.0867
         ]
       },
       {
         "fragment": "distal",
         "point_axe": [
-          -0.0533,
-          71.3159,
-          -1.1636
+          -0.232,
+          66.3161,
+          -1.1805
         ],
         "direction": [
-          0.9946,
-          0.1037,
-          0
+          0.9908,
+          0.1041,
+          -0.0867
+        ]
+      },
+      {
+        "fragment": "distal",
+        "point_axe": [
+          0.8005,
+          56.3705,
+          -1.321
+        ],
+        "direction": [
+          0.9908,
+          0.1041,
+          -0.0867
         ]
       }
     ]
   },
+  "plaque": null,
   "torsion": {
     "definition": "CORA 3D (modèle synthétique)",
     "avant_deg": -0.77,
@@ -346,8 +419,8 @@
     "translation_residuelle_mm": 0.000235
   },
   "alertes": [
-    "broche du fragment proximal décalée de 2 mm de la ligne centrale de l'os (cartilage ou os voisin évités)",
-    "broche du fragment distal décalée de 2 mm de la ligne centrale de l'os (cartilage ou os voisin évités)"
+    "broches tournées de -5° autour de l'os (cartilage, os voisin évités)",
+    "broches du fragment distal décalées de 2 mm de la ligne centrale de l'os (cartilage ou os voisin évités)"
   ],
   "verite_terrain": {
     "synthetique": true,

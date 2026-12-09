@@ -150,12 +150,15 @@ corrigée à environ 2° de la cible (Hall 2019 pour le fémur, Jeon 2023 pour l
         pince après la coupe de l'os.
   \item \textbf{Broches à kd = 1,2 fois la largeur de l'os de la coupe} : assez loin de la fente pour ne pas fragiliser
         l'os, assez près pour rester dans la diaphyse.
+  \item \textbf{Écart entre les deux broches d'un fragment eb = 10~mm} : les deux manchons (5,8~mm de diamètre)
+        restent séparés et les broches ne fendent pas l'os entre elles ; 8 puis 6,5~mm si la place manque, toujours
+        le même écart pour les deux paires.
 \end{itemize}
 
 \section{De quoi est fait le guide}
 
-Le système comprend \textbf{trois éléments} : le guide de coupe (imprimé), le guide de réduction (imprimé) et deux
-broches de Kirschner du commerce. Les deux guides s'impriment en PA12 (frittage laser) ou en résine stérilisable.
+Le système comprend \textbf{trois éléments} : le guide de coupe (imprimé), le guide de réduction (imprimé) et quatre
+broches de Kirschner du commerce (deux par fragment). Les deux guides s'impriment en PA12 (frittage laser) ou en résine stérilisable.
 
 \subsection{Le guide de coupe}
 
@@ -177,13 +180,13 @@ Il s'imprime d'une seule pièce, mais il est fait de deux \textbf{moitiés} (pro
         une par face du coin d'os à retirer. Chaque fente est parallèle à la charnière : la \textbf{profondeur de lame}
         (du sommet de la tour jusqu'à la charnière, ou jusqu'à la corticale opposée en coupe complète) est donc la même
         sur toute la fente ; elle est donnée au chirurgien.
-  \item \textbf{Les manchons.} Ce sont deux tubes, un par moitié, qui guident le forage des broches. Trou de
-        Øb + jb = 1,6 + 0,2 = 1,8~mm, diamètre extérieur 1,8 + 2 × 2 = 5,8~mm, hauteur environ 13 à 15~mm. La broche
-        distale est forée avec l'inverse de la correction : elle n'est pas parallèle à la broche proximale avant la
-        correction, et le devient après.
+  \item \textbf{Les manchons.} Ce sont quatre tubes, deux par moitié, qui guident le forage des broches. Trou de
+        Øb + jb = 1,6 + 0,2 = 1,8~mm, diamètre extérieur 1,8 + 2 × 2 = 5,8~mm, hauteur environ 13 à 15~mm. Les broches
+        distales sont forées avec l'inverse de la correction : elles ne sont pas parallèles aux broches proximales
+        avant la correction, et le deviennent après.
   \item \textbf{Les ponts sécables.} Deux petites colonnes de section p × hp = 2 × 5~mm, aux deux bouts de la première
         fente, en haut de la tour. Ils tiennent les deux moitiés ensemble pendant la pose ; on les coupe à la pince
-        après la coupe de l'os, puis chaque moitié se retire en glissant le long de sa broche.
+        après la coupe de l'os, puis chaque moitié se retire en glissant le long de ses deux broches.
   \item \textbf{Les finitions.} Congés de rayon r = 0,8~mm entre la coque, les tours et les manchons (moins de
         fissures), chanfreins de c = 0,5~mm à l'entrée des fentes et des manchons (la lame et la broche entrent sans
         accrocher), dépouille δ de 5°.
@@ -191,38 +194,47 @@ Il s'imprime d'une seule pièce, mais il est fait de deux \textbf{moitiés} (pro
 
 \subsection{Le guide de réduction}
 
-C'est une \textbf{barre} qui porte deux \textbf{manchons parallèles}. Les manchons ont le même trou que ceux du guide de
+C'est une \textbf{barre} qui porte quatre \textbf{manchons parallèles}. Les manchons ont le même trou que ceux du guide de
 coupe (1,8~mm), une longueur lr = 12~mm (plus de 6 fois le diamètre de la broche, pour la tenir droite), et leur bout
 est moulé sur l'os corrigé, au jeu j près. La barre a une épaisseur tb = 6~mm et reste à au moins er = 4~mm de l'os,
-pour laisser la place aux tissus mous et à la plaque. Après la correction, les deux broches sont parallèles : la barre
-s'y enfile jusqu'au contact de l'os et tient les deux fragments dans la position planifiée (angle, torsion et
-translation) pendant la pose de la plaque.
+pour laisser la place aux tissus mous et à la plaque. Après la correction, les quatre broches sont parallèles : la
+barre s'y enfile jusqu'au contact de l'os et tient les deux fragments dans la position planifiée (angle, torsion et
+translation) pendant la pose de la plaque. Seul le glissement le long des broches reste libre : le chirurgien garde
+le guide pressé contre les deux fragments jusqu'à la fixation provisoire.
 
 \subsection{Les broches}
 
-Deux broches de Kirschner de 1,6~mm, une par fragment. Le logiciel les place :
+Quatre broches de Kirschner de 1,6~mm, deux par fragment (P1 et P2 proximales, D1 et D2 distales). Le logiciel les
+place :
 \begin{itemize}
-  \item à kd × largeur de l'os de la coupe, soit 1,2 fois la largeur (environ 20~mm pour un os de 16~mm), sinon plus
-        près, mais jamais contre la tour de fente ;
-  \item sur la ligne centrale du fragment, ou décalées de 2 à 4~mm s'il faut éviter un obstacle ;
+  \item la plus proche de la coupe de préférence à kd × largeur de l'os de la coupe, soit 1,2 fois la largeur
+        (environ 20~mm pour un os de 16~mm) ;
+  \item la deuxième derrière la première le long de l'os, à eb = 10~mm, ou côte à côte au même niveau sur un
+        fragment trop court (au plus 60~\% de la largeur de l'os) ; l'écart est le même pour les deux paires (8 puis
+        6,5~mm pour les deux si la place manque) ;
+  \item de préférence sur la ligne centrale du fragment, sinon décalées ensemble de 2 à 4~mm ;
+  \item parmi toutes les positions permises, le logiciel garde la plus simple à poser : chaque écart à la position
+        préférée (plus près ou plus loin de la coupe, décalage, paire côte à côte, écart plus petit, rotation autour de
+        l'os) coûte des points, et la position qui en a le moins est retenue ;
   \item à au moins 3~mm du cartilage articulaire et 2~mm des os voisins, avec une entrée à moins de 50° de la normale
         à l'os ;
   \item tournées autour de l'os (jusqu'à 45°) si le cartilage ou un os voisin l'exige.
 \end{itemize}
-Une broche par fragment laisse une liberté : le fragment peut tourner autour de sa broche. Ce sont les manchons du
-guide de réduction, au contact de l'os, qui s'y opposent.
+Deux broches parallèles par fragment l'empêchent de tourner autour de ses broches. Avec le guide de réduction enfilé,
+il ne reste qu'un mouvement libre : le glissement le long des broches (voir plus bas).
 
 \subsection{Pourquoi ces broches}
 
 \paragraph{Pourquoi des broches ?} Elles ont cinq rôles pendant l'opération :
 \begin{enumerate}
   \item \textbf{fixer le guide de coupe} sur l'os pendant la coupe : il ne glisse pas et ne bascule pas ;
-  \item \textbf{mémoriser la correction} : la broche distale est forée avec l'inverse de la correction prévue (angle et
-        dérotation). Quand les fragments sont dans la bonne position, les deux broches deviennent
+  \item \textbf{mémoriser la correction} : les broches distales sont forées avec l'inverse de la correction prévue
+        (angle et dérotation). Quand les fragments sont dans la bonne position, les quatre broches deviennent
         \textbf{parallèles} : le chirurgien le voit tout de suite ;
   \item \textbf{servir de poignées} pour manipuler les fragments pendant la correction ;
   \item \textbf{porter le guide de réduction}, qui s'enfile sur les broches parallèles ;
-  \item \textbf{retirer le guide de coupe} : après la coupe des ponts, chaque moitié glisse le long de sa broche.
+  \item \textbf{retirer le guide de coupe} : après la coupe des ponts, chaque moitié glisse le long de ses deux
+        broches.
 \end{enumerate}
 
 \paragraph{Pourquoi des broches de Kirschner de 1,6~mm ?} Ce sont des broches lisses, courantes en orthopédie
@@ -230,20 +242,40 @@ vétérinaire, disponibles dans toutes les cliniques et peu coûteuses. Le diam�
 tout en restant assez rigide pour tenir le guide et servir de repère. Le diamètre est un paramètre (Øb, de 1 à
 3,2~mm) : on peut le changer pour un très petit ou un très grand chien.
 
-\paragraph{Pourquoi une seule broche par fragment ?} Nous avons d'abord proposé deux broches par fragment (quatre au
-total), puis le choix entre 2 + 2, 1 + 1 et 1 + 2. Nous avons retenu \textbf{une broche par fragment} pour quatre
-raisons :
-\begin{itemize}
-  \item deux trous de moins dans l'os, donc moins de risque de le fragiliser et plus de place pour les vis de la
-        plaque ;
-  \item des fragments parfois courts (près d'une articulation), où deux broches ne tiennent pas hors du cartilage ;
-  \item un guide plus petit et plus simple : deux manchons au lieu de quatre, sur chaque guide ;
-  \item moins de forages, donc une opération plus courte.
-\end{itemize}
-La contrepartie est connue : un fragment tenu par une seule broche peut encore \textbf{tourner autour d'elle} sans que
-le parallélisme change. C'est le guide de réduction qui bloque cette rotation : le bout de ses manchons est moulé sur
-l'os, et le chirurgien vérifie qu'il touche bien chaque fragment avant de fixer la plaque (étape écrite dans le mode
-opératoire).
+\paragraph{Pourquoi deux broches par fragment ?} Une broche tenue dans un manchon forme une \textbf{liaison pivot
+glissant} : le fragment peut encore tourner autour d'elle et glisser le long d'elle. Avec une seule broche par
+fragment, le guide de réduction laisse trois mouvements libres entre les fragments : la rotation autour des broches,
+un décalage en travers (la barre pivote autour de la broche proximale) et le glissement le long des broches. Ces
+erreurs ne changent pas le parallélisme des broches : le chirurgien ne les voit pas. Deux broches parallèles dans
+deux manchons forment une \textbf{liaison glissière} : la rotation est bloquée. Avec quatre broches, il ne reste que
+le glissement le long des broches.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Mouvement du fragment distal} & \textbf{2 broches} & \textbf{4 broches} \\
+\midrule
+translation le long de l'os & bloqué & bloqué \\
+glissement le long des broches & libre & libre \\
+décalage en travers & libre & bloqué \\
+rotation autour de l'os (torsion) & bloqué & bloqué \\
+rotation autour des broches & libre & bloqué \\
+bascule dans le plan des broches & bloqué & bloqué \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Ce dernier mouvement ne peut pas être bloqué par un guide enfilé : les broches doivent être parallèles pour que le
+guide s'enfile, et un guide enfilé sur des broches parallèles peut toujours glisser le long d'elles. Vers le guide, la
+butée des manchons sur l'os l'arrête ; dans l'autre sens, le chirurgien presse le guide contre les deux fragments
+jusqu'à la fixation provisoire (étape écrite dans le mode opératoire). La simulation HTML du projet
+(\texttt{documents/simulation\_ddl/}) montre ces six mouvements pour les deux montages.
+
+La contrepartie est connue : deux trous de plus par fragment, un guide un peu plus long (quatre manchons au lieu de
+deux) et, sur un fragment très court, des broches côte à côte. Sur la campagne de stratégie (924 coins planifiés), les
+quatre broches trouvent leur place dans 915 coins ; les 9 autres sont des fragments distaux courts (coupe déplacée vers
+l'extrémité), signalés par une alerte.
 
 \paragraph{Pourquoi à cet endroit ?} La distance à la coupe, 1,2 fois la largeur de l'os, laisse assez d'os entre la
 broche et la fente pour ne pas le fendre, tout en gardant la broche dans la diaphyse, loin des articulations. Les
@@ -270,7 +302,9 @@ Manchon & Øb + jb & trou & 1,8~mm \\
 Ponts & p × hp & section & 2 × 5~mm \\
 Finitions & r, c, δ & congés, chanfreins, dépouille & 0,8~mm ; 0,5~mm ; 5° \\
 Broches & Øb & diamètre & 1,6~mm \\
+ & & nombre & 4 (2 par fragment) \\
  & kd & distance à la coupe & 1,2 × largeur \\
+ & eb & écart entre les 2 broches d'un fragment & 10~mm \\
 Guide de réduction & lr & longueur des manchons & 12~mm \\
  & tb & épaisseur de la barre & 6~mm \\
  & er & distance minimale de la barre à l'os & 4~mm \\
@@ -301,14 +335,15 @@ Le guide n'est pas dessiné à la main : il est calculé pour chaque os, en cinq
 
 \begin{enumerate}
   \item Exposer la face d'appui de l'os par l'abord indiqué.
-  \item Poser le guide de coupe (une seule position possible) ; forer la broche proximale, puis la distale.
+  \item Poser le guide de coupe (une seule position possible) ; forer les deux broches proximales, puis les deux
+        distales.
   \item Couper par chaque fente, jusqu'à la profondeur de lame indiquée.
-  \item Couper les deux ponts à la pince ; retirer les deux moitiés le long de leur broche (et le coin d'os en
+  \item Couper les deux ponts à la pince ; retirer les deux moitiés le long de leurs broches (et le coin d'os en
         fermeture).
   \item Corriger : fermer ou ouvrir le coin, tourner le fragment distal si une dérotation est prévue, jusqu'à ce que
-        les deux broches soient parallèles.
-  \item Enfiler le guide de réduction sur les broches jusqu'au contact de l'os, vérifier que ses manchons touchent
-        bien chaque fragment.
+        les quatre broches soient parallèles.
+  \item Enfiler le guide de réduction sur les quatre broches jusqu'au contact de l'os et le garder pressé contre les
+        deux fragments.
   \item Fixer la plaque, puis retirer le guide de réduction et les broches.
 \end{enumerate}
 
@@ -323,8 +358,10 @@ Le guide n'est pas dessiné à la main : il est calculé pour chaque os, en cinq
   \item \textbf{Règle de faisabilité} : le guide ne se place jamais entre l'os et un os voisin (entre le tibia et la
         fibula, par exemple). Si le coin l'exigeait, le logiciel refuse de construire le guide et propose l'autre type
         de coin.
-  \item \textbf{Broches (11 novembre)} : une seule broche par fragment, une proximale et une distale. Le guide de coupe
-        et le guide de réduction ont chacun deux manchons.
+  \item \textbf{Broches (11 novembre)} : une seule broche par fragment, une proximale et une distale.
+  \item \textbf{Broches (9 décembre)} : retour à \textbf{deux broches par fragment}, seul choix possible. Avec une
+        broche par fragment, chaque fragment pouvait tourner autour de sa broche sans que le guide de réduction le
+        voie. Le guide de coupe et le guide de réduction ont chacun quatre manchons.
 \end{enumerate}
 
 \section{Du modèle générique au guide d'un chien}
@@ -339,7 +376,7 @@ et au tibia du lévrier.
   \includegraphics[width=\textwidth]{images/guide_os_fictif.png}\par\vspace{0.3cm}
   \includegraphics[width=\textwidth]{images/guide_levrier.png}
   \caption{Le même modèle générique adapté à deux os : en haut, le fémur de l'os fictif (coin de fermeture) ; en bas,
-  le tibia du lévrier (coin de fermeture). Guide de coupe en bleu et vert, guide de réduction en violet, une broche par
+  le tibia du lévrier (coin de fermeture). Guide de coupe en bleu et vert, guide de réduction en violet, deux broches par
   fragment.}
   \label{fig:guides}
 \end{figure}

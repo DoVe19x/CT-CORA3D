@@ -30,15 +30,16 @@ Elle porte :
 \begin{itemize}
   \item une \textbf{tour} par trait de coupe, percée d'une \textbf{fente} de 0,8~mm (lame de 0,6~mm et 0,2~mm de jeu)
   exactement dans le plan prescrit : une fente pour un coin d'ouverture, deux pour un coin de fermeture ;
-  \item des \textbf{manchons}, un par broche (une par fragment), percés à 1,8~mm pour des broches de
+  \item quatre \textbf{manchons}, un par broche (deux par fragment), percés à 1,8~mm pour des broches de
   1,6~mm ;
   \item deux \textbf{ponts sécables}, petits morceaux de 2 × 5~mm aux deux bouts de la première fente, qui relient les
   deux moitiés et que l'on coupe à la pince après la coupe de l'os.
 \end{itemize}
 
 Les broches distales ne sont pas parallèles aux broches proximales avant la correction (\cref{sec:broches}). Le guide
-de coupe est donc fait de deux moitiés : chacune sort en glissant le long de \emph{sa} broche. Après la correction, les deux broches sont parallèles : le \textbf{guide de réduction}, une barre à
-deux manchons parallèles, s'enfile alors sur elles (\cref{sec:reduction}).
+de coupe est donc fait de deux moitiés : chacune sort en glissant le long de \emph{ses} deux broches. Après la
+correction, les quatre broches sont parallèles : le \textbf{guide de réduction}, une barre à quatre manchons parallèles,
+s'enfile alors sur elles (\cref{sec:reduction}).
 
 \begin{pourquoi}
 \textbf{Pourquoi deux pièces simples ?} La version précédente du guide (octobre 2026) réglait aussi la profondeur de
@@ -261,9 +262,11 @@ retire ensuite le coin d'os.
 
 Après la coupe et la correction, toutes les broches sont parallèles. Le guide de réduction est une \textbf{barre}
 (l'enveloppe convexe des broches vue le long des broches, épaissie du rayon des manchons), au moins 4~mm au-dessus de
-l'os corrigé et des os voisins corrigés, et deux \textbf{manchons parallèles} de 12~mm qui s'appuient sur l'os corrigé
+l'os corrigé et des os voisins corrigés, et quatre \textbf{manchons parallèles} de 12~mm qui s'appuient sur l'os corrigé
 (\cref{fig:guide-v3}, image c). Il ne s'enfile sur les broches que si elles sont parallèles, jusqu'au contact de l'os ;
-il bloque alors les six degrés de liberté des fragments pendant la pose de la plaque.
+il bloque alors tous les mouvements des fragments, sauf le glissement le long des broches : vers le guide, la butée
+des manchons sur l'os l'arrête ; dans l'autre sens, le chirurgien garde le guide pressé contre les deux fragments
+jusqu'à la fixation provisoire. Aucun guide enfilé sur des broches parallèles ne peut bloquer ce glissement.
 
 \subsection{Le trait de scie compensé}
 
@@ -277,16 +280,12 @@ encore de $s$ le long de la normale $\vb{n}_1$ du premier plan. La position rée
 \end{equation}
 Sans cette compensation, un guide ajusté au dixième de millimètre ne s'enfilerait pas sur les broches.
 
-\section{La cale d'ouverture}
-\label{sec:cale}
+\section{Le coin d'ouverture}
 
 En coin d'ouverture, le chirurgien doit écarter les deux fragments d'une valeur précise. Le mode opératoire donne cet
-écart en millimètres, mesuré sur la corticale par où entre la lame. Le logiciel construit aussi une \textbf{cale}
-imprimable : le coin exact compris entre la face proximale et la face distale après correction, trait de scie compris.
-Une collerette de 3~mm reste hors de l'os, percée d'un trou de 1,8~mm pour tenir la cale. Glissée dans l'ouverture,
-elle contrôle l'angle ; elle est retirée avant la plaque, et l'ouverture est comblée (greffe). Fichiers :
-\fichier{cale_ouverture.stl}, et le bloc \code{cale_ouverture} de \fichier{guide.json} (angle, ouverture à la
-corticale, profondeur, étanchéité).
+écart en millimètres, mesuré sur la corticale par où entre la lame (jauge ou pied à coulisse). Il ouvre jusqu'à cet
+écart, puis jusqu'à ce que les quatre broches soient parallèles ; l'ouverture est ensuite comblée (greffe) selon son
+habitude.
 
 \section{La plaque}
 \label{sec:plaque}
@@ -306,7 +305,7 @@ Le guide de réduction tient la correction ; il faut ensuite poser la plaque. De
 \section{Le guide de l'ulna}
 
 Pour le radius, l'ulna est un deuxième os. Son guide est plus simple : une seule fente (une section, sans coin), deux
-moitiés et une broche par fragment. Il n'a pas de guide de réduction, car l'ulna suit le radius : après correction, son
+moitiés et deux broches par fragment. Il n'a pas de guide de réduction, car l'ulna suit le radius : après correction, son
 bout distal est déplacé avec le fragment distal du radius. Ses broches restent à au moins 3~mm de celles du radius.
 
 \section{Les contrôles indépendants}
@@ -380,8 +379,9 @@ l'étape 14 (\cref{fig:deroule}) :
   \item retirer la moitié indiquée en premier, puis l'autre, et le coin d'os en fermeture ;
   \item si la fibula croise le plan de coupe tibial, l'ostéotomiser : intacte, elle empêcherait la correction ;
   \item fermer (ou ouvrir) le coin et, s'il le faut, tourner le fragment distal, jusqu'à ce que toutes les broches
-  soient parallèles ; en ouverture, contrôler l'écart avec la cale (\cref{sec:cale}) ;
-  \item enfiler le guide de réduction sur les broches jusqu'au contact de l'os ;
+  soient parallèles ; en ouverture, l'écart à obtenir sur la corticale d'entrée de la lame est donné en millimètres ;
+  \item enfiler le guide de réduction sur les quatre broches jusqu'au contact de l'os, et le garder pressé contre les
+  deux fragments ;
   \item fixer : broches provisoires puis plaque, ou plaque glissée sous la barre si sa zone a été réservée
   (\cref{sec:plaque}) ; retirer enfin le guide de réduction et les broches.
 \end{enumerate}
@@ -405,7 +405,7 @@ broches. Un nouveau scanner donne donc un nouveau guide, construit avec les mêm
 \code{carte_hauteur()}, \code{depouille()}, \code{ombre()}, \code{EntreOs}, \code{sans_parties_fines()},
 \code{isosurface()}, \code{transformation_reelle()}, \code{os_corrige()}, \code{guide_reduction()},
 \code{controles_coupe()}, \code{controles_reduction()}, \code{protocole()}, \code{assurer_jeu()},
-\code{cale_ouverture()}, \code{boite_plaque()}. Les plans 2D sont
+\code{boite_plaque()}. Les plans 2D sont
 dessinés par \fichier{code_source/dessin_guide.py}.
 \end{danslecode}
 

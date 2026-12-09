@@ -35,6 +35,7 @@ L_t = L_f + 2 * p                             # longueur de tour 22
 z_top = Ri + e + g                            # 21,3 : haut de la tour 1 et du manchon proximal
 Rs, rh = (Ob + jb) / 2 + p, (Ob + jb) / 2     # manchon 5,8 ; trou 1,8
 d = kd * l_os                                 # 19,2
+eb = 10.0                                     # écart entre les 2 broches d'un fragment, le long de l'os
 Hz = -(R - 2.0)                               # charnière à 2 mm de la corticale opposée
 u_top = z_top - Hz                            # 27,3 : profondeur de lame
 a75 = math.radians(alpha)
@@ -47,10 +48,12 @@ H = np.array([0.0, 0.0, Hz])                  # charnière (sur l'axe x)
 t2 = np.array([0.0, -math.sin(th), math.cos(th)])   # le long de PC2, de la charnière vers la face d'appui
 nP = np.array([0.0, math.cos(th), math.sin(th)])    # normale de PC2 vers le côté proximal
 n2 = -nP                                            # normale de PC2 vers le côté distal
-axe_D1 = H + d * n2                                 # axe de la broche distale (parallèle à PC2, à d de la coupe)
-u_b = (Ro - axe_D1[2]) / t2[2]                      # abscisse où cet axe traverse la coque (z = Ro)
-B_D1 = axe_D1 + u_b * t2
-y_top, y_bot = d + m, round(B_D1[1] - m, 1)        # extrémités de la coque : 27,2 et -34,7 (longueur 61,9)
+# axes des broches distales D1 et D2 (parallèles à PC2, à d et d + eb de la coupe) et abscisse où chacun traverse la
+# coque (z = Ro)
+axes_D = [H + o * n2 for o in (d, d + eb)]
+u_bs = [(Ro - a[2]) / t2[2] for a in axes_D]
+B_D2 = axes_D[1] + u_bs[1] * t2
+y_top, y_bot = d + eb + m, round(B_D2[1] - m, 1)   # extrémités de la coque : de m au-delà de P2 à m au-delà de D2
 
 SEG_GRAND, SEG_MANCHON, SEG_TROU = 256, 96, 64      # facettes des cercles (écart à l'arc inférieur à 0,002 mm)
 
@@ -116,11 +119,12 @@ def guide_coupe():
     tour2 = boite(H + (u_top / 2) * t2, (EX, nP, t2), (L_t / 2, t_t / 2, u_top / 2))
     tour2 = tour2 ^ boite([0, 0, zb + 25], (EX, EY, EZ), (40, 40, 25))
 
-    # manchon proximal P1 (radial, y = d) et manchon distal D1 (parallèle à PC2), hauteur g au-dessus de la coque
-    P1 = cone([0, d, 0], EZ, 0.0, z_top, Rs, Rs)
-    D1 = cone(axe_D1, t2, u_b - 6.0, u_b + g, Rs, Rs)
+    # manchons proximaux P1 et P2 (radiaux, y = d et d + eb) et distaux D1 et D2 (parallèles à PC2), hauteur g
+    # au-dessus de la coque
+    P = [cone([0, y, 0], EZ, 0.0, z_top, Rs, Rs) for y in (d, d + eb)]
+    D = [cone(a, t2, u - 6.0, u + g, Rs, Rs) for a, u in zip(axes_D, u_bs)]
 
-    corps = union([coque, tour1, tour2, P1, D1])
+    corps = union([coque, tour1, tour2] + P + D)
 
     # os (cylindre Ri = R + j) : aucune matière à l'intérieur
     os_jeu = prisme_y(disque(Ri), -80.0, 80.0)
@@ -132,13 +136,13 @@ def guide_coupe():
     # fente 2 (PC2) : fente fermée de la moitié distale, de la charnière au-dessus de la tour 2
     fente2 = boite(H + ((u_top + 3) / 2) * t2, (EX, nP, t2), (L_f / 2, w_f / 2, (u_top + 3) / 2))
     # trous des broches (Øb + jb), à travers la coque
-    trous = [cone([0, d, -5], EZ, 0.0, z_top + 6, rh, rh, SEG_TROU),
-             cone(axe_D1, t2, u_b - 9.0, u_b + g + 1.0, rh, rh, SEG_TROU)]
+    trous = [cone([0, y, -5], EZ, 0.0, z_top + 6, rh, rh, SEG_TROU) for y in (d, d + eb)] + \
+            [cone(a, t2, u - 9.0, u + g + 1.0, rh, rh, SEG_TROU) for a, u in zip(axes_D, u_bs)]
     # chanfreins d'entrée c : fentes (pente 45°) et manchons (cône de rh + c à rh)
     chanfreins = [chanfrein_fente([0, 0, z_top], EX, EZ, L_f + 0.6),
-                  chanfrein_fente(H + u_top * t2, EX, t2, L_f + 0.6),
-                  cone([0, d, 0], EZ, z_top - c_ch, z_top + 1.0, rh, rh + c_ch + 1.0, SEG_TROU),
-                  cone(axe_D1, t2, u_b + g - c_ch, u_b + g + 1.0, rh, rh + c_ch + 1.0, SEG_TROU)]
+                  chanfrein_fente(H + u_top * t2, EX, t2, L_f + 0.6)] + \
+                 [cone([0, y, 0], EZ, z_top - c_ch, z_top + 1.0, rh, rh + c_ch + 1.0, SEG_TROU) for y in (d, d + eb)] + \
+                 [cone(a, t2, u + g - c_ch, u + g + 1.0, rh, rh + c_ch + 1.0, SEG_TROU) for a, u in zip(axes_D, u_bs)]
 
     guide = corps - union([os_jeu, dalle - ponts, fente2] + trous + chanfreins)
     return guide
@@ -147,17 +151,17 @@ def guide_coupe():
 # ================================================================== GUIDE DE RÉDUCTION (pièce 4)
 def guide_reduction():
     z0 = R                                                              # haut de l'os (contact des manchons)
-    yR = (-d, d)                                                        # 2 broches parallèles après correction
+    yR = (-d - eb, -d, d, d + eb)                                       # 4 broches parallèles après correction
     z_b0, z_b1 = z0 + er, z0 + er + tb                                  # faces de la barre : 12 et 18
-    # barre : contour des 2 broches vu le long des broches, élargi du rayon des manchons (oblong de largeur 2 Rs) ;
+    # barre : contour des 4 broches vu le long des broches, élargi du rayon des manchons (oblong de largeur 2 Rs) ;
     # 0,01 mm plus étroite que les manchons, pour que leurs surfaces ne soient pas confondues (invisible à l'impression)
     Rb = Rs - 0.01
-    oblong = (disque(Rb, (0.0, yR[0]), SEG_MANCHON) + disque(Rb, (0.0, yR[1]), SEG_MANCHON)).hull()
+    oblong = (disque(Rb, (0.0, yR[0]), SEG_MANCHON) + disque(Rb, (0.0, yR[-1]), SEG_MANCHON)).hull()
     barre = m3d.Manifold.extrude(oblong, tb).translate((0, 0, z_b0))
     manchons = [cone([0, y, z0 - 2.0], EZ, 0.0, lr + 2.0, Rs, Rs) for y in yR]
 
     # congés r entre les faces de la barre et les manchons (côté intérieur, comme la coupe A-A du plan) : anneaux de
-    # révolution autour de chaque manchon, limités à l'emprise de la barre entre les 2 manchons. Le profil déborde de
+    # révolution autour de chaque manchon, limités à l'emprise de la barre entre les manchons extrêmes. Le profil déborde de
     # 0,05 mm dans le manchon et dans la barre, et l'arc a 49 côtés (aucun sommet aux points de tangence) : pas de
     # surfaces confondues
     def conge(z_face, vers_bas):
@@ -167,7 +171,7 @@ def guide_reduction():
         profil = carre - m3d.CrossSection.circle(k, 49).translate((Rs + k, z_c))
         return m3d.Manifold.revolve(profil, SEG_MANCHON)
     # emprise 0,02 mm en retrait des faces latérales de la barre (faces non confondues)
-    emprise = boite([0, 0, (z_b0 + z_b1) / 2], (EX, EY, EZ), (Rb - 0.02, d, tb / 2 + 2))
+    emprise = boite([0, 0, (z_b0 + z_b1) / 2], (EX, EY, EZ), (Rb - 0.02, d + eb, tb / 2 + 2))
     conges = [conge(zf, bas).translate((0, y, 0)) ^ emprise for y in yR for zf, bas in ((z_b0, True), (z_b1, False))]
 
     corps = union([barre] + manchons + conges)

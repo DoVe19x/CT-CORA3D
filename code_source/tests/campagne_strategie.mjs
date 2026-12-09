@@ -7,7 +7,7 @@
 //   R2  charnière conservée => guide sur la face du coin, règle 1, sans dérotation, pont ≤ 3 mm ;
 //   R3  coin réalisable => face d'appui à ≤ 60° de la face du coin ; sinon abord non usuel, guide sur la face du coin ;
 //   R4  le coin recommandé est réalisable dès qu'un des deux l'est ;
-//   R5  broches : une proximale et une distale ;
+//   R5  broches : deux proximales et deux distales ;
 //   R6  broches parallèles après la correction ; R7 angle et translation résiduels nuls ;
 //   R8  niveau du trait et profondeur de charnière demandés respectés ; R9 angles après correction = os sain.
 // Écrit <sortie>/strategie.jsonl et <sortie>/rapport_strategie.md ; avec --exporter, prépare aussi un sous-ensemble de
@@ -39,7 +39,7 @@ for (const [name, info] of Object.entries(meta.bones)) {
   const idx = info.index32 ? Uint32Array.from(new Uint32Array(buf, info.idx[0], info.idx[1] / 4)) : Uint32Array.from(new Uint16Array(buf, info.idx[0], info.idx[1] / 2));
   bones[name] = { pos, idx, cart: new Uint8Array(buf.slice(info.cart[0], info.cart[0] + info.cart[1])) };
 }
-const MODELE = { meta, bones: Object.fromEntries(['femur', 'tibia', 'fibula', 'patella', 'fabellae'].map((n) => [n, bones[n]])) };
+const MODELE = { meta, bones: Object.fromEntries(['femur', 'tibia', 'fibula', 'patella', 'fabellae', 'humerus', 'radius', 'ulna'].map((n) => [n, bones[n]])) };
 
 // --- les cas
 let s_ = +GRAINE >>> 0;
@@ -79,7 +79,7 @@ function verifierCoin(P, O, kind, c, E) {
   if (O.faisable && O.ecartFace > C.ANGLE_ENTREE_COIN_MAX + 1e-6) E.push(`R3 ${tag} : face d'appui à ${O.ecartFace.toFixed(0)}° de la face du coin`);
   if (!O.faisable && (!O.abordNonUsuel || C.V.angle(O.face, O.faceCoin) > 1e-3)) E.push(`R3 ${tag} : coin non réalisable mais guide hors de la face du coin`);
   const nP = O.brochesReduction.filter((b) => b.fragment === 'proximal').length, nD = O.brochesReduction.filter((b) => b.fragment === 'distal').length;
-  if (nP !== 1 || nD !== 1) E.push(`R5 ${tag} : ${nP}+${nD} broches au lieu de 1+1`);
+  if (nP !== 2 || nD !== 2) E.push(`R5 ${tag} : ${nP}+${nD} broches au lieu de 2+2`);
   const dirs = O.brochesApres.map((b) => C.V.norm(b.dir));
   const par = Math.max(...dirs.map((x) => C.V.angle(x, dirs[0])));
   if (par > 0.01) E.push(`R6 ${tag} : broches non parallèles après correction (${par.toFixed(4)}°)`);
@@ -93,7 +93,8 @@ function verifierCoin(P, O, kind, c, E) {
   }
   const cles = [...C.CLES[P.bone].F, ...C.CLES[P.bone].S];
   const post = Math.max(...cles.map((k) => Math.abs(O.post[k] - P.mesures.normal[k])));
-  if (post > 0.1) E.push(`R9 ${tag} : angles après correction à ${post.toFixed(3)}° de l'os sain`);
+  // radius : axes anatomiques remesurés sur l'os corrigé (milieux de la diaphyse), tolérance 1° comme test_cas.mjs
+  if (post > (P.bone === 'radius' ? 1.0 : 0.1)) E.push(`R9 ${tag} : angles après correction à ${post.toFixed(3)}° de l'os sain`);
   return { post, par };
 }
 const lignes = [];
@@ -176,7 +177,7 @@ R.push(`${n} cas (${series.map(([k, v]) => `${v} ${k}`).join(', ')}), en ${duree
 R.push('Pour chaque cas, les deux coins (fermeture et ouverture) sont planifiés et contrôlés.', '');
 R.push('| Règle | Contrôle | Erreurs |', '|---|---|---|');
 const TXT = { R1: 'guide jamais du côté de la charnière', R2: 'charnière conservée cohérente', R3: 'face d\'appui à ≤ 60° de la face du coin, sinon abord non usuel signalé',
-  R4: 'coin recommandé réalisable', R5: 'une broche proximale et une broche distale', R6: 'broches parallèles après correction',
+  R4: 'coin recommandé réalisable', R5: 'deux broches proximales et deux distales', R6: 'broches parallèles après correction',
   R7: 'angle et translation résiduels nuls', R8: 'niveau du trait et profondeur de charnière respectés', R9: 'angles après correction = os sain' };
 const errs = compte((l) => l.erreurs.map(regle));
 for (const r of Object.keys(TXT)) R.push(`| ${r} | ${TXT[r]} | ${errs.find(([k]) => k === r)?.[1] || 0} |`);

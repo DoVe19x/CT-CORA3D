@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broches et degrés de liberté</title>
+<meta name="claude:search" content="Simulation 3D interactive des degrés de liberté d'un fragment osseux tenu par un guide de réduction enfilé sur des broches de Kirschner. On compare côte à côte 2 broches (une par fragment) et 4 broches (deux par fragment) en testant les six mouvements du fragment distal. Os ivoire, broches en acier, guide bleu, mouvement libre en orange, comme un schéma cinématique de liaisons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE travail technique : fiche de cinématique pour un projet d'ingénieur biomédical
+   IDEA un banc d'essai : on pousse le fragment distal dans chacune des 6 directions et on regarde ce qui bouge
+   PICTURE deux vues 3D synchronisées (2 broches, 4 broches) : os, broches, guide de réduction, flèche du mouvement testé
+   COLOUR blanc, encre, bleu du guide imprimé, orange pour ce qui reste libre ; os ivoire, broches acier
+   TYPE IBM Plex Sans 600 pour les titres, IBM Plex Sans 400 pour le texte
+   LAYOUT titre et conclusion en haut, deux vues côte à côte, les 6 mouvements en boutons dessous ; tout empilé sur téléphone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111418);--ink:light-dark(#14171c,#e8ebf0);--mut:light-dark(#596170,#a2aab7);--line:light-dark(#dde2e8,#2a3039);--panel:light-dark(#eef1f5,#1a1f26);--free:#ff5a1f;--guide:light-dark(#1f5fcf,#6d9ff5)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.2vw,46px);line-height:1.06;letter-spacing:-.02em;font-weight:600;margin:0 0 14px;text-wrap:balance;max-width:20em}
+.lead{font-size:17px;max-width:62ch;margin:0;color:var(--ink)}
+.hint{color:var(--mut);font-size:14px;margin:10px 0 0}
+.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:26px}
+.view{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.vh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 14px;padding:14px 16px 4px}
+.vh h2{font-size:21px;margin:0;font-weight:600;letter-spacing:-.01em}
+.vh small{display:block;color:var(--mut);font-size:14px;font-weight:400;letter-spacing:0}
+.count{font-size:14px;color:var(--mut);white-space:nowrap}
+.count b{font-size:26px;color:var(--free);font-weight:600;margin-right:4px}
+.dots{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
+.dots i{width:10px;height:10px;border-radius:50%;background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.dots i.f{background:var(--free)}
+.fig{position:relative;height:clamp(280px,31vw,390px);touch-action:pan-y;cursor:grab}
+.fig:active{cursor:grabbing}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1;padding:3px 6px;border-radius:4px;background:color-mix(in srgb,var(--bg) 86%,transparent);color:var(--ink);pointer-events:none;white-space:nowrap;will-change:transform}
+.lab.g{color:var(--guide);font-weight:500}
+.fallback{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:var(--mut)}
+.st{display:flex;gap:10px;align-items:flex-start;padding:12px 16px 16px;border-top:1px solid var(--line);min-height:74px}
+.st p{margin:0;font-size:15px}
+.pill{flex:none;display:inline-block;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.pill.on{background:var(--free);color:#fff}
+.pill.off{background:color-mix(in srgb,var(--ink) 11%,transparent);color:var(--ink)}
+.axes{margin:22px 0 10px;color:var(--mut);font-size:14px}
+.dofs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dof{font:inherit;color:inherit;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:44px;cursor:pointer;display:grid;gap:8px;align-content:start}
+.dof:hover{border-color:color-mix(in srgb,var(--ink) 40%,transparent)}
+.dof:focus-visible{outline:3px solid var(--guide);outline-offset:2px}
+.dof[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.dof .n{font-weight:600;font-size:16px}
+.dof .n span{color:var(--mut);font-weight:500;margin-right:6px}
+.dof .ps{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px}
+.dof.rest{border-color:var(--free)}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 40px;border-top:1px solid var(--line);padding-top:24px}
+.notes h2{font-size:22px;margin:0 0 10px;font-weight:600;letter-spacing:-.01em}
+.notes p,.notes li{font-size:16px;max-width:62ch}
+.notes ul{padding-left:1.2em;margin:10px 0}
+.notes li{margin:6px 0}
+.small{font-size:14px;color:var(--mut)}
+.kw{color:var(--free);font-weight:600}
+@media(max-width:900px){.dofs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.views,.notes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.dofs{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>Avec 4 broches, il ne reste qu'un mouvement&nbsp;: le glissement le long des broches</h1>
+    <p class="lead">Le fragment proximal est tenu par le membre et le guide de réduction est enfilé sur les broches. On pousse le fragment distal dans chacune des six directions. Avec une broche par fragment, trois mouvements restent libres. Avec deux broches par fragment, un seul reste libre.</p>
+    <p class="hint">Choisissez un mouvement sous les vues pour le tester dans les deux montages. Glissez sur une vue pour tourner la caméra.</p>
+
+    <div class="views">
+      <section class="view" aria-label="Montage à 2 broches">
+        <div class="vh"><h2>2 broches<small>une par fragment : P1 et D1</small></h2>
+          <div class="count"><b>3</b>libres sur 6<span class="dots" id="dots0"></span></div></div>
+        <div class="fig" id="fig0" role="img" aria-label="Vue 3D : os coupé, deux broches et guide de réduction"></div>
+        <div class="st" id="st0"></div>
+      </section>
+      <section class="view" aria-label="Montage à 4 broches">
+        <div class="vh"><h2>4 broches<small>deux par fragment : P1, P2 et D1, D2</small></h2>
+          <div class="count"><b>1</b>libre sur 6<span class="dots" id="dots1"></span></div></div>
+        <div class="fig" id="fig1" role="img" aria-label="Vue 3D : os coupé, quatre broches et guide de réduction"></div>
+        <div class="st" id="st1"></div>
+      </section>
+    </div>
+
+    <p class="axes">Axes : x le long de l'os, y le long des broches, z en travers des deux.</p>
+    <div class="dofs" id="dofs"></div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap notes">
+    <div>
+      <h2>Le mouvement qui reste : Ty</h2>
+      <p>Après la correction, les quatre broches sont parallèles : c'est ce qui permet d'enfiler le guide de réduction. Or un guide enfilé sur des broches parallèles peut toujours glisser le long d'elles. Aucun guide enfilé ne bloque donc ce dernier mouvement : il faut le tenir autrement.</p>
+      <ul>
+        <li><b>Vers le guide</b> : la butée des manchons sur l'os l'arrête.</li>
+        <li><b>Dans l'autre sens</b> : rien dans le guide ne l'arrête. Le chirurgien presse le guide contre les deux fragments, puis pose la fixation provisoire (pince de réduction ou broche transfixiante) avant la plaque.</li>
+        <li>Ce glissement décale un fragment par rapport à l'autre : une marche apparaît sur la corticale au trait de coupe. Elle se voit et se contrôle à l'œil.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>En liaisons mécaniques</h2>
+      <ul>
+        <li>Une broche dans un manchon : <b>liaison pivot glissant</b>, 2 degrés (rotation autour de la broche, glissement le long d'elle).</li>
+        <li>Deux broches parallèles dans deux manchons : <b>liaison glissière</b>, 1 degré (le glissement).</li>
+        <li>2 broches : pivot glissant (P1) puis pivot glissant (D1), d'axes parallèles. Entre les fragments restent <span class="kw">Ry</span>, <span class="kw">Tz</span> (le guide pivote autour de P1) et <span class="kw">Ty</span>.</li>
+        <li>4 broches : glissière (P1, P2) puis glissière (D1, D2), de même direction. Entre les fragments reste seulement <span class="kw">Ty</span>.</li>
+      </ul>
+      <p class="small">Modèle : fragment proximal tenu ; broches bicorticales, solidaires de leur os ; guide rigide ; contact entre les fragments non modélisé. Quand un mouvement est bloqué, la petite vibration montre le jeu du manchon (0,2 mm).</p>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const DEG = Math.PI / 180;
+// l[0] : libre avec 2 broches ; l[1] : libre avec 4 broches ; px : le guide doit aussi être tenu par les broches proximales
+const DOF = [
+  { id: "tx", s: "Tx", nom: "Translation le long de l'os", l: [0, 0], px: 1,
+    w: ["D1 ne peut pas avancer dans son manchon, et le guide est tenu par P1.", "Les manchons de D1 et D2 le tiennent ; le guide est tenu par P1 et P2."] },
+  { id: "ty", s: "Ty", nom: "Glissement le long des broches", l: [1, 1],
+    w: ["La broche D1 glisse dans son manchon.", "C'est le seul mouvement qui reste : D1 et D2 glissent dans leurs manchons, parallèles à P1 et P2."] },
+  { id: "tz", s: "Tz", nom: "Décalage en travers", l: [1, 0], px: 1,
+    w: ["Le guide pivote autour de P1 et emmène le fragment distal de côté.", "P1 et P2 empêchent le guide de pivoter."] },
+  { id: "rx", s: "Rx", nom: "Rotation autour de l'os (torsion)", l: [0, 0],
+    w: ["La broche D1 devrait s'incliner dans son manchon.", "D1 et D2 devraient s'incliner dans leurs manchons."] },
+  { id: "ry", s: "Ry", nom: "Rotation autour des broches", l: [1, 0],
+    w: ["Le fragment distal tourne autour de sa broche D1.", "Deux broches dans deux manchons : le fragment ne peut plus tourner."] },
+  { id: "rz", s: "Rz", nom: "Bascule dans le plan des broches", l: [0, 0],
+    w: ["La broche D1 devrait basculer dans son manchon.", "D1 et D2 devraient basculer dans leurs manchons."] },
+];
+let cur = DOF.find((d) => d.id === "ry");
+const pillTxt = (f) => `<span class="pill ${f ? "on" : "off"}">${f ? "libre" : "bloqué"}</span>`;
+
+// boutons des mouvements
+const box = document.getElementById("dofs");
+box.innerHTML = DOF.map((d) => `<button class="dof${d.id === "ty" ? " rest" : ""}" id="dof-${d.id}" aria-pressed="false">
+  <span class="n"><span>${d.s}</span>${d.nom}</span>
+  <span class="ps"><span class="pill ${d.l[0] ? "on" : "off"}">2 broches : ${d.l[0] ? "libre" : "bloqué"}</span><span class="pill ${d.l[1] ? "on" : "off"}">4 broches : ${d.l[1] ? "libre" : "bloqué"}</span></span></button>`).join("");
+for (const k of [0, 1]) document.getElementById("dots" + k).innerHTML = DOF.map((d) => `<i class="${d.l[k] ? "f" : ""}" title="${d.s}"></i>`).join("");
+const statut = () => {
+  for (const k of [0, 1]) {
+    const f = cur.l[k];
+    document.getElementById("st" + k).innerHTML = `${pillTxt(f)}<p><b>${cur.s}, ${cur.nom.toLowerCase()}</b> : ${cur.w[k]}</p>`;
+  }
+  for (const d of DOF) document.getElementById("dof-" + d.id).setAttribute("aria-pressed", d === cur ? "true" : "false");
+};
+box.addEventListener("click", (e) => {
+  const b = e.target.closest(".dof");
+  if (!b) return;
+  cur = DOF.find((d) => "dof-" + d.id === b.id);
+  t0 = performance.now();
+  statut();
+  for (const v of views) setArrow(v);
+});
+statut();
+
+// caméra partagée par les deux vues
+const cam = { th: 0.62, ph: 1.08, r: 188 };
+let t0 = performance.now();
+const views = [];
+
+if (!window.THREE) {
+  for (const k of [0, 1]) document.getElementById("fig" + k).innerHTML = '<div class="fallback">La vue 3D n\'a pas pu se charger (connexion à cdnjs.cloudflare.com nécessaire).</div>';
+} else {
+  const T = THREE, X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
+  const mBone = new T.MeshStandardMaterial({ color: 0xe9ddc4, roughness: 0.85, side: T.DoubleSide });
+  const mPin = new T.MeshStandardMaterial({ color: 0xbcc1c9, metalness: 0.75, roughness: 0.3 });
+  const mGuide = new T.MeshStandardMaterial({ color: 0x2f6fd6, roughness: 0.55, emissive: 0x9cc2ff, emissiveIntensity: 0 });
+  const lisse = (a) => { const t = Math.min(1, Math.max(0, a)); return t * t * (3 - 2 * t); };
+  // fragment d'os : diaphyse de rayon 6 mm qui s'élargit vers l'extrémité (métaphyse), coupé à x = ±1 mm
+  const os = (s) => {
+    const pts = [new T.Vector2(0.01, 1)];
+    for (let a = 1; a <= 74; a += 1.5) pts.push(new T.Vector2(6 + 4.2 * lisse((a - 44) / 30), a));
+    pts.push(new T.Vector2(0.01, 74));
+    const g = new T.LatheGeometry(pts, 40);
+    g.rotateZ(-Math.PI / 2);
+    if (s < 0) g.rotateY(Math.PI);
+    return new T.Mesh(g, mBone);
+  };
+  const broche = (x) => { const m = new T.Mesh(new T.CylinderGeometry(0.8, 0.8, 41, 14), mPin); m.position.set(x, 10.5, 0); return m; };
+  const rot = (axe, p, a) => new T.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(new T.Matrix4().makeRotationAxis(axe, a)).multiply(new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z));
+
+  // flèche : double pour une translation, arc pour une rotation
+  const fleche = (d, d1x, col) => {
+    const m = new T.MeshBasicMaterial({ color: col }), g = new T.Group();
+    const AX = { x: X, y: Y, z: Z }[d.id[1]];
+    if (d.id[0] === "t") {
+      const L = d.id === "tz" ? 26 : 22;
+      const sh = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, L - 8, 10), m); g.add(sh);
+      for (const s of [1, -1]) { const c = new T.Mesh(new T.ConeGeometry(1.7, 4, 16), m); c.position.y = s * (L / 2 - 2); if (s < 0) c.rotation.z = Math.PI; g.add(c); }
+      g.quaternion.setFromUnitVectors(Y, AX);
+      g.position.copy(d.id === "ty" ? new T.Vector3(46, 1, 11) : new T.Vector3(46, -15, 0));
+    } else {
+      const R = 9.5, arc = 1.5 * Math.PI;
+      g.add(new T.Mesh(new T.TorusGeometry(R, 0.55, 8, 48, arc), m));
+      const c = new T.Mesh(new T.ConeGeometry(1.7, 4, 16), m);
+      c.position.set(R * Math.cos(arc), R * Math.sin(arc), 0);
+      c.quaternion.setFromUnitVectors(Y, new T.Vector3(-Math.sin(arc), Math.cos(arc), 0));
+      g.add(c);
+      const h = new T.Group(); h.add(g);
+      g.quaternion.setFromUnitVectors(Z, AX);
+      h.position.copy(d.id === "rx" ? new T.Vector3(57, 0, 0) : d.id === "ry" ? new T.Vector3(d1x, -15, 0) : new T.Vector3(46, 0, 10));
+      return h;
+    }
+    return g;
+  };
+
+  const faireVue = (k) => {
+    const el = document.getElementById("fig" + k);
+    const rd = new T.WebGLRenderer({ antialias: true, alpha: true });
+    rd.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    el.appendChild(rd.domElement);
+    const sc = new T.Scene();
+    sc.add(new T.HemisphereLight(0xffffff, 0x7d838d, 0.9));
+    const dl = new T.DirectionalLight(0xffffff, 0.7); dl.position.set(50, 100, 80); sc.add(dl);
+    const cm = new T.PerspectiveCamera(30, 1, 1, 3000);
+    const xs = k === 0 ? { p: [-20], d: [20] } : { p: [-16, -28], d: [16, 28] };
+    const prox = new T.Group(), dist = new T.Group(), guide = new T.Group();
+    dist.matrixAutoUpdate = false; guide.matrixAutoUpdate = false;
+    prox.add(os(-1)); dist.add(os(1));
+    xs.p.forEach((x) => prox.add(broche(x)));
+    xs.d.forEach((x) => dist.add(broche(x)));
+    const xm = Math.max(...xs.d) + 5;
+    const barre = new T.Mesh(new T.BoxGeometry(2 * xm, 5, 6.4), mGuide); barre.position.set(0, 20.5, 0); guide.add(barre);
+    const manchons = [...xs.p.map((x) => ({ x, f: "p" })), ...xs.d.map((x) => ({ x, f: "d" }))].map((o) => {
+      const m = new T.Mesh(new T.CylinderGeometry(2.9, 2.9, 16.4, 28), mGuide.clone());
+      m.position.set(o.x, 14.5, 0); guide.add(m); return { ...o, m };
+    });
+    sc.add(prox, dist, guide);
+    const labs = [];
+    const lab = (txt, pos, grp, cls = "", mil = false) => { const s = document.createElement("span"); s.className = "lab " + cls; s.textContent = txt; el.appendChild(s); labs.push({ s, pos: new T.Vector3(...pos), grp, mil }); };
+    xs.p.forEach((x, i) => lab("P" + (i + 1), [x, 33, 0], null));
+    xs.d.forEach((x, i) => lab("D" + (i + 1), [x, 33, 0], dist));
+    lab("guide de réduction", [0, 20.5, 3.3], guide, "g", true);
+    lab("proximal, tenu", [-58, -13, 0], null);
+    lab("distal", [58, -13, 0], dist);
+    const v = { k, el, rd, sc, cm, prox, dist, guide, manchons, labs, xs, fl: null };
+    new ResizeObserver(() => { const W = el.clientWidth, H = el.clientHeight; rd.setSize(W, H, false); cm.aspect = W / Math.max(1, H); cm.updateProjectionMatrix(); }).observe(el);
+    // rotation de la caméra en glissant (les deux vues suivent)
+    let drag = null;
+    el.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; });
+    el.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      cam.th -= (e.clientX - drag.x) * 0.008;
+      if (e.pointerType === "mouse") cam.ph = Math.min(1.5, Math.max(0.25, cam.ph - (e.clientY - drag.y) * 0.006));
+      drag = { x: e.clientX, y: e.clientY };
+    });
+    for (const ev of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(ev, () => { drag = null; });
+    return v;
+  };
+  window.setArrow = (v) => {
+    if (v.fl) v.sc.remove(v.fl);
+    v.fl = fleche(cur, v.xs.d[0], cur.l[v.k] ? 0xff5a1f : 0x9aa1ab);
+    v.sc.add(v.fl);
+  };
+  for (const k of [0, 1]) { const v = faireVue(k); views.push(v); setArrow(v); }
+
+  const poser = (v, t) => {
+    const libre = cur.l[v.k], g = new T.Matrix4(), d = new T.Matrix4();
+    const P1 = new T.Vector3(v.xs.p[0], 0, 0), D1 = new T.Vector3(v.xs.d[0], 0, 0);
+    let env = 0;
+    if (libre) {
+      const w = RM ? 1 : Math.sin(t * 1.7);
+      if (cur.id === "ty") d.makeTranslation(0, RM ? -5 : -2.6 * (1 - Math.cos(t * 1.7)), 0);
+      if (cur.id === "ry") d.copy(rot(Y, D1, 10 * DEG * w));
+      if (cur.id === "tz") { const a = 14 * DEG * w; g.copy(rot(Y, P1, a)); d.copy(g).multiply(rot(Y, D1, -a)); }
+    } else {
+      // poussée sur un mouvement bloqué : seul le jeu du manchon (0,2 mm) se voit
+      const ph = (t * 1.7) % (2 * Math.PI);
+      env = RM ? 1 : ph < 1.5 ? Math.sin((ph / 1.5) * Math.PI) : 0;
+      const j = RM ? 0 : env * Math.sin(t * 40);
+      if (cur.id === "tx") d.makeTranslation(0.35 * j, 0, 0);
+      if (cur.id === "tz") d.makeTranslation(0, 0, 0.35 * j);
+      if (cur.id === "rx") d.copy(rot(X, D1, 0.7 * DEG * j));
+      if (cur.id === "ry") d.copy(rot(Y, D1, 0.7 * DEG * j));
+      if (cur.id === "rz") d.copy(rot(Z, D1, 0.7 * DEG * j));
+    }
+    v.guide.matrix.copy(g); v.dist.matrix.copy(d);
+    for (const m of v.manchons) m.m.material.emissiveIntensity = !libre && (m.f === "d" || cur.px) ? 0.55 * env : 0;
+  };
+
+  const cible = new T.Vector3(4, 4, 0);
+  const tour = (now) => {
+    const t = (now - t0) / 1000;
+    for (const v of views) {
+      const W = v.el.clientWidth, H = v.el.clientHeight;
+      const r = cam.r / Math.min(1, (W / Math.max(1, H)) * 0.82);
+      v.cm.position.set(cible.x + r * Math.sin(cam.ph) * Math.sin(cam.th), cible.y + r * Math.cos(cam.ph), cible.z + r * Math.sin(cam.ph) * Math.cos(cam.th));
+      v.cm.lookAt(cible);
+      poser(v, t);
+      v.rd.render(v.sc, v.cm);
+      for (const L of v.labs) {
+        const p = L.pos.clone();
+        if (L.grp) p.applyMatrix4(L.grp.matrix);
+        p.project(v.cm);
+        L.s.style.transform = `translate(${((p.x + 1) / 2) * W}px,${((1 - p.y) / 2) * H}px) translate(-50%,${L.mil ? -50 : -100}%)`;
+      }
+    }
+    requestAnimationFrame(tour);
+  };
+  requestAnimationFrame(tour);
+}
+}
+</script>
+</body>
+</html>

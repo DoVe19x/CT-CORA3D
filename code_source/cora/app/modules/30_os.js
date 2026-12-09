@@ -157,8 +157,7 @@ function clearFragments() {
   FRAG.key = null; FRAG.gapLoops = null; FRAG.gap = null; FRAG.raw = null;
 }
 
-// Broches de réduction (Kirschner) : une par fragment (système de réduction de CT-CORA3D ; une par fragment dans
-// les prescriptions plus anciennes). Les distales sont forées avec l'inverse de la correction : toutes deviennent
+// Broches de réduction (Kirschner) : deux par fragment (système de réduction de CT-CORA3D). Les distales sont forées avec l'inverse de la correction : toutes deviennent
 // parallèles quand la correction (angle + dérotation) est faite : le guide de réduction s'enfile alors sur elles.
 function buildPins(P, O) {
   const r = INSTRUMENT.broche / 2, longueur = P.section.largeur + 26;
@@ -284,10 +283,9 @@ const MAT_GUIDE = {
   distal: new THREE.MeshStandardMaterial({ color: 0x23a08f, roughness: 0.55, metalness: 0.05 }),
   ponts: new THREE.MeshStandardMaterial({ color: 0xe8822b, roughness: 0.5, metalness: 0.05 }),
   reduction: new THREE.MeshStandardMaterial({ color: 0x8e44ad, roughness: 0.5, metalness: 0.05 }),
-  cale: new THREE.MeshStandardMaterial({ color: 0xd4a017, roughness: 0.5, metalness: 0.05 }),
 };
-// pièces montrées après la correction (vue « réduction ») et leur matériau ; la cale n'existe qu'en coin d'ouverture
-const APRES_CORRECTION = { reduction: 'reduction', cale: 'cale' };
+// pièces montrées après la correction (vue « réduction ») et leur matériau
+const APRES_CORRECTION = { reduction: 'reduction' };
 function meshGuide(m, mat) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3));
@@ -297,7 +295,7 @@ function meshGuide(m, mat) {
 }
 function construireGuides(meshes) {
   clearGroup(G.guide); clearGroup(G.guideRed);
-  // clés « proximal », « distal », « ponts » (guide de coupe) ; « reduction », « cale » (après la correction)
+  // clés « proximal », « distal », « ponts » (guide de coupe) ; « reduction » (après la correction)
   for (const [k, m] of Object.entries(meshes)) {
     if (APRES_CORRECTION[k]) G.guideRed.add(meshGuide(m, MAT_GUIDE[APRES_CORRECTION[k]]));
     else if (MAT_GUIDE[k]) G.guide.add(meshGuide(m, MAT_GUIDE[k]));

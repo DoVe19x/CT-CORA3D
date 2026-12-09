@@ -300,13 +300,28 @@ proximales quand la correction est exacte.}{fig:broches}
 
 \subsection{Où placer les broches}
 
-Le logiciel cherche une position pour chaque broche dans un grand nombre de possibilités, et garde la première qui
-respecte toutes les règles :
+Le logiciel essaie un grand nombre de positions. Parmi celles qui respectent toutes les règles, il garde la plus
+\textbf{ergonomique}, c'est-à-dire la plus simple à poser pour le chirurgien :
 \begin{itemize}
-  \item \textbf{position le long de l'os} : à une distance de la coupe de 1,2 fois la largeur locale de l'os si la
-  place le permet, sinon plus près, jamais contre la tour de fente ;
-  \item \textbf{une broche par fragment} (une proximale, une distale), sur la ligne centrale de l'os, ou décalée de 2 à
-  4~mm si un obstacle l'impose ;
+  \item \textbf{deux broches par fragment} (P1, P2 proximales ; D1, D2 distales), l'une derrière l'autre le long de
+  l'os, ou côte à côte au même niveau sur un fragment court (au plus 60~\% de la largeur de l'os). L'\textbf{entraxe}
+  (distance exacte entre les axes des deux broches) est \textbf{obligatoirement le même pour les deux paires}. Le
+  chirurgien choisit le mode : \textbf{imposé} (sa valeur $e_b$ exactement ; si elle est impossible, l'entraxe
+  automatique est pris et signalé) ou \textbf{automatique} ($e_b$, 10, 8 et 6,5~mm et, si les vis de la plaque sont
+  données, une et deux fois l'espacement des vis ; le moins coûteux est gardé). Aucun placement asymétrique n'est
+  proposé : sans entraxe commun, le placement est signalé incomplet ;
+  \item \textbf{vis de la plaque} (option) : nombre de vis de chaque côté $n_v$, espacement $p_v$, espace central
+  $c_v$, diamètre et marge d'os $m_v$ (1,5~mm). Les vis sont à $c_v/2 + k\,p_v$ du trait, perpendiculaires à l'os.
+  L'intervalle qu'occupe chaque broche le long de l'os corrigé (de son entrée à sa sortie) reste à au moins $m_v$ de
+  chaque vis, rayons compris. Ce critère ne dépend pas de la position de la plaque autour de l'os : il couvre le cas
+  où la plaque se pose exactement sur le guide de réduction. L'étape~7 le refait sur le guide construit
+  (\code{controle\_vis\_plaque}) ;
+  \item \textbf{coût ergonomique} : chaque position reçoit des points de gêne, et celle qui en a le moins est gardée.
+  La distance préférée de la première broche à la coupe est 1,2 fois la largeur de l'os : 2 points par millimètre plus
+  près (le pont d'os s'amincit), 1 point par millimètre plus loin (guide et incision plus longs). S'y ajoutent 3 points
+  par millimètre de décalage de la paire par rapport à la ligne centrale de l'os (0, 2 ou 4~mm), 10 points pour une
+  paire côte à côte, 2 points par millimètre d'entraxe sous $e_b$ (1 point au-dessus) et 1 point par degré de rotation $\beta$ jusqu'à
+  20\degre{} (3 points par degré au-delà) ;
   \item \textbf{direction} : vers l'os depuis la face d'appui du guide, tournée autour de l'os d'un angle $\beta$ de
   0 à $\pm 45\degre$ (par pas de 5\degre), puis inclinée le long de l'os de $\gamma = \pm 10$ ou $\pm 20\degre$ si le
   retrait du guide l'exige ;
@@ -327,12 +342,17 @@ rester loin du cartilage & 3~mm de l'axe de la broche ; manchon jamais posé sur
 éviter les os voisins & 2~mm de l'axe, jusqu'à 8~mm au-delà de la corticale opposée (un forage un peu trop long n'embroche pas la fibula) \\
 entrer franchement dans la corticale & moins de 50\degre{} entre la broche et la normale à l'os (sinon la mèche glisse) \\
 laisser sortir le guide & une des deux moitiés doit s'éloigner de l'autre en sortant (dérive inférieure à 0,03, environ 2\degre) \\
+éviter les vis de la plaque (option) & au moins $m_v$ d'os (1,5~mm) entre la broche et chaque vis, le long de l'os corrigé \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Deux autres configurations existent : \textbf{1 + 1} (une broche par fragment ; chaque fragment peut alors tourner
-autour de sa broche) et \textbf{1 + 2} (une proximale, deux distales côte à côte, utile pour un fragment distal court).
+C'est la seule configuration du logiciel depuis le 9 décembre 2026. Une broche tenue dans un manchon est une liaison
+pivot glissant : avec une seule broche par fragment, le fragment pourrait tourner autour d'elle sans que le
+parallélisme change, et le guide de réduction pourrait pivoter autour de la broche proximale. Deux broches parallèles
+par fragment forment une liaison glissière : le guide de réduction enfilé ne laisse que le glissement le long des
+broches, tenu par l'appui des manchons sur l'os et la fixation provisoire. Une configuration « 1 + 2 » ne suffit
+pas : le fragment qui n'a qu'une broche peut encore tourner autour d'elle.
 
 \begin{danslecode}
 \code{placerBroches()}, \code{evaluerBroche()} et \code{manchonLibre()}. La recherche évalue des milliers de

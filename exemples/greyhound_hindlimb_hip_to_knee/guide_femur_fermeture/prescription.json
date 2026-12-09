@@ -29,6 +29,8 @@
     "decalage_coupe_mm": 0,
     "decalage_coupe_signe_mm": 0,
     "translation_osteotomie_mm": 0,
+    "translation_barksfield_mm": 0,
+    "t_max_mm": 0,
     "abord": "latéral",
     "face_du_coin": [
       0.8253,
@@ -41,7 +43,8 @@
     "voisin_sur_lame": null,
     "charniere_profondeur_mm": 2,
     "coin_mixte": false,
-    "configuration_broches": "1+1",
+    "configuration_broches": "2+2",
+    "compromis_radius": null,
     "recommandation": {
       "type_coin": "fermeture",
       "critere_decisif": "stabilite"
@@ -192,28 +195,28 @@
         -24.997
       ],
       "direction": [
-        -0.8253,
+        -0.9876,
         0.1546,
-        0.5431
+        -0.0285
       ],
       "diametre_mm": 1.6
     },
     {
       "fragment": "distal",
       "point_axe": [
-        -0.3938,
-        57.6218,
-        -25.5667
+        -0.3204,
+        59.4925,
+        -20.8016
       ],
       "direction": [
-        -0.8602,
-        0.4387,
-        0.26
+        -0.8818,
+        0.3412,
+        -0.3258
       ],
       "diametre_mm": 1.6
     }
   ],
-  "angle_entre_broches_deg": 23.2264,
+  "angle_entre_broches_deg": 21.1226,
   "broches_reduction": [
     {
       "fragment": "proximal",
@@ -223,9 +226,24 @@
         -24.997
       ],
       "direction": [
-        -0.8253,
+        -0.9876,
         0.1546,
-        0.5431
+        -0.0285
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    },
+    {
+      "fragment": "proximal",
+      "point_axe": [
+        3.2591,
+        97.4925,
+        -24.968
+      ],
+      "direction": [
+        -0.9876,
+        0.1546,
+        -0.0285
       ],
       "diametre_mm": 1.6,
       "hauteur_manchon_mm": 15
@@ -233,28 +251,56 @@
     {
       "fragment": "distal",
       "point_axe": [
-        -0.3938,
-        57.6218,
-        -25.5667
+        -0.3204,
+        59.4925,
+        -20.8016
       ],
       "direction": [
-        -0.8602,
-        0.4387,
-        0.26
+        -0.8818,
+        0.3412,
+        -0.3258
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    },
+    {
+      "fragment": "distal",
+      "point_axe": [
+        1.3435,
+        57.9717,
+        -26.8982
+      ],
+      "direction": [
+        -0.8818,
+        0.3412,
+        -0.3258
       ],
       "diametre_mm": 1.6,
       "hauteur_manchon_mm": 15
     }
   ],
   "placement_broches": {
-    "rotation_deg": 0,
+    "rotation_deg": 35,
     "inclinaison_deg": 0,
     "distance_coupe_mm": [
       24.3,
-      6.3
+      5.3
     ],
+    "disposition": [
+      "axiale",
+      "transversale"
+    ],
+    "ecart_mm": [
+      6.5,
+      6.5
+    ],
+    "entraxe_mode": "automatique",
+    "entraxe_impose_mm": null,
+    "entraxe_impose_impossible": false,
+    "degagement_vis_mm": null,
     "contraintes_respectees": true
   },
+  "vis_plaque": null,
   "guide_reduction": {
     "broches_apres_correction": [
       {
@@ -265,26 +311,53 @@
           -24.997
         ],
         "direction": [
-          -0.8253,
+          -0.9876,
           0.1546,
-          0.5431
+          -0.0285
+        ]
+      },
+      {
+        "fragment": "proximal",
+        "point_axe": [
+          3.2591,
+          97.4925,
+          -24.968
+        ],
+        "direction": [
+          -0.9876,
+          0.1546,
+          -0.0285
         ]
       },
       {
         "fragment": "distal",
         "point_axe": [
-          1.1554,
-          60.5675,
-          -26.6678
+          2.1611,
+          61.5675,
+          -21.7484
         ],
         "direction": [
-          -0.8253,
+          -0.9876,
           0.1546,
-          0.5431
+          -0.0285
+        ]
+      },
+      {
+        "fragment": "distal",
+        "point_axe": [
+          2.3486,
+          61.5675,
+          -28.2457
+        ],
+        "direction": [
+          -0.9876,
+          0.1546,
+          -0.0285
         ]
       }
     ]
   },
+  "plaque": null,
   "torsion": {
     "definition": "publiée (Al Aiyan 2021 / Brühschwein 2023)",
     "avant_deg": 7.7,
@@ -346,7 +419,8 @@
     "translation_residuelle_mm": 0
   },
   "alertes": [
-    "broche du fragment distal décalée de 2 mm de la ligne centrale de l'os (cartilage ou os voisin évités)"
+    "broches tournées de 35° autour de l'os (cartilage, os voisin évités)",
+    "fragment distal court : ses 2 broches sont côte à côte (écart 6.5 mm)"
   ],
   "os_segmente": {
     "serie": "greyhound_hindlimb_hip_to_knee",

@@ -43,7 +43,7 @@
     "voisin_sur_lame": null,
     "charniere_profondeur_mm": 2,
     "coin_mixte": false,
-    "configuration_broches": "1+1",
+    "configuration_broches": "2+2",
     "compromis_radius": null,
     "recommandation": {
       "type_coin": "fermeture",
@@ -190,14 +190,14 @@
     {
       "fragment": "proximal",
       "point_axe": [
-        -4.5091,
-        69.6435,
-        -7.3991
+        -4.5982,
+        72.6429,
+        -7.6282
       ],
       "direction": [
-        0.6318,
+        0.5638,
         0.1835,
-        0.7531
+        0.8053
       ],
       "diametre_mm": 1.6
     },
@@ -209,26 +209,41 @@
         0.8585
       ],
       "direction": [
-        0.3269,
-        0.4988,
-        0.8027
+        0.2492,
+        0.4871,
+        0.8371
       ],
       "diametre_mm": 1.6
     }
   ],
-  "angle_entre_broches_deg": 25.5016,
+  "angle_entre_broches_deg": 25.3207,
   "broches_reduction": [
     {
       "fragment": "proximal",
       "point_axe": [
-        -4.5091,
-        69.6435,
-        -7.3991
+        -4.5982,
+        72.6429,
+        -7.6282
       ],
       "direction": [
-        0.6318,
+        0.5638,
         0.1835,
-        0.7531
+        0.8053
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    },
+    {
+      "fragment": "proximal",
+      "point_axe": [
+        -5.7011,
+        82.4729,
+        -9.0956
+      ],
+      "direction": [
+        0.5638,
+        0.1835,
+        0.8053
       ],
       "diametre_mm": 1.6,
       "hauteur_manchon_mm": 15
@@ -241,36 +256,77 @@
         0.8585
       ],
       "direction": [
-        0.3269,
-        0.4988,
-        0.8027
+        0.2492,
+        0.4871,
+        0.8371
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    },
+    {
+      "fragment": "distal",
+      "point_axe": [
+        5.6738,
+        27.5701,
+        5.0715
+      ],
+      "direction": [
+        0.2492,
+        0.4871,
+        0.8371
       ],
       "diametre_mm": 1.6,
       "hauteur_manchon_mm": 15
     }
   ],
   "placement_broches": {
-    "rotation_deg": 5,
+    "rotation_deg": 10,
     "inclinaison_deg": 0,
     "distance_coupe_mm": [
-      14.9,
+      17.9,
       17.9
     ],
+    "disposition": [
+      "axiale",
+      "axiale"
+    ],
+    "ecart_mm": [
+      10,
+      10
+    ],
+    "entraxe_mode": "automatique",
+    "entraxe_impose_mm": null,
+    "entraxe_impose_impossible": false,
+    "degagement_vis_mm": null,
     "contraintes_respectees": true
   },
+  "vis_plaque": null,
   "guide_reduction": {
     "broches_apres_correction": [
       {
         "fragment": "proximal",
         "point_axe": [
-          -4.5091,
-          69.6435,
-          -7.3991
+          -4.5982,
+          72.6429,
+          -7.6282
         ],
         "direction": [
-          0.6318,
+          0.5638,
           0.1835,
-          0.7531
+          0.8053
+        ]
+      },
+      {
+        "fragment": "proximal",
+        "point_axe": [
+          -5.7011,
+          82.4729,
+          -9.0956
+        ],
+        "direction": [
+          0.5638,
+          0.1835,
+          0.8053
         ]
       },
       {
@@ -281,9 +337,22 @@
           -4.2282
         ],
         "direction": [
-          0.6318,
+          0.5638,
           0.1835,
-          0.7531
+          0.8053
+        ]
+      },
+      {
+        "fragment": "distal",
+        "point_axe": [
+          -0.2589,
+          26.1385,
+          -2.5539
+        ],
+        "direction": [
+          0.5638,
+          0.1835,
+          0.8053
         ]
       }
     ]
@@ -350,8 +419,8 @@
     "translation_residuelle_mm": 0.068455
   },
   "alertes": [
-    "broches tournées de 5° autour de l'os (cartilage, os voisin évités)",
-    "broche du fragment proximal décalée de 2 mm de la ligne centrale de l'os (cartilage ou os voisin évités)",
+    "broches tournées de 10° autour de l'os (cartilage, os voisin évités)",
+    "broches du fragment proximal décalées de 2 mm de la ligne centrale de l'os (cartilage ou os voisin évités)",
     "ulna intacte dans ce plan (obstacle pour la lame, le guide et les broches) : la couper avec son propre guide (2e os, étape 14) avant la correction, sinon elle l'empêche"
   ],
   "verite_terrain": {

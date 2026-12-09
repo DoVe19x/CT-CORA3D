@@ -92,8 +92,8 @@ Pour créer le guide de coupe, il faut six données :
   \item le ou les \textbf{plans de coupe} ;
   \item la \textbf{charnière} ;
   \item la \textbf{face d'appui} du guide ;
-  \item les \textbf{deux broches} (une proximale, une distale) ;
-  \item la \textbf{correction} (angle et dérotation), qui oriente la broche distale.
+  \item les \textbf{quatre broches}, deux par fragment (P1 et P2 proximales, D1 et D2 distales) ;
+  \item la \textbf{correction} (angle et dérotation), qui oriente les broches distales.
 \end{enumerate}
 Tout le reste (tours de fente, manchons, ponts, épaisseurs, jeux) se déduit des paramètres du guide générique.
 
@@ -112,7 +112,7 @@ La partie 1 écrit un fichier \champ{prescription.json} (format v2.2). L'étape 
   & rendre chaque fente parallèle à la charnière ; profondeur de lame \\ \midrule
 \champ{correction} : \champ{T\_4x4}, \champ{angle\_deg}, \champ{derotation\_deg}
   & déplacement du fragment distal : angle de correction et dérotation
-  & os corrigé, guide de réduction, orientation de la broche distale \\ \midrule
+  & os corrigé, guide de réduction, orientation des broches distales \\ \midrule
 \champ{deformite} : \champ{theta\_deg}
   & angle vrai de la déformation en 3D
   & contrôles \\ \midrule
@@ -121,8 +121,8 @@ La partie 1 écrit un fichier \champ{prescription.json} (format v2.2). L'étape 
   & direction de pose, zone d'appui de la coque, secteur de ± α autour de la face d'appui \\ \midrule
 \champ{broches\_reduction} : \champ{fragment}, \champ{point\_axe}, \champ{direction}, \champ{diametre\_mm},
   \champ{hauteur\_manchon\_mm}
-  & les deux broches : P1 (proximale) et D1 (distale)
-  & manchons du guide ; chaque moitié se retire le long de sa broche \\ \midrule
+  & les quatre broches : P1 et P2 (proximales), D1 et D2 (distales)
+  & manchons du guide ; chaque moitié se retire le long de ses deux broches \\ \midrule
 \champ{strategie} : \champ{type\_coin}, \champ{abord}, \champ{abord\_non\_usuel}, \champ{voisin\_sur\_lame},
   \champ{osteotomie\_complete}, \champ{regle\_paley}
   & choix chirurgicaux de la planification
@@ -164,26 +164,29 @@ Plan de coupe 1 & point (−7,2 ; 53,5 ; 4,4), normale (0 ; −1 ; 0), coupe com
 Charnière & point (−7,2 ; 53,5 ; 4,4), direction (−0,7 ; 0 ; −0,7) \\
 Face d'appui & (0,9 ; 0 ; −0,5) \\
 Centre de la section & (0,5 ; 51,6 ; −2,9) \\
-Broche proximale P1 & point (−0,3 ; 76,6 ; −3,4), direction (−0,9 ; 0 ; 0,5) \\
-Broche distale D1 & point (−3,4 ; 38,4 ; −1,4), direction (−0,8 ; 0,3 ; 0,4) \\
+Broches proximales P1 et P2 & points (−0,3 ; 76,6 ; −3,4) et (−0,2 ; 86,6 ; −3,2), direction (−1,0 ; 0 ; 0,3) \\
+Broches distales D1 et D2 & points (−5,9 ; 30,0 ; 0,7) et (−8,6 ; 20,7 ; 3,0), direction (−0,9 ; 0,3 ; 0,3) \\
 \bottomrule
 \end{tabularx}
 
-La broche distale n'est pas parallèle à la proximale : elle est forée avec l'inverse de la correction. Après la
-correction de 21,4°, les deux broches deviennent parallèles et le guide de réduction s'enfile sur elles.
+Les deux broches d'un même fragment sont parallèles, à 10~mm l'une de l'autre le long de l'os (le même écart pour les
+deux paires), et tournées de 10° autour de l'os : c'est le placement le plus simple à poser qui respecte toutes les
+règles. Les broches distales
+ne sont pas parallèles aux proximales : elles sont forées avec l'inverse de la correction. Après la correction de
+21,4°, les quatre broches deviennent parallèles et le guide de réduction s'enfile sur elles.
 
 \section{Ce que l'étape 7 en déduit}
 
 \begin{itemize}
-  \item \textbf{Coque} : moulée sur \champ{os\_planifie.bin}, autour de la face d'appui, entre les deux broches plus
-        m = 8~mm de chaque côté.
+  \item \textbf{Coque} : moulée sur \champ{os\_planifie.bin}, autour de la face d'appui, entre les broches extrêmes (P2 et D2)
+        plus m = 8~mm de chaque côté.
   \item \textbf{Fentes} : une par plan de coupe, de longueur égale à la largeur de l'os dans ce plan plus 2~mm,
         parallèles à la charnière.
   \item \textbf{Profondeur de lame} : distance du sommet de la tour à la charnière, ou à la corticale opposée en coupe
         complète.
   \item \textbf{Manchons} : un par broche, coaxial à la broche.
   \item \textbf{Deux moitiés et ponts} : séparées par la première fente, reliées par deux ponts sécables.
-  \item \textbf{Guide de réduction} : construit sur l'os corrigé (T appliquée), autour des deux broches devenues
+  \item \textbf{Guide de réduction} : construit sur l'os corrigé (T appliquée), autour des quatre broches devenues
         parallèles.
 \end{itemize}
 

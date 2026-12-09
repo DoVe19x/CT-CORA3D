@@ -29,6 +29,8 @@
     "decalage_coupe_mm": 0,
     "decalage_coupe_signe_mm": 0,
     "translation_osteotomie_mm": 0,
+    "translation_barksfield_mm": 0,
+    "t_max_mm": 0,
     "abord": "médial",
     "face_du_coin": [
       -0.8256,
@@ -41,7 +43,8 @@
     "voisin_sur_lame": null,
     "charniere_profondeur_mm": 2,
     "coin_mixte": false,
-    "configuration_broches": "1+1",
+    "configuration_broches": "2+2",
+    "compromis_radius": null,
     "recommandation": {
       "type_coin": "ouverture",
       "critere_decisif": "abord"
@@ -218,11 +221,41 @@
       "hauteur_manchon_mm": 15
     },
     {
+      "fragment": "proximal",
+      "point_axe": [
+        1.2709,
+        106.8304,
+        0.162
+      ],
+      "direction": [
+        0.8256,
+        -0.1526,
+        -0.5433
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    },
+    {
       "fragment": "distal",
       "point_axe": [
         -3.8893,
         67.6249,
         3.3353
+      ],
+      "direction": [
+        0.7464,
+        -0.4472,
+        -0.4929
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    },
+    {
+      "fragment": "distal",
+      "point_axe": [
+        -7.6492,
+        58.6806,
+        5.7565
       ],
       "direction": [
         0.7464,
@@ -240,8 +273,21 @@
       15.9,
       15.9
     ],
+    "disposition": [
+      "axiale",
+      "axiale"
+    ],
+    "ecart_mm": [
+      10,
+      10
+    ],
+    "entraxe_mode": "automatique",
+    "entraxe_impose_mm": null,
+    "entraxe_impose_impossible": false,
+    "degagement_vis_mm": null,
     "contraintes_respectees": true
   },
+  "vis_plaque": null,
   "guide_reduction": {
     "broches_apres_correction": [
       {
@@ -250,6 +296,19 @@
           -0.0296,
           96.9477,
           0.9622
+        ],
+        "direction": [
+          0.8256,
+          -0.1526,
+          -0.5433
+        ]
+      },
+      {
+        "fragment": "proximal",
+        "point_axe": [
+          1.2709,
+          106.8304,
+          0.162
         ],
         "direction": [
           0.8256,
@@ -269,9 +328,23 @@
           -0.1526,
           -0.5433
         ]
+      },
+      {
+        "fragment": "distal",
+        "point_axe": [
+          -1.359,
+          55.3288,
+          1.6052
+        ],
+        "direction": [
+          0.8256,
+          -0.1526,
+          -0.5433
+        ]
       }
     ]
   },
+  "plaque": null,
   "torsion": {
     "definition": "CORA 3D (modèle synthétique)",
     "avant_deg": 0.02,

@@ -1,0 +1,313 @@
+% Guide d'utilisation pour le chirurgien : broches de réduction, entraxe et vis de la plaque (projet PMD2, ECAM)
+% Compilateur Overleaf : pdfLaTeX. Schémas en TikZ dans ce fichier.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\frenchsetup{StandardItemLabels=true, CustomiseFigTabCaptions=false}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage{amssymb}
+\usepackage{newunicodechar}
+\newunicodechar{Ø}{\O}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{×}{\ensuremath{\times}}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage[labelsep=colon]{caption}
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,babel}
+\usepackage[hidelinks]{hyperref}
+
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em
+
+\definecolor{ecam}{RGB}{30,60,140}
+\definecolor{os}{RGB}{232,220,196}
+\definecolor{osbord}{RGB}{160,140,105}
+\definecolor{broche}{RGB}{47,109,181}
+\definecolor{vis}{RGB}{110,110,110}
+\definecolor{plaque}{RGB}{190,195,205}
+\definecolor{alerte}{RGB}{190,30,30}
+\definecolor{fond}{RGB}{238,243,251}
+\titleformat{\section}{\Large\bfseries\color{ecam}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{ecam}}{\thesubsection}{0.6em}{}
+\setlist{itemsep=2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em plus 0.2em}
+\renewcommand{\arraystretch}{1.3}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Guide du chirurgien : broches et vis de la plaque}
+\rhead{\small CT-CORA3D, projet PMD2, ECAM}
+\cfoot{\thepage}
+
+\newcommand{\app}[1]{« \textsf{#1} »}
+\newcommand{\Ov}{\ensuremath{\mbox{\O}_v}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newtcolorbox{encadre}[1]{colback=fond,colframe=ecam,fonttitle=\bfseries,title={#1},boxrule=0.6pt,arc=2pt,left=6pt,right=6pt}
+
+\begin{document}
+
+\begin{center}
+  \includegraphics[width=0.22\textwidth]{images/logo_ecam.png}\par\vspace{0.4cm}
+  {\LARGE\bfseries\color{ecam} Guide d'utilisation pour le chirurgien\par}\vspace{0.2cm}
+  {\large Broches de réduction, entraxe et vis de la plaque :\\ ce qu'il faut donner au logiciel, ce qu'il vérifie,
+  et ce qu'il faut faire au bloc\par}\vspace{0.3cm}
+  {\normalsize Dorian Verstappen, Imane Bikass, Mohamed-Amine Ahmidouch\par}
+  {\normalsize Master en ingénierie biomédicale, ECAM Brussels Engineering School, \today\par}
+\end{center}
+
+\begin{encadre}{En bref}
+\begin{itemize}
+  \item Le guide de coupe fait forer \textbf{quatre broches} : deux dans le fragment proximal (P1, P2), deux dans le
+        fragment distal (D1, D2). Elles tiennent le guide, montrent la correction (elles deviennent parallèles) et
+        portent le guide de réduction.
+  \item L'\textbf{entraxe}, la distance entre les deux broches d'un même fragment, est \textbf{toujours le même} sur
+        les deux fragments. Vous le laissez \textbf{optimiser} par le logiciel ou vous l'\textbf{imposez}.
+  \item Si vous donnez les \textbf{vis de votre plaque} (nombre, espacement, diamètre), le logiciel place les broches
+        \textbf{entre les vis}. Aucune vis ne touchera une broche ni ne tombera dans son trou, même si la plaque se pose
+        exactement à l'endroit du guide de réduction.
+  \item Au bloc, il suffit de \textbf{centrer la plaque sur le trait} de coupe, comme prévu.
+\end{itemize}
+\end{encadre}
+
+\section{Pourquoi donner les vis de sa plaque}
+
+Sans information sur la plaque, le logiciel place les broches là où elles sont le plus simples à poser. Une vis de
+la plaque peut alors tomber sur une broche. Deux problèmes en découlent :
+\begin{itemize}
+  \item la broche doit être retirée avant de forer la vis, alors qu'elle tient encore la réduction ;
+  \item une vis forée dans le trou laissé par une broche tient mal : elle traverse un tunnel vide au lieu de l'os.
+\end{itemize}
+Le cas le plus défavorable est celui où la plaque se pose \textbf{exactement sur la même face que le guide de
+réduction} : les vis et les broches sont alors dans le même plan. Donner les vis de la plaque règle ces deux
+problèmes, dans tous les cas.
+
+\section{Avant la planification : mesurer votre plaque}
+
+Il faut cinq valeurs, à prendre sur le catalogue du fabricant ou au pied à coulisse sur la plaque
+(figure~\ref{fig:plaque}). Le logiciel suppose une \textbf{plaque droite}, \textbf{centrée sur le trait}, avec la
+\textbf{même disposition des vis des deux côtés}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=0.19cm,y=0.19cm,>=Stealth]
+  % plaque vue de dessus
+  \fill[plaque,rounded corners=3pt] (-37,-4) rectangle (37,4);
+  \draw[black!60,rounded corners=3pt] (-37,-4) rectangle (37,4);
+  \foreach \x in {-30,-18,-6,6,18,30} {
+    \fill[white] (\x,0) circle (1.6);
+    \draw[black!70] (\x,0) circle (1.6);
+    \fill[vis] (\x,0) circle (1.35);
+  }
+  % trait de coupe
+  \draw[alerte,very thick,dashed] (0,-9) -- (0,9) node[above,font=\small] {trait de coupe};
+  % cotes
+  \draw[<->] (-6,-7) -- (6,-7) node[midway,below,font=\small] {$c_v$ (espace central)};
+  \draw[<->] (6,6.5) -- (18,6.5) node[midway,above,font=\small] {$p_v$};
+  \draw[<->] (18,6.5) -- (30,6.5) node[midway,above,font=\small] {$p_v$};
+  \draw[->] (33.5,-10.5) -- (30.6,-1.5);
+  \node[font=\small,anchor=north east] at (37,-10.5) {vis de diamètre \Ov{}};
+  \node[font=\small] at (-19.5,-7.2) {$n_v = 3$ vis de ce côté};
+  \node[font=\small] at (19.5,-7.2) {$n_v = 3$ vis de ce côté};
+  \node[font=\small,anchor=west] at (-37,11) {côté distal};
+  \node[font=\small,anchor=east] at (37,11) {côté proximal};
+\end{tikzpicture}
+\caption{La plaque vue de dessus. Exemple fictif : 3 vis de chaque côté du trait, $c_v = 12$~mm, $p_v = 12$~mm. Les
+vis sont alors à 6, 18 et 30~mm du trait, de chaque côté.}
+\label{fig:plaque}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{@{}l L{5.2cm} X c@{}}
+\toprule
+\textbf{Symbole} & \textbf{Nom dans l'application} & \textbf{Ce qu'il faut mesurer} & \textbf{Défaut} \\
+\midrule
+$n_v$ & Vis de la plaque : nombre de chaque côté du trait & Le nombre de vis que vous poserez de chaque côté. 0 : les
+vis ne sont pas prises en compte. & 0 \\
+$p_v$ & Vis de la plaque : distance entre deux vis voisines & La distance entre les centres de deux trous voisins
+que vous utiliserez. & 12~mm \\
+$c_v$ & Vis de la plaque : distance entre les deux vis qui encadrent le trait & La distance entre les centres des deux
+trous les plus proches du trait, un de chaque côté. Si le trou du milieu reste vide, $c_v = 2 \times p_v$. & 12~mm \\
+\Ov{} & Vis de la plaque : diamètre & Le diamètre des vis (par exemple 2,0 ; 2,4 ; 2,7 ou 3,5~mm). & 2,7~mm \\
+$m_v$ & Os minimal entre une broche et une vis & L'épaisseur d'os que vous voulez garder entre une broche et une
+vis. Plus elle est grande, plus vous avez de liberté pour placer la plaque. & 1,5~mm \\
+\bottomrule
+\end{tabularx}
+\caption{Les cinq valeurs de la plaque. La 1\textsuperscript{re} vis est à $c_v/2$ du trait, les suivantes tous les
+$p_v$.}
+\label{tab:vis}
+\end{table}
+
+\section{Dans l'application : où entrer ces valeurs}
+
+\begin{enumerate}
+  \item Ouvrez le cas. Dans le panneau de gauche, section \app{2 · Stratégie et guide}, dépliez \app{Guide
+        générique : dimensions}.
+  \item Dans le groupe \app{Vis de la plaque (option)}, entrez $n_v$ (une valeur différente de 0 active le
+        contrôle), puis $p_v$, $c_v$, \Ov{} et $m_v$.
+  \item Dans le groupe \app{Broches (planification)}, choisissez le mode de l'\app{Entraxe des broches}
+        (section~\ref{sec:entraxe}) et, si besoin, la valeur $e_b$.
+  \item La planification se refait seule. Lisez le résultat dans l'encadré \app{Stratégie chirurgicale} (étape
+        \app{Ostéotomie et règle de Paley}) et dans le tableau de prescription (étape \app{Guides de coupe}).
+  \item Construisez les guides. Le contrôle est refait sur le guide construit ; le mode opératoire fourni avec le
+        guide reprend les distances des vis.
+\end{enumerate}
+Les valeurs changées sont signalées par un cadre de couleur ; le bouton \app{Valeurs par défaut} les remet toutes à zéro.
+
+\section{Choisir l'entraxe des broches}
+\label{sec:entraxe}
+
+\begin{tabularx}{\textwidth}{@{}L{3.4cm} X@{}}
+\toprule
+\textbf{Mode} & \textbf{Ce que fait le logiciel} \\
+\midrule
+\textbf{Automatique} (conseillé) & Il essaie votre valeur préférée $e_b$ (10~mm par défaut), puis 10, 8 et 6,5~mm et,
+si les vis sont données, une et deux fois l'espacement des vis $p_v$ (chaque broche tombe alors entre deux vis). Il
+garde le placement le plus simple à poser. \\
+\textbf{Imposé} & Il utilise exactement $e_b$ pour les deux paires. Si cette valeur est impossible (cartilage, os
+voisin, coupe, vis de la plaque), il prend l'entraxe automatique et vous le dit par une alerte. \\
+\bottomrule
+\end{tabularx}
+
+Dans les deux modes, l'entraxe est \textbf{le même pour les deux paires} : c'est une règle obligatoire du projet. Le
+guide de réduction est alors symétrique et le geste est le même sur les deux fragments. Le logiciel ne propose jamais
+deux entraxes différents : si aucun entraxe commun ne convient, le placement est signalé \textbf{incomplet}.
+L'entraxe va de 6,5~mm (les deux manchons du guide se touchent) à 20~mm. Un entraxe plus grand tient mieux la
+rotation du fragment, mais allonge le guide.
+
+\section{Ce que le logiciel vérifie}
+
+Une vis est perpendiculaire à la plaque, donc à l'os. Elle occupe une \textbf{tranche d'os} fine, à une distance
+fixe du trait. Une broche occupe elle aussi une tranche d'os, entre son entrée et sa sortie. Le logiciel vérifie,
+\textbf{le long de l'os corrigé}, qu'il reste au moins $m_v$ d'os entre la tranche de chaque broche et celle de
+chaque vis (figure~\ref{fig:critere}).
+
+Ce contrôle ne dépend pas de l'endroit où la plaque est posée autour de l'os. Il reste donc valable dans le cas le
+plus défavorable : la plaque posée \textbf{exactement sur le guide de réduction}, vis et broches dans le même plan.
+Il est fait deux fois : pendant la planification, pour choisir la position des broches, puis sur le guide construit
+(étape~7), avec la correction réelle.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=0.19cm,y=0.19cm,>=Stealth]
+  % os corrigé (vue de profil, axe long horizontal)
+  \fill[os] (-40,-6) rectangle (40,6);
+  \draw[osbord,thick] (-40,6) -- (40,6) (-40,-6) -- (40,-6);
+  % plaque sur la face du guide de réduction
+  \fill[plaque] (-37,6) rectangle (37,7.6);
+  \draw[black!50] (-37,6) rectangle (37,7.6);
+  % trait
+  \draw[alerte,very thick,dashed] (0,-9) -- (0,11);
+  \node[alerte,font=\small] at (0,12.3) {trait};
+  % vis
+  \foreach \x in {-30,-18,-6,6,18,30} {
+    \fill[vis] (\x-1.35,7.6) rectangle (\x+1.35,-6.6);
+  }
+  % broches (entre les vis)
+  \foreach \x/\n in {12/P1,24/P2,-12/D1,-24/D2} {
+    \fill[broche] (\x-0.8,-8) rectangle (\x+0.8,13);
+    \node[broche,font=\small\bfseries] at (\x,14.6) {\n};
+  }
+  % marge
+  \draw[<->,thick] (7.35,-4) -- (11.2,-4);
+  \node[font=\small,below] at (9.3,-6.8) {$\geq m_v$};
+  \draw[<->] (12,-10.5) -- (24,-10.5) node[midway,below,font=\small] {entraxe};
+  \draw[<->] (-24,-10.5) -- (-12,-10.5) node[midway,below,font=\small] {même entraxe};
+  \node[font=\small,anchor=west] at (-40,-14.5) {distal};
+  \node[font=\small,anchor=east] at (40,-14.5) {proximal};
+  \node[font=\small,anchor=west,vis] at (30.5,9.4) {vis};
+\end{tikzpicture}
+\caption{Vue de profil de l'os corrigé, plaque posée sur la même face que le guide de réduction (cas le plus
+défavorable). Les broches (en bleu) passent entre les vis (en gris), avec au moins $m_v$ d'os de chaque côté. Ici,
+l'entraxe des broches vaut l'espacement des vis : $e_b = p_v = 12$~mm. Au bloc, les broches recouvertes par la
+plaque sont retirées avant de la poser (section~\ref{sec:bloc}).}
+\label{fig:critere}
+\end{figure}
+
+\section{Lire les résultats}
+
+Le logiciel écrit ce qu'il a trouvé. Le tableau~\ref{tab:messages} dit quoi faire pour chaque message.
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{@{}L{7.2cm} X@{}}
+\toprule
+\textbf{Message} & \textbf{Que faire} \\
+\midrule
+« vis de la plaque (\dots) : broches entre les vis, au moins X~mm d'os avec la vis la plus proche » & Tout va bien.
+X est aussi votre \textbf{tolérance de centrage} : si la plaque glisse de plus de X~mm le long de l'os, une vis peut
+toucher une broche. \\
+« broche P1 : à X~mm d'une vis de la plaque (minimum $m_v$) » et « pas de place pour les broches entre les vis » &
+Repasser l'entraxe en automatique, diminuer $m_v$, utiliser moins de vis près du trait, ou choisir une autre plaque.
+Sinon, retirer cette broche avant de forer la vis voisine. \\
+« entraxe imposé de X~mm impossible \dots entraxe automatique de Y~mm retenu » & Accepter Y ou essayer une autre
+valeur imposée. \\
+Guide construit : « broche(s) \dots à moins de $m_v$ d'une vis de la plaque » & Retirer la broche citée avant de
+forer la vis voisine (fixation provisoire en place). \\
+\bottomrule
+\end{tabularx}
+\caption{Les messages liés aux broches et aux vis de la plaque.}
+\label{tab:messages}
+\end{table}
+
+\section{Au bloc}
+\label{sec:bloc}
+
+\begin{enumerate}
+  \item \textbf{Abord} et pose du guide de coupe : il ne s'emboîte sur l'os que d'une seule façon.
+  \item \textbf{Forer les broches} P1 et P2, puis D1 et D2, chacune à la profondeur marquée sur le mode opératoire.
+  \item \textbf{Couper} par chaque fente, couper les deux ponts, retirer les deux moitiés du guide.
+  \item \textbf{Corriger} jusqu'à ce que les quatre broches soient parallèles.
+  \item \textbf{Enfiler le guide de réduction} sur les quatre broches et le garder pressé contre l'os.
+  \item \textbf{Fixation provisoire} : une ou deux broches croisées à travers le trait, à l'écart de la future
+        plaque, ou une pince de réduction.
+  \item \textbf{Présenter la plaque centrée sur le trait} : le milieu de l'espace central $c_v$ sur le trait.
+  \item Si la plaque \textbf{recouvre des broches} (même face que le guide de réduction) : retirer le guide de
+        réduction puis ces broches. La fixation provisoire tient la réduction, et les trous laissés par les broches
+        sont entre les vis.
+  \item \textbf{Forer et visser} la plaque.
+  \item Retirer les broches restantes et la fixation provisoire.
+\end{enumerate}
+
+\section{Limites à connaître}
+
+\begin{itemize}
+  \item Les vis sont supposées \textbf{perpendiculaires à l'os}. Une vis inclinée le long de l'os (vis
+        polyaxiale, trou incliné) n'est pas couverte : augmentez alors $m_v$.
+  \item La plaque est supposée droite, centrée sur le trait, avec la même disposition des deux côtés.
+  \item La forme de la plaque n'est pas modélisée. Pour garder le guide de réduction en place pendant le vissage,
+        utilisez en plus l'option \app{Zone de la plaque} (sa longueur et sa largeur) : la barre du guide passe alors
+        au-dessus de la plaque.
+  \item La marge par défaut (1,5~mm) et les autres valeurs sont des choix de l'équipe : elles doivent être validées
+        par un chirurgien, sur os imprimé puis en clinique.
+\end{itemize}
+
+\vspace{0.5em}
+\begin{encadre}{Fiche à cocher avant d'imprimer les guides}
+\begin{tabular}{@{}l l@{}}
+$\square$ & Plaque choisie ; $n_v$, $p_v$, $c_v$, \Ov{} mesurés et entrés dans l'application. \\
+$\square$ & Marge $m_v$ choisie (1,5~mm, ou plus pour plus de tolérance). \\
+$\square$ & Entraxe : automatique, ou imposé à \underline{\hspace{1.2cm}}~mm (le même pour les deux paires). \\
+$\square$ & Message « broches entre les vis » lu ; tolérance de centrage notée : \underline{\hspace{1.2cm}}~mm. \\
+$\square$ & Aucune alerte « vis de la plaque » sur le guide construit. \\
+$\square$ & Mode opératoire imprimé avec les distances des vis et les profondeurs de forage. \\
+\end{tabular}
+\end{encadre}
+
+\end{document}

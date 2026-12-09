@@ -29,6 +29,8 @@
     "decalage_coupe_mm": 3,
     "decalage_coupe_signe_mm": -3,
     "translation_osteotomie_mm": 1.1,
+    "translation_barksfield_mm": 1.14,
+    "t_max_mm": 0,
     "abord": "latéral",
     "face_du_coin": [
       0.7191,
@@ -41,7 +43,8 @@
     "voisin_sur_lame": null,
     "charniere_profondeur_mm": 2,
     "coin_mixte": false,
-    "configuration_broches": "1+1",
+    "configuration_broches": "2+2",
+    "compromis_radius": null,
     "recommandation": {
       "type_coin": "ouverture",
       "critere_decisif": "charniere"
@@ -192,28 +195,28 @@
         -3.3906
       ],
       "direction": [
-        -0.884,
-        -0.004,
-        0.4674
+        -0.9518,
+        -0.0005,
+        0.3069
       ],
       "diametre_mm": 1.6
     },
     {
       "fragment": "distal",
       "point_axe": [
-        -3.4019,
-        38.4191,
-        -1.3856
+        -5.8584,
+        30.0133,
+        0.6899
       ],
       "direction": [
-        -0.8331,
-        0.3493,
-        0.4288
+        -0.904,
+        0.331,
+        0.2706
       ],
       "diametre_mm": 1.6
     }
   ],
-  "angle_entre_broches_deg": 20.686,
+  "angle_entre_broches_deg": 19.3965,
   "broches_reduction": [
     {
       "fragment": "proximal",
@@ -223,9 +226,24 @@
         -3.3906
       ],
       "direction": [
-        -0.884,
-        -0.004,
-        0.4674
+        -0.9518,
+        -0.0005,
+        0.3069
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    },
+    {
+      "fragment": "proximal",
+      "point_axe": [
+        -0.2226,
+        86.5586,
+        -3.1986
+      ],
+      "direction": [
+        -0.9518,
+        -0.0005,
+        0.3069
       ],
       "diametre_mm": 1.6,
       "hauteur_manchon_mm": 15
@@ -233,28 +251,56 @@
     {
       "fragment": "distal",
       "point_axe": [
-        -3.4019,
-        38.4191,
-        -1.3856
+        -5.8584,
+        30.0133,
+        0.6899
       ],
       "direction": [
-        -0.8331,
-        0.3493,
-        0.4288
+        -0.904,
+        0.331,
+        0.2706
+      ],
+      "diametre_mm": 1.6,
+      "hauteur_manchon_mm": 15
+    },
+    {
+      "fragment": "distal",
+      "point_axe": [
+        -8.5878,
+        20.6734,
+        2.9959
+      ],
+      "direction": [
+        -0.904,
+        0.331,
+        0.2706
       ],
       "diametre_mm": 1.6,
       "hauteur_manchon_mm": 15
     }
   ],
   "placement_broches": {
-    "rotation_deg": 0,
+    "rotation_deg": 10,
     "inclinaison_deg": 0,
     "distance_coupe_mm": [
       22.9,
-      13.9
+      22.9
     ],
+    "disposition": [
+      "axiale",
+      "axiale"
+    ],
+    "ecart_mm": [
+      10,
+      10
+    ],
+    "entraxe_mode": "automatique",
+    "entraxe_impose_mm": null,
+    "entraxe_impose_impossible": false,
+    "degagement_vis_mm": null,
     "contraintes_respectees": true
   },
+  "vis_plaque": null,
   "guide_reduction": {
     "broches_apres_correction": [
       {
@@ -265,26 +311,53 @@
           -3.3906
         ],
         "direction": [
-          -0.884,
-          -0.004,
-          0.4674
+          -0.9518,
+          -0.0005,
+          0.3069
+        ]
+      },
+      {
+        "fragment": "proximal",
+        "point_axe": [
+          -0.2226,
+          86.5586,
+          -3.1986
+        ],
+        "direction": [
+          -0.9518,
+          -0.0005,
+          0.3069
         ]
       },
       {
         "fragment": "distal",
         "point_axe": [
-          -0.455,
-          41.9017,
-          -4.0365
+          -0.5056,
+          32.9035,
+          -4.2093
         ],
         "direction": [
-          -0.884,
-          -0.004,
-          0.4674
+          -0.9518,
+          -0.0005,
+          0.3069
+        ]
+      },
+      {
+        "fragment": "distal",
+        "point_axe": [
+          -0.5617,
+          22.9055,
+          -4.4013
+        ],
+        "direction": [
+          -0.9518,
+          -0.0005,
+          0.3069
         ]
       }
     ]
   },
+  "plaque": null,
   "torsion": {
     "definition": "CORA 3D (modèle synthétique)",
     "avant_deg": 23.56,
@@ -351,6 +424,7 @@
     "translation_residuelle_mm": 0.026807
   },
   "alertes": [
+    "broches tournées de 10° autour de l'os (cartilage, os voisin évités)",
     "face du coin crânio-latérale (la rotule est sur le trajet de la lame) : guide posé par l'abord latéral, face crânio-latérale à 15° de la face du coin, ostéotomie complète (charnière non conservée)",
     "règle 2 de Paley : coupe à 3 mm au-dessus du CORA (hors du cartilage), translation de 1.1 mm à l'ostéotomie"
   ],

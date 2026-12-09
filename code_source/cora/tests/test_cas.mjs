@@ -110,6 +110,8 @@ function controle(cas, opts, bavard) {
     const limite = cas.bone === 'radius' && P.niveau >= 0.85 && P.theta > 35 && kind === 'ouverture' && !O.placementBroches.ok;
     if (limite) { nLimites++; console.log(`   limite : ${tag} ${kind} : ${O.alertes.filter((a) => /broche/.test(a)).join(' ; ')}`); }
     verifie(O.angleBroches <= P.theta + 1e-4 && C.V.angle(O.broches[0].dir, dDistCorr) < 1e-4 && (O.placementBroches.ok || limite), `${tag} ${kind} : broches ${f(O.angleBroches, 4)}° (placement ${O.placementBroches.ok ? 'ok' : 'impossible'})`);
+    // entraxe obligatoirement symétrique : le même entre P1-P2 et entre D1-D2
+    verifie(O.placementBroches.ecartProx === O.placementBroches.ecartDist, `${tag} ${kind} : entraxes différents (${O.placementBroches.ecartProx} / ${O.placementBroches.ecartDist} mm)`);
     if (kind === 'fermeture') verifie(Math.abs(O.angleCoupes - P.theta) < 1e-4, `${tag} : angle entre les traits ${f(O.angleCoupes, 4)}° ≠ θ`);
     // prescription
     const pr = C.prescription(P, kind);
@@ -139,6 +141,30 @@ for (const cas of C.CAS) {
   }
 }
 console.log(`\nGrille : ${nGrille} variantes supplémentaires contrôlées${nLimites ? ` (${nLimites} limite(s) connue(s), voir plus haut)` : ''}.`);
+
+// ------------------------------------------------------------ entraxe des broches et vis de la plaque
+// 1) entraxe imposé : la valeur demandée, la même pour les deux paires ; 2) vis de la plaque : chaque broche garde au moins
+// la marge demandée d'os avec chaque vis ; 3) scénario critique : vis placées exactement là où le placement sans vis met
+// les broches (plaque superposée au guide de réduction) : les broches doivent bouger, avec un entraxe toujours commun.
+console.log('\nEntraxe des broches et vis de la plaque :');
+for (const id of ['femur-varus-aucun', 'tibia-varus-procurvatum', 'radius-valgus-procurvatum']) {
+  const cas = C.casDe(id);
+  const P0 = C.planifier(model, cas, {});
+  const P8 = C.planifier(model, cas, { parametresGuide: { ecart_broches_mode: 1, ecart_broches_mm: 8 } });
+  for (const kind of ['fermeture', 'ouverture']) {
+    const b0 = P0.osteo[kind].placementBroches, b8 = P8.osteo[kind].placementBroches;
+    verifie(b8.ok && b8.entraxeMode === 'imposé' && b8.ecartProx === 8 && b8.ecartDist === 8, `${id} ${kind} : entraxe imposé 8 mm non respecté (${b8.ecartProx} / ${b8.ecartDist})`);
+    // vis à l'endroit exact des broches sans vis (1re vis sur P1, pas = entraxe)
+    const pg = { vis_par_fragment: 3, vis_pas_mm: b0.ecartProx, vis_espace_central_mm: 2 * b0.eProx };
+    const Pv = C.planifier(model, cas, { parametresGuide: pg });
+    const bv = Pv.osteo[kind].placementBroches, prv = C.prescription(Pv, kind);
+    verifie(bv.ok && bv.ecartProx === bv.ecartDist && bv.degagementVis >= C.INSTRUMENT.margeVis - 1e-9,
+      `${id} ${kind} : vis sur les broches par défaut : placement ${bv.ok ? 'ok' : 'impossible'}, entraxes ${bv.ecartProx} / ${bv.ecartDist}, os gardé ${f(bv.degagementVis)} mm`);
+    verifie(prv.vis_plaque && prv.vis_plaque.distances_coupe_mm.length === 3 && prv.placement_broches.degagement_vis_mm === +bv.degagementVis.toFixed(2),
+      `${id} ${kind} : prescription vis_plaque incomplète`);
+    console.log(`   ${id} ${kind} : sans vis P1 à ${f(b0.eProx, 1)} mm, entraxe ${b0.ecartProx} mm ; vis à ${prv.vis_plaque.distances_coupe_mm.join(', ')} mm -> P1 à ${f(bv.eProx, 1)} mm, D1 à ${f(bv.eDist, 1)} mm, entraxe ${bv.ecartProx} mm, os gardé ≥ ${f(bv.degagementVis)} mm`);
+  }
+}
 
 // ------------------------------------------------------------ torsion
 console.log('\nTorsion (os sain tordu de τ, posé de travers de ρ) :');

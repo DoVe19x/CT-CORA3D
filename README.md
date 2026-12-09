@@ -11,7 +11,7 @@ CT-CORA3D est une application de bureau (macOS, Windows) qui :
 2. place automatiquement les repères anatomiques et mesure la déformation ;
 3. planifie l'ostéotomie de correction en 3D par la méthode du CORA (Paley), en 14 étapes ;
 4. construit les pièces imprimables : un **guide de coupe** (deux moitiés reliées par des ponts sécables), un
-   **guide de réduction**, avec **une broche de Kirschner par fragment**, et une **cale** pour les coins d'ouverture.
+   **guide de réduction**, avec **deux broches de Kirschner par fragment** (4 en tout).
 
 | Os | Scanner segmenté | Os fictif (démonstration) |
 |---|---|---|

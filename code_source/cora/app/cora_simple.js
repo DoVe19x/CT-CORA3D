@@ -201,10 +201,17 @@ export const INSTRUMENT = {
   lame: 0.6, jeuFente: 0.2,             // mm : épaisseur de lame (BP : 0,5–1 mm) et jeu de la fente
   broche: 1.6, jeuBroche: 0.2,          // mm : broche de Kirschner et jeu du manchon
   facteurBroches: 1.2,                  // distance broche–coupe préférée = 1,2 × largeur locale de l'os (si la place le permet)
+  ecartBroches: 10,                     // mm : entraxe des deux broches d'un fragment (préféré, ou imposé en mode manuel)
+  ecartMode: 0,                         // entraxe : 0 = automatique (optimisé), 1 = imposé (ecartBroches), le même pour les 2 paires
+  ecartBrochesMin: 6.5,                 // mm : écart minimal (manchons Ø 5,8 mm accolés) pour un fragment court
   paroi: 2.0,                           // mm : parois des manchons et des tours de fente du guide (etape7_guide.py)
   jeuGuide: 0.3, coque: 3.0, guidage: 10.0,   // mm : jeu os-guide, épaisseur de coque, hauteur de guidage (parametres.py)
   // zone laissée libre pour la plaque (option) : longueur 0 = pas de zone réservée
   plaqueLongueur: 0, plaqueLargeur: 8, plaqueEpaisseur: 4,
+  // vis de la plaque du chirurgien (option ; 0 vis = non prises en compte) : nombre de vis de chaque côté du trait,
+  // distance entre deux vis voisines, distance entre les deux vis qui encadrent le trait, diamètre, os minimal à garder
+  // entre une broche et une vis
+  visParFragment: 0, pasVis: 12, espaceCentralVis: 12, diametreVis: 2.7, margeVis: 1.5,
 };
 // rayon d'un manchon, demi-épaisseur d'une tour de fente : une broche reste à leur somme + 0,5 mm de chaque plan de coupe
 export let RAYON_MANCHON = (INSTRUMENT.broche + INSTRUMENT.jeuBroche) / 2 + INSTRUMENT.paroi;
@@ -230,6 +237,9 @@ export const PARAMS_GUIDE = [
   { cle: 'jeu_broche_mm', sym: 'jb', nom: 'Jeu du manchon', def: 0.2, min: 0.05, max: 0.6, pas: 0.05, unite: 'mm', groupe: 'Fentes et manchons', inst: 'jeuBroche' },
   { cle: 'pont_mm', sym: 'hp', nom: 'Hauteur des ponts sécables', def: 5, min: 2, max: 10, pas: 0.5, unite: 'mm', groupe: 'Fentes et manchons' },
   { cle: 'chanfrein_mm', sym: 'c', nom: 'Chanfreins d\'entrée (fentes, manchons)', def: 0.5, min: 0, max: 1.5, pas: 0.1, unite: 'mm', groupe: 'Fentes et manchons' },
+  { cle: 'ecart_broches_mode', sym: 'me', nom: 'Entraxe des broches', def: 0, min: 0, max: 1, pas: 1, unite: '', groupe: 'Broches (planification)', plan: true, inst: 'ecartMode',
+    choix: ['automatique (optimisé, vis de la plaque comprises)', 'imposé (valeur eb ci-dessous)'] },
+  { cle: 'ecart_broches_mm', sym: 'eb', nom: 'Entraxe des deux broches d\'un fragment (imposé, ou préféré en automatique ; le même pour les deux paires)', def: 10, min: 6.5, max: 20, pas: 0.5, unite: 'mm', groupe: 'Broches (planification)', plan: true, inst: 'ecartBroches' },
   { cle: 'facteur_distance_broches', sym: 'kd', nom: 'Distance broche–coupe préférée (× largeur de l\'os)', def: 1.2, min: 0.5, max: 3, pas: 0.1, unite: '×', groupe: 'Broches (planification)', plan: true, inst: 'facteurBroches' },
   { cle: 'jeu_voisin_mm', sym: 'jv', nom: 'Distance minimale aux os voisins', def: 1, min: 0.5, max: 4, pas: 0.5, unite: 'mm', groupe: 'Voisins et cartilage' },
   { cle: 'marge_cartilage_mm', sym: 'mc', nom: 'Écart supplémentaire de la coque au cartilage', def: 1, min: 0.5, max: 5, pas: 0.5, unite: 'mm', groupe: 'Voisins et cartilage' },
@@ -240,6 +250,13 @@ export const PARAMS_GUIDE = [
   // la barre du guide de réduction passe au-dessus (étape 7, d'après prescription.plaque) ; 0 = pas de zone réservée
   { cle: 'plaque_longueur_mm', sym: 'Lp', nom: 'Zone de la plaque : longueur (0 = aucune zone réservée)', def: 0, min: 0, max: 160, pas: 2, unite: 'mm', groupe: 'Plaque (posée guide de réduction en place)', plan: true, inst: 'plaqueLongueur' },
   { cle: 'plaque_largeur_mm', sym: 'lp', nom: 'Zone de la plaque : largeur', def: 8, min: 4, max: 16, pas: 0.5, unite: 'mm', groupe: 'Plaque (posée guide de réduction en place)', plan: true, inst: 'plaqueLargeur' },
+  // vis de la plaque du chirurgien : les broches passent entre elles, dans l'os, quelle que soit la position de la plaque
+  // autour de l'os (y compris exactement sur le guide de réduction)
+  { cle: 'vis_par_fragment', sym: 'nv', nom: 'Vis de la plaque : nombre de chaque côté du trait (0 = non prises en compte)', def: 0, min: 0, max: 8, pas: 1, unite: 'vis', groupe: 'Vis de la plaque (option)', plan: true, inst: 'visParFragment' },
+  { cle: 'vis_pas_mm', sym: 'pv', nom: 'Vis de la plaque : distance entre deux vis voisines (entraxe des trous)', def: 12, min: 4, max: 40, pas: 0.5, unite: 'mm', groupe: 'Vis de la plaque (option)', plan: true, inst: 'pasVis' },
+  { cle: 'vis_espace_central_mm', sym: 'cv', nom: 'Vis de la plaque : distance entre les deux vis qui encadrent le trait', def: 12, min: 4, max: 80, pas: 0.5, unite: 'mm', groupe: 'Vis de la plaque (option)', plan: true, inst: 'espaceCentralVis' },
+  { cle: 'vis_diametre_mm', sym: 'Øv', nom: 'Vis de la plaque : diamètre', def: 2.7, min: 1.5, max: 5, pas: 0.1, unite: 'mm', groupe: 'Vis de la plaque (option)', plan: true, inst: 'diametreVis' },
+  { cle: 'vis_marge_mm', sym: 'mv', nom: 'Os minimal entre une broche et une vis', def: 1.5, min: 0.5, max: 5, pas: 0.5, unite: 'mm', groupe: 'Vis de la plaque (option)', plan: true, inst: 'margeVis' },
   { cle: 'plaque_epaisseur_mm', sym: 'ep', nom: 'Zone de la plaque : épaisseur réservée au-dessus de l\'os', def: 4, min: 1.5, max: 8, pas: 0.5, unite: 'mm', groupe: 'Plaque (posée guide de réduction en place)', plan: true, inst: 'plaqueEpaisseur' },
 ];
 const INSTRUMENT_DEFAUT = { ...INSTRUMENT };
@@ -1071,6 +1088,27 @@ export function zonePlaque(pos, plans, T, c0, u, face, L = INSTRUMENT.plaqueLong
   const h = hMax + ep;
   return { centre: V.add(c0, V.mul(f, h / 2)), axes: [a, w, f], demi: [L / 2, W / 2, h / 2], longueur: L, largeur: W, epaisseur: ep, hauteurOs: hMax };
 }
+// Vis de la plaque du chirurgien (option, visParFragment > 0) : distances des vis au trait, le long de l'os, dans la
+// configuration corrigée (la plaque se pose sur l'os corrigé, centrée sur le trait). De chaque côté : la 1re vis à la
+// moitié de l'espace central, puis une vis tous les « pas ». Les vis sont perpendiculaires à la plaque, donc à l'os.
+export function visPlaque() {
+  const n = Math.round(INSTRUMENT.visParFragment);
+  if (!(n > 0)) return null;
+  const distances = Array.from({ length: n }, (_, k) => INSTRUMENT.espaceCentralVis / 2 + k * INSTRUMENT.pasVis);
+  return { distances, pas: INSTRUMENT.pasVis, espaceCentral: INSTRUMENT.espaceCentralVis, diametre: INSTRUMENT.diametreVis, marge: INSTRUMENT.margeVis };
+}
+// Os gardé entre une broche et la vis la plus proche (mm), dans la configuration corrigée. La broche occupe, le long de
+// l'os, l'intervalle compris entre son entrée et sa sortie de l'os ; une vis, perpendiculaire à l'os, est à une distance
+// fixe du trait. Garder cet intervalle loin de chaque vis protège la broche où que soit posée la plaque autour de l'os,
+// y compris exactement sur le guide de réduction (cas le plus défavorable : vis et broches dans le même plan).
+function degagementVis(vis, frag, entree, sortie) {
+  const pts = frag === 'distal' ? [RT.apply(vis.T, entree), RT.apply(vis.T, sortie)] : [entree, sortie];
+  const t = pts.map((q) => V.dot(V.sub(q, vis.c0), vis.axeProx) * (frag === 'proximal' ? 1 : -1));
+  const lo = Math.min(...t), hi = Math.max(...t);
+  let m = Infinity;
+  for (const s1 of vis.distances) m = Math.min(m, Math.max(lo - s1, s1 - hi, 0) - vis.rb - vis.rv);
+  return m;
+}
 // Une broche (point a de son axe dans l'os, direction d vers l'os) est-elle acceptable ? Contrôles :
 //   - de l'os à traverser (bicorticale), mesuré le long de la broche ;
 //   - à distance des plans de coupe : 2 mm de pont osseux dans l'os, du bon côté ;
@@ -1131,16 +1169,51 @@ function manchonLibre(ev, d, tours, hauteur) {
   }
   return true;
 }
-// Broches de réduction : UNE par fragment (une proximale, une distale), choix du projet depuis le 11/11/2026.
-// Un fragment peut tourner autour de sa propre broche : seuls les manchons du guide de réduction, au contact de l'os,
-// s'y opposent.
-export const NOM_BROCHES = '1 par fragment (2 broches)';
-// Place les deux broches de réduction, chacune à une distance e de la coupe le long de l'os (préférée : 1,2 × largeur,
-// sinon plus près, jamais contre la tour de fente), sur la ligne centrale du fragment, ou décalée de 2 à 4 mm (au
-// plus 20 % de la largeur) en dernier recours, par exemple pour s'écarter de la trochlée sur un fragment distal court.
+// Broches de réduction : DEUX par fragment (P1, P2 proximales ; D1, D2 distales), seul choix du projet depuis le
+// 09/12/2026. Une seule broche laisse le fragment tourner autour d'elle ; deux broches parallèles bloquent cette rotation.
+// Le guide de réduction enfilé sur les quatre broches tient alors les deux fragments l'un par rapport à l'autre.
+export const NOM_BROCHES = '2 par fragment (4 broches)';
+// distance minimale d'une broche au bout de l'os (extrémité articulaire), le long de l'axe de son fragment : même
+// valeur que DISTANCE_MIN_ARTICULATION_MM de l'étape 7 (parametres.py), qui le contrôle sur le guide construit
+export const DISTANCE_MIN_EXTREMITE_MM = 10;
+// Place les quatre broches de réduction à la position la plus ERGONOMIQUE, c'est-à-dire la plus simple à poser et à
+// contrôler pour le chirurgien, parmi celles qui respectent toutes les règles de sécurité (evaluerBroche,
+// manchonLibre, bout de l'os, retrait du guide).
+// Règle obligatoire : le MÊME entraxe entre les deux broches proximales et entre les deux distales. Le guide de
+// réduction est alors symétrique et le geste est le même sur les deux fragments. Aucun placement asymétrique n'est
+// proposé : sans entraxe commun valable, le placement est signalé incomplet.
+// Entraxe (paramètre « Entraxe des broches ») :
+//   • imposé : la valeur eb, exactement, pour les deux paires ; si elle est impossible (règles de sécurité, vis de la
+//     plaque), l'entraxe automatique est retenu et une alerte le dit ;
+//   • automatique : eb est la valeur préférée ; le logiciel essaie aussi 10, 8 et 6,5 mm et, si les vis de la plaque
+//     sont données, 1 et 2 fois la distance entre deux vis (chaque broche tombe alors entre deux vis), puis garde le
+//     placement de plus petit coût.
+// Vis de la plaque (option) : chaque broche garde, dans l'os, au moins « mv » mm d'os avec chaque vis (degagementVis),
+// où que soit posée la plaque autour de l'os, y compris exactement sur le guide de réduction.
+// Parmi les placements valables, on garde celui qui a le plus petit COÛT ERGONOMIQUE, somme de points de gêne :
+//   • distance de la 1re broche à la coupe, comparée à la distance préférée (1,2 × largeur de l'os) : 2 points par mm
+//     plus près (le pont d'os entre le trou et le trait s'amincit : risque de fissure), 1 point par mm plus loin (le
+//     guide et l'incision s'allongent) ;
+//   • 3 points par mm de décalage de la paire par rapport à la ligne centrale de l'os (la broche traverse moins d'os) ;
+//   • 10 points pour une paire côte à côte (fragment court) : chaque broche passe alors à la moitié de l'écart de la
+//     ligne centrale, au lieu d'être sur cette ligne comme dans une paire l'une derrière l'autre ;
+//   • 2 points par mm d'entraxe sous la valeur préférée eb (8 mm : 4 points ; 6,5 mm : 7 points) : des broches plus
+//     proches tiennent moins bien la rotation du fragment ; 1 point par mm au-dessus (guide plus long) ;
+//   • 1 point par degré de rotation β des broches autour de l'os jusqu'à 20°, puis 3 points par degré au-delà : à
+//     β = 0, le chirurgien fore droit devant lui, perpendiculairement à la face d'appui du guide ; au-delà de 20°, la
+//     broche entre loin de la face exposée par l'abord et le guide doit s'étendre pour porter son manchon.
+// Chaque fragment compte pour lui-même : le coût total est la somme des deux paires, plus l'écart et la rotation.
+// La 2e broche d'un fragment est derrière la 1re le long de l'os (« axiale ») ou, sur un fragment court, côte à côte
+// au même niveau (« transversale », au plus 60 % de la largeur de l'os). Dans les deux cas, la distance entre les deux
+// axes vaut exactement l'écart choisi (sur un os courbe comme le radius, la 2e broche suit la ligne centrale).
 // Direction : vers la face d'appui, tournée autour de l'os de β (0, ±5°… ±45°) pour éviter le cartilage et les os
 // voisins. Les broches distales sont forées avec l'inverse de la correction : toutes sont parallèles après la
-// correction. Chaque position est évaluée une seule fois (cache).
+// correction. Si aucun β ne permet le retrait du guide, les broches sont inclinées de γ le long de l'os et les manchons
+// distaux raccourcis : ce sont des solutions de secours, essayées dans cet ordre, pas des choix de confort.
+// Recherche : les positions sont essayées par coût croissant et la recherche s'arrête dès qu'elle ne peut plus faire
+// mieux que le meilleur placement trouvé (séparation et évaluation) ; chaque position est évaluée une seule fois (cache).
+const MALUS_PLUS_PRES = 2, MALUS_PLUS_LOIN = 1, MALUS_DECALAGE = 3, MALUS_COTE_A_COTE = 10, MALUS_ECART = 2, MALUS_ECART_PLUS = 1;
+const coutRotation = (beta) => { const b = Math.abs(beta); return b <= 20 ? b : 20 + 3 * (b - 20); };
 function placerBroches(g) {
   const { u, face, Tinv, largeur } = g;
   // direction des broches proximales : vers l'os depuis la face d'appui, tournée de β autour de l'os, puis inclinée de γ
@@ -1158,37 +1231,103 @@ function placerBroches(g) {
     const e0 = Math.ceil(g.plaqueProx.demi[0] + RAYON_MANCHON + 1.5);
     for (let e = e0; e <= e0 + 16; e += 2) if (!es.includes(e)) es.push(e);
   }
+  // vis de la plaque : positions au milieu de chaque intervalle entre le trait et la 1re vis, entre deux vis voisines,
+  // et juste après la dernière vis (une broche y est la plus loin possible des vis)
+  const vis = g.vis;
+  if (vis) {
+    const libre = vis.rb + vis.rv + vis.marge, bornes = [0, ...vis.distances];
+    bornes.forEach((a, k) => {
+      const b = k + 1 < bornes.length ? bornes[k + 1] : a + 2 * libre + 2;
+      const m = Math.round(5 * (a + b)) / 10;
+      if (m >= 3 && !es.includes(m)) es.push(m);
+    });
+  }
+  // entraxes essayés, les mêmes pour les deux paires ; l'entraxe minimal laisse les deux manchons (Ø 5,8 mm) côte à côte
+  const ecMin = Math.max(INSTRUMENT.ecartBrochesMin, 2 * RAYON_MANCHON + 0.7);
+  const ecPref = Math.max(INSTRUMENT.ecartBroches, ecMin);
+  const coutEcart = (ec) => (ec <= ecPref ? MALUS_ECART * (ecPref - ec) : MALUS_ECART_PLUS * (ec - ecPref));
+  const auto = [ecPref, 10, 8, ecMin, ...(vis ? [vis.pas, 2 * vis.pas] : [])].filter((x) => x >= ecMin - 1e-9 && x <= 20 + 1e-9);
+  const ecartsAuto = [...new Set(auto.map((x) => Math.round(10 * x) / 10))].sort((a, b) => coutEcart(a) - coutEcart(b) || b - a);
   const decalages = [0, 2, -2, 4, -4].filter((x) => Math.abs(x) <= 0.2 * largeur);
-  const cache = new Map();
-  const candidat = (frag, orient, dd, t, e, x) => {
-    const cle = `${frag}|${orient}|${e}|${x.toFixed(2)}`;
-    let r = cache.get(cle);
-    if (!r) {
-      const pt = V.add(g.centre(frag, e), V.mul(t, x));
+  // positions (e, x) de la 1re broche, par coût croissant (à coût égal : la moins décalée, puis la plus proche de la
+  // coupe)
+  const cout = (e, x) => (e < ePref ? MALUS_PLUS_PRES * (ePref - e) : MALUS_PLUS_LOIN * (e - ePref)) + MALUS_DECALAGE * Math.abs(x);
+  const positions = es.flatMap((e) => decalages.map((x) => ({ e, x, c: cout(e, x) })))
+    .sort((a, b) => a.c - b.c || Math.abs(a.x) - Math.abs(b.x) || a.e - b.e);
+  const cache = new Map(), centres = new Map();
+  // centre de la section à e mm de la coupe : indépendant de l'orientation des broches, calculé une seule fois
+  const centreDe = (frag, e) => { const k = `${frag}|${e}`; let c = centres.get(k); if (!c) { c = g.centre(frag, e); centres.set(k, c); } return c; };
+  // contrôle d'une broche (point de son axe pt, direction dd), mis en cache
+  const evaluer = (frag, orient, dd, pt) => {
+    const cle = `${frag}|${orient}|${pt.map((c) => c.toFixed(2)).join(',')}`;
+    let ev = cache.get(cle);
+    if (!ev) {
       const propres = frag === 'proximal' ? g.plansProx : g.plansDist;
-      r = { pt, ev: evaluerBroche(pt, dd, { ...g.ctx, plans: propres, autresPlans: (g.tousPlans || []).filter((x) => !propres.includes(x)), distal: frag === 'distal',
-        plaque: frag === 'proximal' ? g.plaqueProx : g.plaqueDist }) };
-      cache.set(cle, r);
+      // extrémité de l'os : la broche reste à DISTANCE_MIN_EXTREMITE_MM au moins du bout de son fragment, mesuré le
+      // long de l'axe du fragment comme à l'étape 7 (marge de 0,5 mm pour les arrondis)
+      const bout = g.bouts ? (frag === 'proximal' ? V.dot(pt, u) - g.bouts.proximal : g.bouts.distal - V.dot(pt, g.v)) : Infinity;
+      ev = bout < DISTANCE_MIN_EXTREMITE_MM + 0.5
+        ? { ok: false, raison: `à ${bout.toFixed(1)} mm de l'extrémité de l'os (minimum ${DISTANCE_MIN_EXTREMITE_MM} mm)` }
+        : evaluerBroche(pt, dd, { ...g.ctx, plans: propres, autresPlans: (g.tousPlans || []).filter((x) => !propres.includes(x)), distal: frag === 'distal',
+          plaque: frag === 'proximal' ? g.plaqueProx : g.plaqueDist });
+      // vis de la plaque : assez d'os entre la broche et chaque vis, dans la configuration corrigée
+      if (ev.ok && vis) {
+        const dg = degagementVis(vis, frag, ev.entree, ev.sortie);
+        ev = dg < vis.marge - 1e-9 ? { ok: false, raison: `à ${Math.max(dg, 0).toFixed(1).replace('.', ',')} mm d'une vis de la plaque (minimum ${String(vis.marge).replace('.', ',')} mm)` } : { ...ev, degagementVis: dg };
+      }
+      cache.set(cle, ev);
     }
-    return r;
+    return ev;
   };
-  const paire = (frag, orient, d, hauteurManchon) => {
-    let meilleur = null;
+  // points des deux broches d'une paire : la 1re à e de la coupe, décalée de x ; la 2e à exactement « ecart » de la 1re
+  const pointsPaire = (frag, dd, t, type, ecart, e, x) => {
+    const c1 = centreDe(frag, e);
+    if (type === 'transversale') return [V.add(c1, V.mul(t, x + ecart / 2)), V.add(c1, V.mul(t, x - ecart / 2))];
+    const p1 = V.add(c1, V.mul(t, x));
+    // direction le long de l'os (de la section à e à celle à e + ecart), sans sa composante le long des broches : la
+    // distance entre les deux axes parallèles vaut alors exactement l'écart
+    const a = V.sub(centreDe(frag, e + ecart), c1);
+    const aPerp = V.norm(V.sub(a, V.mul(dd, V.dot(a, dd))));
+    return [p1, V.add(p1, V.mul(aPerp, ecart))];
+  };
+  // paire valable la moins coûteuse d'un fragment pour un écart donné (l'une derrière l'autre ou côte à côte), en ne
+  // regardant que les positions qui coûtent moins que « plafond » ; à défaut, la paire qui a le plus de broches valables
+  const paire = (frag, orient, d, hauteurManchon, ecart, plafond) => {
+    let meilleur = null, valable = null;
     const dd = frag === 'proximal' ? d : M3.mv(Tinv.R, d);
     const t = V.norm(V.cross(dd, frag === 'proximal' ? u : g.v));         // ⊥ à la broche et à l'os
-    for (const x of decalages) {
-      for (const e of es) {
-        const c = candidat(frag, orient, dd, t, e, x);
-        const ev = [c.ev.ok && !manchonLibre(c.ev, dd, g.tours, hauteurManchon) ? { ok: false, raison: 'manchon contre la tour de fente' } : c.ev];
-        const r = { ok: ev[0].ok, pts: [c.pt], dir: dd, ev, e, decalage: x, nOk: ev[0].ok ? 1 : 0, hauteurManchon };
-        if (r.ok) return r;
-        if (!meilleur) meilleur = r;
+    for (const type of ['axiale', 'transversale']) {
+      // côte à côte plus large que 60 % de l'os : les deux broches sortiraient de la diaphyse
+      if (type === 'transversale' && ecart > 0.6 * largeur) continue;
+      const malus = type === 'transversale' ? MALUS_COTE_A_COTE : 0;
+      for (const { e, x, c } of positions) {
+        if (c + malus >= Math.min(plafond, valable ? valable.cout : Infinity)) break;    // ne peut plus faire mieux
+        const pts = pointsPaire(frag, dd, t, type, ecart, e, x);
+        const ev = pts.map((pt) => {
+          const r = evaluer(frag, orient, dd, pt);
+          return r.ok && !manchonLibre(r, dd, g.tours, hauteurManchon) ? { ok: false, raison: 'manchon contre la tour de fente' } : r;
+        });
+        const nOk = ev.filter((y) => y.ok).length;
+        const r = { ok: nOk === 2, pts, dir: dd, ev, e, ecart, disposition: type, decalage: x, nOk, hauteurManchon, cout: c + malus };
+        if (r.ok) { valable = r; break; }
+        if (!meilleur || nOk > meilleur.nOk) meilleur = r;
       }
     }
-    return meilleur || { ok: false, pts: [], dir: dd, ev: [], e: 0, decalage: 0, nOk: 0, hauteurManchon };
+    return valable || meilleur || { ok: false, pts: [], dir: dd, ev: [], e: 0, ecart, disposition: 'axiale', decalage: 0, nOk: 0, hauteurManchon, cout: Infinity };
+  };
+  // mémoire des paires : une paire valable est la meilleure possible et sert pour tout plafond ; un échec n'est réutilisé
+  // que pour un plafond plus bas que celui avec lequel il a été cherché
+  const memo = new Map();
+  const paireMemo = (frag, orient, d, h, ecart, plafond = Infinity) => {
+    const k = `${frag}|${orient}|${h}|${ecart}`;
+    const m = memo.get(k);
+    if (m && (m.r.ok || m.plafond >= plafond)) return m.r;
+    const r = paire(frag, orient, d, h, ecart, plafond);
+    memo.set(k, { r, plafond });
+    return r;
   };
   // manchons de 15 mm (guidage ≈ 0,9°) ; si un manchon heurte la tour de fente (broches très inclinées d'un grand coin),
-  // ils sont raccourcis à 10 puis 8 mm (≈ 1,4°). La broche proximale garde 15 mm : calculée une fois par orientation.
+  // ils sont raccourcis à 10 puis 8 mm (≈ 1,4°). La paire proximale garde 15 mm.
   // Retrait du guide de coupe : après la coupe des ponts, chaque moitié sort le long de ses broches. Il faut qu'au moins
   // une moitié s'éloigne de l'autre en sortant (sinon elles se heurtent dans la fente de séparation, 0,8 mm de jeu sur
   // 15 à 20 mm de course) : dérive vers l'autre moitié ≤ RETRAIT_DERIVE_MAX (≈ 2°) pour l'une des deux.
@@ -1198,26 +1337,60 @@ function placerBroches(g) {
   // sont inclinées de γ = ± 10 puis ± 20° le long de l'os : la moitié correspondante recule alors en sortant.
   const BETAS = [0, 5, -5, 10, -10, 15, -15, 20, -20, 25, -25, 30, -30, 35, -35, 40, -40, 45, -45];
   const GAMMAS = [0, 10, -10, 20, -20];
-  const prox = new Map();
-  let choix = null;
-  for (const exigerRetrait of [true, false]) {
-    for (const gamma of exigerRetrait ? GAMMAS : [0]) {
-      for (const hauteur of [15, 10, 8]) {
-        for (const beta of BETAS) {
-          const d = dirProx(beta, gamma), orient = `${beta}|${gamma}`;
-          if (exigerRetrait && !retirable(d)) continue;
-          if (!prox.has(orient)) prox.set(orient, paire('proximal', orient, d, 15));
-          const pp = prox.get(orient);
-          if (!pp.ok && choix && choix.pp.ok) continue;                  // une orientation meilleure existe déjà
-          const pd = paire('distal', orient, d, hauteur);
-          const score = (pp.ok ? 10 : pp.nOk || 0) + (pd.ok ? 10 : pd.nOk || 0);
-          if (!choix || score > choix.score) choix = { beta, gamma, pp, pd, score, retrait: retirable(d) };
-          if (pp.ok && pd.ok) return choix;
+  // Recherche pour une liste d'entraxes : placement de plus petit coût, avec le même entraxe pour les deux paires, pour
+  // chaque solution de secours (retrait, γ, hauteur des manchons) prise dans l'ordre. β est rangé par |β| croissant :
+  // dès que la rotation seule coûte autant que le meilleur placement trouvé, aucun β suivant ne peut faire mieux ; les
+  // entraxes sont rangés par coût croissant.
+  const chercher = (ecarts) => {
+    for (const exigerRetrait of [true, false]) {
+      for (const gamma of exigerRetrait ? GAMMAS : [0]) {
+        for (const hauteur of [15, 10, 8]) {
+          let meilleur = null;
+          for (const beta of BETAS) {
+            const cRot = coutRotation(beta);
+            if (meilleur && cRot >= meilleur.cout) break;
+            const d = dirProx(beta, gamma), orient = `${beta}|${gamma}`;
+            if (exigerRetrait && !retirable(d)) continue;
+            for (const ec of ecarts) {
+              const base = cRot + coutEcart(ec);
+              const plafond = meilleur ? meilleur.cout - base : Infinity;
+              if (plafond <= 0) break;                     // entraxes suivants : encore plus chers
+              const pp = paireMemo('proximal', orient, d, 15, ec, plafond);
+              if (!pp.ok) continue;
+              const pd = paireMemo('distal', orient, d, hauteur, ec, plafond - pp.cout);
+              if (!pd.ok) continue;
+              const c = base + pp.cout + pd.cout;
+              if (!meilleur || c < meilleur.cout) meilleur = { beta, gamma, pp, pd, score: 20, retrait: retirable(d), cout: c };
+            }
+          }
+          if (meilleur) return meilleur;
         }
       }
     }
+    // aucun placement complet : celui qui a le plus de broches valables, toujours avec le même entraxe pour les deux
+    // paires (signalé incomplet)
+    let partiel = null;
+    for (const hauteur of [15, 10, 8]) {
+      for (const beta of BETAS) {
+        const d = dirProx(beta, 0), orient = `${beta}|0`;
+        for (const ec of ecarts) {
+          const pp = paireMemo('proximal', orient, d, 15, ec), pd = paireMemo('distal', orient, d, hauteur, ec);
+          const score = (pp.ok ? 10 : pp.nOk || 0) + (pd.ok ? 10 : pd.nOk || 0);
+          if (!partiel || score > partiel.score) partiel = { beta, gamma: 0, pp, pd, score, retrait: retirable(d) };
+        }
+      }
+    }
+    return partiel;
+  };
+  // entraxe imposé : la valeur eb exactement ; impossible -> entraxe automatique, signalé
+  if (Math.round(INSTRUMENT.ecartMode) === 1) {
+    const impose = Math.round(10 * clamp(INSTRUMENT.ecartBroches, ecMin, 20)) / 10;
+    const r = chercher([impose]);
+    if (r && r.pp.ok && r.pd.ok) return { ...r, mode: 'imposé', impose };
+    const r2 = chercher(ecartsAuto);
+    return { ...r2, mode: 'imposé', impose, imposeImpossible: true };
   }
-  return choix;
+  return { ...chercher(ecartsAuto), mode: 'automatique' };
 }
 
 // ------------------------------------- contraintes chirurgicales (biologiques) au niveau de la coupe --
@@ -1797,18 +1970,32 @@ function planifierBase(model, cas, opts = {}) {
       : centreAxe;
     // zone de la plaque (option) : dans la configuration corrigée ; pour le fragment distal, ramenée avant la correction
     const plaque = INSTRUMENT.plaqueLongueur > 0 ? zonePlaque(main.pos, plans, T, centre('proximal', 0), u, face) : null;
+    // bouts de l'os le long de l'axe de chaque fragment (proximal : vers −u ; distal : vers +v)
+    const bouts = { proximal: Infinity, distal: -Infinity };
+    for (let i = 0; i < main.pos.length; i += 3) {
+      const q = [main.pos[i], main.pos[i + 1], main.pos[i + 2]];
+      bouts.proximal = Math.min(bouts.proximal, V.dot(q, u)); bouts.distal = Math.max(bouts.distal, V.dot(q, v));
+    }
+    // vis de la plaque (option) : distances mesurées depuis le centre du trait, le long de l'os corrigé (axe proximal,
+    // orienté vers le fragment proximal) ; les broches distales sont ramenées dans la configuration corrigée par T
+    const vp = visPlaque();
+    const c0Trait = centre('proximal', 0);
+    const axeVersProx = V.mul(u, Math.sign(V.dot(V.sub(centre('proximal', 10), c0Trait), u)) || -1);
+    const visG = vp ? { ...vp, c0: c0Trait, axeProx: axeVersProx, T, rb: INSTRUMENT.broche / 2, rv: vp.diametre / 2 } : null;
     const pl = placerBroches({
-      u, v, face, Tinv, largeur: secK.largeur, centre, tours: toursFente(plans, face, main.pos, main.idx, secK.largeur, sections),
+      u, v, face, Tinv, largeur: secK.largeur, centre, bouts, tours: toursFente(plans, face, main.pos, main.idx, secK.largeur, sections),
       plansProx: [plans[0]], plansDist: [plans[plans.length - 1]], tousPlans: plans,
-      plaqueProx: plaque, plaqueDist: plaque ? boiteTransformee(Tinv, plaque) : null,
+      plaqueProx: plaque, plaqueDist: plaque ? boiteTransformee(Tinv, plaque) : null, vis: visG,
       ctx: { osPos: proche(main.pos), osNrm: proche(nrmOs, main.pos), art: proche(art), voisins: voisinsProches.map((x) => x.pts), demiLargeur: secK.largeur / 2 },
     });
+    // os gardé entre les broches et les vis de la plaque (le plus petit des quatre), dans la configuration corrigée
+    const degVis = visG ? Math.min(...[...pl.pp.ev, ...pl.pd.ev].map((ev) => (ev.ok && Number.isFinite(ev.degagementVis) ? ev.degagementVis : Infinity))) : null;
     const mk = (frag, pt, dir, h) => ({ fragment: frag, point: pt, dir, hauteurManchon: h });
     const brochesReduction = [
       ...pl.pp.pts.map((pt) => mk('proximal', pt, pl.pp.dir, 15)),
       ...pl.pd.pts.map((pt) => mk('distal', pt, pl.pd.dir, pl.pd.hauteurManchon)),
     ];
-    // une broche par fragment (format v2.1 de la prescription : P1, D1)
+    // une broche représentative par fragment (format v2.1 de la prescription) ; les quatre sont dans brochesReduction
     const broches = ['proximal', 'distal'].map((fr_) => brochesReduction.find((x) => x.fragment === fr_)).filter(Boolean);
     const brochesApres = brochesReduction.map((bb) => (bb.fragment === 'distal' ? { ...bb, point: RT.apply(T, bb.point), dir: M3.mv(T.R, bb.dir) } : { ...bb }));
     const alertesK = [];
@@ -1824,9 +2011,21 @@ function planifierBase(model, cas, opts = {}) {
     }
     if (pl.gamma) alertesK.push(`broches inclinées de ${Math.abs(pl.gamma)}° le long de l'os (vers ${pl.gamma > 0 ? 'distal' : 'proximal'}) pour que le guide de coupe se retire en deux moitiés`);
     if (pl.retrait === false) alertesK.push('orientation des broches imposée par le cartilage ou les os voisins : les deux moitiés du guide de coupe ne peuvent pas sortir l\'une sans heurter l\'autre');
-    if (pl.pd.ok && pl.pd.hauteurManchon < 15) alertesK.push(`manchon distal raccourci à ${pl.pd.hauteurManchon} mm (broche très inclinée : guidage moins précis)`);
+    if (pl.pd.ok && pl.pd.hauteurManchon < 15) alertesK.push(`manchons distaux raccourcis à ${pl.pd.hauteurManchon} mm (broches très inclinées : guidage moins précis)`);
+    if (pl.imposeImpossible) {
+      const vf = (x) => String(x).replace('.', ',');
+      alertesK.push(`entraxe imposé de ${vf(pl.impose)} mm impossible (règles de sécurité${visG ? ' ou vis de la plaque' : ''}) : ${pl.pp.ok && pl.pd.ok
+        ? `entraxe automatique de ${vf(pl.pp.ecart)} mm retenu pour les deux paires` : 'aucun entraxe automatique ne convient non plus (placement incomplet)'}`);
+    }
+    if (visG) {
+      const dv = visG.distances.map((x) => x.toFixed(1).replace('.', ',')).join(', ');
+      alertesK.push(pl.pp.ok && pl.pd.ok
+        ? `vis de la plaque (${visG.distances.length} par fragment, à ${dv} mm du trait) : broches entre les vis, au moins ${Number.isFinite(degVis) ? degVis.toFixed(1).replace('.', ',') : '?'} mm d'os avec la vis la plus proche, même si la plaque se pose exactement sur le guide de réduction`
+        : `vis de la plaque (à ${dv} mm du trait) : pas de place pour les broches entre les vis ; changer l'entraxe, la plaque ou retirer les broches avant de visser`);
+    }
     for (const [nomF, pr_] of [['proximal', pl.pp], ['distal', pl.pd]]) {
-      if (pr_.ok && pr_.decalage) alertesK.push(`broche du fragment ${nomF} décalée de ${Math.abs(pr_.decalage)} mm de la ligne centrale de l'os (cartilage ou os voisin évités)`);
+      if (pr_.ok && pr_.disposition === 'transversale') alertesK.push(`fragment ${nomF} court : ses 2 broches sont côte à côte (écart ${pr_.ecart} mm)`);
+      if (pr_.ok && pr_.decalage) alertesK.push(`broches du fragment ${nomF} décalées de ${Math.abs(pr_.decalage)} mm de la ligne centrale de l'os (cartilage ou os voisin évités)`);
     }
     const charniereConservee = ab.charniere && regle !== 2 && Math.abs(alpha) < DEROTATION_MIN && cp.h <= PONT_MAX + 1e-9;
     const coinMixte = kind === 'fermeture' && cp.h > PONT_MAX + 1e-9;
@@ -1869,10 +2068,13 @@ function planifierBase(model, cas, opts = {}) {
       // compensation que transformation_reelle de l'étape 7 : os, broches et guide de réduction coïncident)
       traitScie: kind === 'fermeture' && plans.length === 2 ? INSTRUMENT.lame : 0,
       plaque,
-      placementBroches: { beta: pl.beta, eProx: pl.pp.e, eDist: pl.pd.e,
-        decalageProx: pl.pp.decalage, decalageDist: pl.pd.decalage,
+      placementBroches: { beta: pl.beta, eProx: pl.pp.e, eDist: pl.pd.e, ecartProx: pl.pp.ecart, ecartDist: pl.pd.ecart,
+        dispositionProx: pl.pp.disposition, dispositionDist: pl.pd.disposition, decalageProx: pl.pp.decalage, decalageDist: pl.pd.decalage,
         retraitLibre: pl.retrait !== false, gamma: pl.gamma || 0,
+        entraxeMode: pl.mode || 'automatique', entraxe: pl.pp.ecart, entraxeImpose: pl.impose ?? null, imposeImpossible: !!pl.imposeImpossible,
+        degagementVis: degVis !== null && Number.isFinite(degVis) ? degVis : null,
         ok: !!(pl.pp.ok && pl.pd.ok) },
+      visPlaque: visG ? { ...vp, centreTrait: c0Trait, axeProximal: axeVersProx } : null,
       alertes: alertesK, sectionCoupe: secK,
       derotation: alpha, axeDerotation: axeDer, torsionApres: mesuresTorsion(bone, Lc).torsion3D, torsionApresAngle: torApresAngle, torsionCible: torCible,
       angleBroches: V.angle(broches[0].dir, broches[broches.length - 1].dir),
@@ -1969,7 +2171,7 @@ export function prescription(P, kind, extra = {}) {
       // os voisin sur le trajet de la lame par la face du coin (« la fibula »…) : l'étape 7 ne construit alors pas de guide
       voisin_sur_lame: O.abordNonUsuel ? (O.voisinSurLame || null) : null,
       charniere_profondeur_mm: r(O.h ?? CHARNIERE_RETRAIT, 2), coin_mixte: !!O.coinMixte,
-      configuration_broches: '1+1',
+      configuration_broches: '2+2',
       // radius : compromis équilibré entre angle articulaire et angle entre les axes (cibles décalées, en degrés)
       compromis_radius: P.equilibre && (P.equilibre.dF || P.equilibre.dS) ? { decalage_cible_LDRA_deg: P.equilibre.dF, decalage_cible_CdDRA_deg: P.equilibre.dS, pire_ecart_avant_sd: P.equilibre.avant, pire_ecart_apres_sd: P.equilibre.apres } : null,
       recommandation: P.recommandation ? { type_coin: P.recommandation.kind, critere_decisif: P.recommandation.decisif } : null,
@@ -1988,12 +2190,24 @@ export function prescription(P, kind, extra = {}) {
       T_4x4: RT.toRows4(O.T).map((l) => l.map((x) => r(x, 6))), T_angulaire_4x4: RT.toRows4(O.Tang).map((l) => l.map((x) => r(x, 6))) },
     broches: O.broches.map((bb) => ({ fragment: bb.fragment, point_axe: p3(bb.point), direction: p3(V.norm(bb.dir)), diametre_mm: INSTRUMENT.broche })),
     angle_entre_broches_deg: r(O.angleBroches),
-    // système de réduction (CT-CORA3D) : 2 broches (1 par fragment) forées à travers le guide de coupe ; après la
-    // correction planifiée, elles sont toutes parallèles et le guide de réduction s'enfile dessus (6 degrés de liberté)
+    // système de réduction (CT-CORA3D) : 4 broches (2 par fragment) forées à travers le guide de coupe ; après la
+    // correction planifiée, elles sont toutes parallèles et le guide de réduction s'enfile dessus. Il bloque 5 degrés
+    // de liberté de chaque fragment ; le 6e (glissement le long des broches) est tenu par le contact des manchons sur
+    // l'os et la fixation provisoire.
     broches_reduction: O.brochesReduction.map((bb) => ({ fragment: bb.fragment, point_axe: p3(bb.point), direction: p3(V.norm(bb.dir)), diametre_mm: INSTRUMENT.broche,
       hauteur_manchon_mm: bb.hauteurManchon || 15 })),
     placement_broches: { rotation_deg: O.placementBroches.beta, inclinaison_deg: O.placementBroches.gamma || 0, distance_coupe_mm: [r(O.placementBroches.eProx, 1), r(O.placementBroches.eDist, 1)],
+      disposition: [O.placementBroches.dispositionProx, O.placementBroches.dispositionDist], ecart_mm: [O.placementBroches.ecartProx, O.placementBroches.ecartDist],
+      // entraxe : 'automatique' (optimisé) ou 'imposé' (valeur du chirurgien) ; toujours le même pour les deux paires
+      entraxe_mode: O.placementBroches.entraxeMode || 'automatique', entraxe_impose_mm: O.placementBroches.entraxeImpose ?? null,
+      entraxe_impose_impossible: !!O.placementBroches.imposeImpossible,
+      degagement_vis_mm: O.placementBroches.degagementVis === null || O.placementBroches.degagementVis === undefined ? null : r(O.placementBroches.degagementVis, 2),
       contraintes_respectees: O.placementBroches.ok },
+    // vis de la plaque du chirurgien (option) : distances au trait le long de l'os corrigé, de chaque côté ; l'étape 7
+    // contrôle sur le guide construit que chaque broche garde au moins marge_mm d'os avec chaque vis
+    vis_plaque: O.visPlaque ? { par_fragment: O.visPlaque.distances.length, pas_mm: O.visPlaque.pas, espace_central_mm: O.visPlaque.espaceCentral,
+      diametre_mm: O.visPlaque.diametre, marge_mm: O.visPlaque.marge, distances_coupe_mm: O.visPlaque.distances.map((x) => r(x, 2)),
+      centre_trait: p3(O.visPlaque.centreTrait), axe_proximal: p3(V.norm(O.visPlaque.axeProximal)) } : null,
     guide_reduction: { broches_apres_correction: O.brochesApres.map((bb) => ({ fragment: bb.fragment, point_axe: p3(bb.point), direction: p3(V.norm(bb.dir)) })) },
     // zone laissée libre pour la plaque (option) : pavé dans la configuration corrigée ; l'étape 7 fait passer la barre du
     // guide de réduction au-dessus (la plaque se glisse de côté dessous et se visse, guide en place)
@@ -2113,16 +2327,16 @@ function planifierUlnaA(model, P, kind, niveauDemande) {
     const q = V.add(C, V.mul(d, frag === 'proximal' ? -e : e));
     return milieuSection(pos, idx, q, d, ref, 15) || q;
   };
-  // broches de l'ulna : parallèles (pas de guide de réduction de l'ulna : elle suit le radius, que son guide de
-  // réduction tient) ; elles ne servent qu'à fixer le guide de coupe de l'ulna
+  // broches de l'ulna : 2 par fragment, parallèles (pas de guide de réduction de l'ulna : elle suit le radius, que son
+  // guide de réduction tient) ; elles ne servent qu'à fixer le guide de coupe de l'ulna
   const pl = placerBroches({ u: d, v: d, face, Tinv: RT.I(), largeur, centre, tours, plansProx: plans, plansDist: plans, tousPlans: plans,
     ctx: { osPos: proche(pos), osNrm: proche(nrm), art: Float32Array.from(bouts), voisins: [proche(P.main.pos), Float32Array.from(ptsBroches)], demiLargeur: largeur / 2 } });
   const broches = [];
-  if (pl?.pp?.pts.length) broches.push({ fragment: 'proximal', point: pl.pp.pts[0], dir: pl.pp.dir, hauteurManchon: 15 });
-  if (pl?.pd?.pts.length) broches.push({ fragment: 'distal', point: pl.pd.pts[0], dir: pl.pd.dir, hauteurManchon: pl.pd.hauteurManchon });
+  for (const pt of pl?.pp?.pts || []) broches.push({ fragment: 'proximal', point: pt, dir: pl.pp.dir, hauteurManchon: 15 });
+  for (const pt of pl?.pd?.pts || []) broches.push({ fragment: 'distal', point: pt, dir: pl.pd.dir, hauteurManchon: pl.pd.hauteurManchon });
   const alertes = [];
   for (const [frag, pr_] of [['proximal', pl?.pp], ['distal', pl?.pd]]) {
-    if (!pr_?.ok) alertes.push(`broche ${frag} de l'ulna : ${pr_?.ev?.[0]?.raison || 'aucune position possible'}`);
+    if (!pr_?.ok) alertes.push(`broches du fragment ${frag} de l'ulna : ${pr_?.ev?.find((x) => !x.ok)?.raison || 'aucune position possible'}`);
   }
   if (pl && Math.abs(pl.beta) > 0) alertes.push(`broches de l'ulna tournées de ${pl.beta}° autour de l'os (radius ou ses broches évités)`);
   // écart entre les deux bouts de l'ulna après la correction (l'ulna distale suit le radius) : attendu, à signaler
@@ -2177,7 +2391,7 @@ export function prescriptionUlna(P, kind, U, extra = {}) {
     repere: R && R.miroir ? 'X latéral, Y proximal, Z caudal (repère du maillage ; membre gauche mis en miroir)' : 'X latéral, Y proximal, Z caudal (repère du maillage)',
     deformite: { theta_deg: r(P.theta), suit: 'radius' },
     strategie: { type_coin: 'section', regle_paley: null, abord: 'caudo-latéral', abord_non_usuel: false, faisable_abord_usuel: true,
-      voisin_sur_lame: null, charniere_profondeur_mm: 0, coin_mixte: false, configuration_broches: '1+1', osteotomie_complete: true,
+      voisin_sur_lame: null, charniere_profondeur_mm: 0, coin_mixte: false, configuration_broches: '2+2', osteotomie_complete: true,
       suit_os: 'radius', type_coin_premier_os: kind, niveau_coupe_mm: r(U.niveau, 1), niveau_coupe_fraction: r(U.fraction, 3) },
     charniere: { point: p3(U.centre), direction: p3(hh), d_mm: 0, marge_mm: 0, axe_correction_point: p3(U.centre) },
     plans_coupe: U.plans.map((pl) => ({ point: p3(pl.p), normale: p3(V.norm(pl.n)), profondeur: 'complete' })),

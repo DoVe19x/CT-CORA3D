@@ -377,7 +377,7 @@ async function construireGuide() {
     const info = await lireJSON(`/api/cora/guide?dossier=${encodeURIComponent(dossier)}`);
     const meshes = {};
     const liste = [['proximal', 'guide_coupe_proximal.bin'], ['distal', 'guide_coupe_distal.bin'], ['ponts', 'guide_coupe_ponts.bin'],
-      ['reduction', 'guide_reduction.bin'], ['cale', 'cale_ouverture.bin']];
+      ['reduction', 'guide_reduction.bin']];
     for (const [k, n] of liste) {
       if (info.disponibles.includes(n)) meshes[k] = await lireMaillage(fichierGuide(dossier, n));
     }
@@ -733,7 +733,7 @@ function renderStrategie() {
     ? `≤ ${PONT_MAX} mm : pont d'os qui plie (charnière conservée). Au-delà : coin mixte, ostéotomie complète ; au centre, coin neutre (longueur conservée). Actuellement : ${O.coinMixte ? 'coin mixte' : O.charniereConservee ? 'charnière conservée' : 'ostéotomie complète'}, longueur ${O.deltaOperation >= 0 ? '+' : '−'}${fr(Math.abs(O.deltaOperation), 1)} mm.`
     : `Coin d'ouverture : la charnière reste au plus à ${CHARNIERE_OUVERTURE_MAX} mm de la corticale convexe (au-delà, la partie convexe devrait se chevaucher). Actuellement : ${O.charniereConservee ? 'charnière conservée' : 'ostéotomie complète'}, longueur +${fr(Math.abs(O.deltaOperation), 1)} mm.`);
   const broches = h('div', { class: 'case-group' }, h('span', { class: 'case-lbl' }, 'Broches de réduction'),
-    h('p', { class: 'strat-note' }, `${NOM_BROCHES}${O.placementBroches.ok ? '' : ' — placement incomplet, voir les alertes (étape 14)'}.`));
+    h('p', { class: 'strat-note' }, `${NOM_BROCHES}${O.placementBroches.ok ? '' : ' : placement incomplet, voir les alertes (étape 14)'}.`));
   const ineg = curseurStrat('s-ineg', 'Membre opéré plus court (+) ou plus long (−)', -20, 20, 1, Sg.inegalite,
     (x) => (x === 0 ? 'égal' : `${x > 0 ? '+' : '−'}${fr(Math.abs(x), 0)} mm`), (x) => { Sg.inegalite = x; replanStrat(); }, 'plus long', 'plus court');
   const croissance = h('label', { class: 'bascule' }, h('input', { type: 'checkbox', checked: Sg.croissance, onchange: (e) => { Sg.croissance = e.target.checked; replanStrat(); } }),
@@ -756,7 +756,10 @@ function renderGuideParams() {
   for (const p of PARAMS_GUIDE) {
     if (p.groupe !== groupe) { groupe = p.groupe; lignes.push(h('tr', {}, h('td', { colspan: 3, class: 'gparams-groupe' }, groupe))); }
     const val = G_[p.cle] ?? p.def;
-    const inp = h('input', { type: 'number', min: p.min, max: p.max, step: p.pas, value: val, 'aria-label': p.nom, class: G_[p.cle] !== undefined ? 'modifie' : '' });
+    // paramètre à choix (mode de l'entraxe…) : liste déroulante, la valeur est le numéro du choix
+    const inp = p.choix
+      ? h('select', { 'aria-label': p.nom, class: G_[p.cle] !== undefined ? 'modifie' : '' }, p.choix.map((txt, i) => h('option', { value: i, selected: i === Math.round(val) }, txt)))
+      : h('input', { type: 'number', min: p.min, max: p.max, step: p.pas, value: val, 'aria-label': p.nom, class: G_[p.cle] !== undefined ? 'modifie' : '' });
     inp.addEventListener('change', () => {
       let x = +inp.value;
       if (!Number.isFinite(x)) x = p.def;
@@ -764,7 +767,7 @@ function renderGuideParams() {
       if (Math.abs(x - p.def) < 1e-9) delete G_[p.cle]; else G_[p.cle] = x;
       renderGuideParams(); replanStrat();
     });
-    lignes.push(h('tr', { title: `${p.nom} : défaut ${fr(p.def, p.pas < 0.1 ? 2 : 1)} ${p.unite}, de ${fr(p.min, p.pas < 0.1 ? 2 : 1)} à ${fr(p.max, p.pas < 0.1 ? 2 : 1)}` },
+    lignes.push(h('tr', { title: p.choix ? `${p.nom} : défaut ${p.choix[p.def]}` : `${p.nom} : défaut ${fr(p.def, p.pas < 0.1 ? 2 : 1)} ${p.unite}, de ${fr(p.min, p.pas < 0.1 ? 2 : 1)} à ${fr(p.max, p.pas < 0.1 ? 2 : 1)}` },
       h('td', {}, h('b', {}, p.sym), ` ${p.nom}`), h('td', {}, inp), h('td', {}, p.unite)));
   }
   const n = Object.keys(G_).length;
@@ -1066,7 +1069,7 @@ function renderHelp() {
       li('CORA de chaque vue : composantes F (frontale) et S (sagittale). Mêmes niveaux = une seule angulation oblique.'),
       li('En 3D : <b>angle vrai θ</b> (tan²θ = tan²F + tan²S), plan de la déformité (φ), plan bissecteur, <b>ACA oblique</b> (orientation ψ).'),
       li('<b>Règle 1</b> : ostéotomie au CORA, coin de fermeture (charnière concave, 2 traits ⊥ aux axes) ou d\'ouverture (charnière convexe, 1 trait bissecteur). Même angle θ dans les deux cas.'),
-      li('Correction (avec dérotation si la torsion sort de la normale), contrôle dans les deux plans, puis prescription : fentes, charnière, broches de réduction (2 + 2, 1 + 1 ou 1 + 2), parallèles après correction.'),
+      li('Correction (avec dérotation si la torsion sort de la normale), contrôle dans les deux plans, puis prescription : fentes, charnière, 4 broches de réduction (2 par fragment), parallèles après correction.'),
       li('<b>Guides imprimables</b> (étape 14, application CT-CORA3D) : guide de coupe moulé sur l\'os (deux moitiés reliées par des ponts sécables) et guide de réduction, construits et contrôlés par <code>etape7_guide.py</code> ; STL à télécharger.')),
     h('h3', {}, 'Stratégie chirurgicale (panneau « 2 · Stratégie et guide »)'),
     h('ul', {},

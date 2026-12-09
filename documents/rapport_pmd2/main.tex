@@ -1,0 +1,1757 @@
+% Rapport de conception du projet PMD2 CT-CORA3D (ECAM, Master en ingénierie biomédicale, 2026-2027)
+% Compilateur Overleaf : pdfLaTeX. Figures dans images/ ; schémas draw.io modifiables dans schemas/.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+% puces rondes dans les listes et « Figure 1 : » dans les légendes (babel met des tirets par défaut)
+\frenchsetup{StandardItemLabels=true, CustomiseFigTabCaptions=false}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm, headheight=14pt]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage[labelsep=colon, font=small, labelfont=bf]{caption}
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{float}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[skins]{tcolorbox}
+\usepackage{placeins}
+\usepackage{multicol}
+\usepackage[hidelinks]{hyperref}
+
+% pas de coupure de mots en fin de ligne
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em
+
+\definecolor{ecam}{RGB}{31,80,125}
+\definecolor{orangeclair}{RGB}{253,240,226}
+\definecolor{orangefonce}{RGB}{184,97,26}
+\definecolor{bleuclair}{RGB}{232,240,248}
+
+\titleformat{\section}{\Large\bfseries\color{ecam}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{ecam}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.4em}
+\setlist{itemsep=2pt, topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em plus 0.2em}
+\renewcommand{\arraystretch}{1.25}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small CT-CORA3D, projet PMD2}
+\rhead{\small Rapport de conception}
+\cfoot{\thepage}
+
+% encadrés
+\newtcolorbox{info}{colback=bleuclair, colframe=ecam, boxrule=0.6pt, arc=2mm, left=2mm, right=2mm, top=1mm, bottom=1mm}
+\newtcolorbox{attention}{colback=orangeclair, colframe=orangefonce, boxrule=0.6pt, arc=2mm, left=2mm, right=2mm,
+  top=1mm, bottom=1mm}
+
+\newcommand{\fichier}[1]{\texttt{\small #1}}
+\newcommand{\vb}[1]{\boldsymbol{#1}}
+\AtBeginDocument{\renewcommand{\degre}{\ensuremath{^\circ}}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\nolinkurl{https://doi.org/#1}}}
+\newcommand{\Tmax}{T_{\max}}
+
+% une figure simple : #1 largeur (fraction de \linewidth), #2 fichier, #3 légende, #4 étiquette
+\newcommand{\fig}[4]{%
+  \begin{figure}[htbp]\centering
+  \includegraphics[width=#1\linewidth]{images/#2}
+  \caption{#3}\label{#4}
+  \end{figure}}
+
+\begin{document}
+
+% ======================================================================================== page de titre
+\begin{titlepage}
+  \centering
+  {\large\bfseries Project Medical Devices 2\par}
+  \vspace{1.6cm}
+  \includegraphics[width=0.42\textwidth]{images/logo_ecam.png}\par
+  \vspace{1.8cm}
+  {\fontsize{30}{36}\selectfont\bfseries\color{ecam} CT-CORA3D\par}
+  \vspace{0.6cm}
+  {\Large\bfseries Du scanner au guide de coupe imprimable :\\[2pt] planifier la correction d'un os déformé chez le chien\par}
+  \vspace{2.2cm}
+  {\large
+  \begin{tabular}{ll}
+    AHMIDOUCH Mohamed-Amine & 22182 \\
+    BIKASS Imane & 22231 \\
+    VERSTAPPEN Dorian & 21257 \\
+  \end{tabular}\par}
+  \vfill
+  {\normalsize
+  \textbf{Professeurs :} MAAREF Bechir, BORI Edoardo, AUVINET Edouard\\[2pt]
+  \textbf{Option :} Ingénieur de la santé\\[2pt]
+  \textbf{Date de soumission :} 19 décembre 2026\\[10pt]
+  Année académique 2026-2027\par}
+\end{titlepage}
+
+{\small\setlength{\columnsep}{1.2em}\setlength{\parskip}{0pt}
+% marge droite extensible : lignes du sommaire alignées à gauche, sans grands blancs entre les mots
+\makeatletter\renewcommand{\@tocrmarg}{2.55em plus 1fil}
+% sections : même marge extensible, en gras et sans points de conduite
+\renewcommand*{\l@section}[2]{\addpenalty{-\@highpenalty}\vskip 0.8em plus 1pt{\bfseries\def\@dotsep{1000}\@dottedtocline{1}{0em}{1.5em}{#1}{#2}}\nobreak}\makeatother
+\begin{multicols}{2}
+\tableofcontents
+\end{multicols}}
+\newpage
+
+% ======================================================================================== 1
+\section{Introduction}
+
+\subsection{Le problème clinique : les déformations osseuses chez le chien}
+
+Chez le chien, une anomalie de croissance, un traumatisme ou une fracture mal consolidée peut déformer un os long.
+L'os devient penché, arqué ou vrillé sur lui-même. Les cas les plus fréquents touchent la patte arrière (fémur courbé
+qui accompagne la luxation de la rotule, tibia trop incliné, \emph{pes varus} du teckel) et la patte avant (radius
+arqué après une fermeture trop précoce de la physe de l'ulna) \cite{brower2017,petazzoni2012,fox2006}. La déformation
+perturbe l'alignement du membre, répartit mal les charges sur les articulations et peut provoquer une boiterie et une
+usure articulaire précoce.
+
+Pour corriger, le chirurgien vétérinaire réalise une \textbf{ostéotomie correctrice} : il coupe l'os, remet le
+fragment distal dans la bonne orientation, puis le fixe, en général avec une plaque vissée. Tout l'enjeu est de savoir
+\textbf{où couper, comment couper et de combien tourner ou déplacer} le fragment. Une erreur de quelques degrés, une
+translation non prévue ou une torsion mal corrigée peuvent laisser une déformation résiduelle et obliger à réopérer.
+
+\subsection{La planification à partir de l'imagerie}
+
+Le chirurgien prépare l'ostéotomie sur des radiographies, sur un scanner (CT), ou sur les deux. Sur des radiographies
+de face et de profil, il place des repères anatomiques, trace les axes des segments osseux et mesure des angles. Il
+s'appuie sur la méthode CORA (\emph{Center of Rotation of Angulation}) de Paley \cite{paley2002} pour localiser la
+déformation et choisir la coupe. Cette approche a trois limites :
+\begin{itemize}
+  \item l'analyse est faite à la main, vue par vue, alors qu'une déformation est souvent \textbf{oblique} : elle a à la
+  fois une composante de face et une composante de profil \cite{kim2017} ;
+  \item la \textbf{torsion} se voit mal sur une radiographie : un os vrillé et un membre simplement mal posé sur la
+  table donnent presque la même image \cite{apelt2005} ;
+  \item la préparation de guides chirurgicaux sur mesure demande une reconstruction 3D et un travail de conception
+  assistée par ordinateur, fait à la main par un opérateur expérimenté.
+\end{itemize}
+
+Nous avons donc choisi de partir du \textbf{scanner CT}, au format DICOM. Le scanner donne l'os en trois dimensions :
+on peut mesurer ses repères dans un repère propre à l'os, calculer la déformation dans l'espace et étudier la torsion
+séparément.
+
+\subsection{Objectif du projet}
+
+L'objectif de CT-CORA3D est d'\textbf{automatiser toute la chaîne de conception} d'un guide chirurgical sur mesure,
+depuis les images du scanner jusqu'aux fichiers prêts à imprimer. À partir d'une planification validée par le
+chirurgien, le logiciel construit un \textbf{guide de coupe} et un \textbf{guide de réduction}, tenus par quatre
+broches de Kirschner (deux par fragment). Il produit aussi des plans 2D cotés et un mode opératoire.
+
+Comme le rappelle le workflow de l'équipe (figure~\ref{fig:workflow}, section~\ref{sec:workflow}), le but n'est
+\textbf{pas} de proposer à la place du chirurgien le meilleur endroit où couper. Le logiciel apporte une aide
+géométrique : il mesure, calcule les conséquences d'un choix, vérifie qu'il est réalisable selon des règles écrites et
+génère les pièces correspondantes. Le chirurgien garde la décision : type d'ostéotomie, niveau de la coupe, acceptation
+de la stratégie.
+
+\subsection{Cadre du projet et périmètre}
+
+Ce projet est réalisé dans le cadre du cours PMD2 du master en ingénierie de la santé de l'ECAM Bruxelles, durant
+l'année académique 2026-2027. Le tableau~\ref{tab:os} résume les os traités. Le membre pelvien (fémur et tibia) est le cœur
+du projet ; le membre thoracique a été ajouté ensuite (radius, avec un guide pour l'ulna) quand un premier vrai cas de
+patte avant nous a été transmis.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Les os que le logiciel sait planifier (état au 01/12/2026).}
+\label{tab:os}
+\begin{tabularx}{0.92\linewidth}{lYY}
+\toprule
+\textbf{Os} & \textbf{Sur un scanner segmenté} & \textbf{Sur l'os fictif (démonstration)} \\
+\midrule
+fémur, tibia (patte arrière) & planifiable, guides construits & planifiable, guides construits \\
+radius et ulna (patte avant) & planifiable, guides construits (cas A) & planifiable, guides construits \\
+humérus (patte avant) & repères automatiques pas encore fiables & planifiable, guides construits \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La méthode vise les déformations \textbf{à un seul apex} (uniapicales) : l'os est décrit par deux segments droits dont
+les axes se croisent en un CORA. Les déformations à plusieurs apex, les géométries très complexes et les cas où les
+repères ne peuvent pas être trouvés de façon fiable sont signalés comme hors périmètre plutôt que forcés dans un modèle
+simplifié. Au fémur, seules les déformations distales sont traitées ; celles du col (coxa vara ou valga, antéversion)
+relèvent d'une autre ostéotomie.
+
+L'application est un \textbf{prototype de recherche}. Les résultats de ce rapport sont des résultats de calcul et de
+simulation : une validation par impression, essais sur os et comparaison avec un chirurgien reste nécessaire avant
+toute utilisation clinique.
+
+\subsection{Données disponibles}
+
+\begin{itemize}
+  \item \textbf{Un lévrier sain} : trois scanners (hanche-genou, genou-cheville, pied), coupes de 0,625~mm. Le fémur et
+  le tibia sont sains : les déformations y sont simulées.
+  \item \textbf{Un os fictif} : fémur, tibia, fibula, puis humérus, radius et ulna, fabriqués par ordinateur. Ses
+  repères et ses angles sont connus exactement, ce qui permet de mesurer l'erreur du logiciel.
+  \item \textbf{Deux cas cliniques de Zurich}, rendus anonymes (cas A et cas B). Le cas A est un scanner des deux
+  pattes avant d'un chien dont le radius est déformé (586 coupes, pas de 0,5~mm) : c'est le premier vrai cas planifié.
+  Le cas B est un scanner de la colonne, où les fémurs sont coupés : il ne sert pas à la méthode CORA.
+\end{itemize}
+
+\subsection{Plan du rapport}
+
+Le rapport suit le workflow de l'équipe. La section~\ref{sec:etat} présente les principes anatomiques et chirurgicaux
+et l'état de l'art. La section~\ref{sec:fonctionnel} décrit le besoin, le workflow et l'application. La partie~1 du
+workflow, la planification, occupe les sections~\ref{sec:scanner} (du scanner aux mesures) et~\ref{sec:cora}
+(planification CORA en 3D). La partie~2, la génération des guides, est décrite à la section~\ref{sec:guides}. Les
+sections~\ref{sec:essais} et~\ref{sec:limites} présentent les essais numériques, les limites et la suite du projet.
+Chaque partie commence par ses hypothèses, rangées dans un tableau. L'annexe~\ref{ann:T} détaille le calcul du
+décalage $T$ ; l'annexe~\ref{ann:complements} rassemble les tableaux de détail (étapes de l'application, contrôles,
+tests).
+
+% ======================================================================================== 2
+\section{État de l'art et principes biomécaniques}
+\label{sec:etat}
+
+Cette section rappelle les notions d'anatomie et de chirurgie utilisées dans la suite, puis situe le projet par
+rapport aux travaux publiés.
+
+\subsection{Décrire une déformation d'un os long}
+
+Une déformation d'un os long se décrit par trois composantes. Dans le \textbf{plan frontal}, une déviation du
+fragment distal vers le médial est un \emph{varus}, vers le latéral un \emph{valgus}. Dans le \textbf{plan sagittal},
+une angulation à convexité crâniale est un \emph{procurvatum}, l'inverse un \emph{recurvatum}. Enfin, la
+\textbf{torsion} est une rotation relative des extrémités proximale et distale autour de l'axe long de l'os.
+
+Ces composantes sont souvent combinées : un tibia peut présenter un valgus, un procurvatum et une torsion. Une
+planification qui ne corrigerait que la vue de face laisserait une déformation de profil ou en torsion. Le modèle 3D
+évite de réduire une géométrie spatiale à deux corrections planes successives.
+
+\subsection{Axes anatomiques, axes mécaniques et angles articulaires}
+
+L'\textbf{axe anatomique} suit le centre de la diaphyse. L'\textbf{axe mécanique} relie les centres des articulations
+proximale et distale. Les \textbf{lignes d'orientation articulaires} (JOL, \emph{Joint Orientation Lines}) passent par
+des repères des surfaces articulaires ; l'angle entre une JOL et l'axe donne un angle articulaire. Nous suivons les
+conventions des publications de référence : axe anatomique pour le fémur \cite{tomlinson2007}, axe mécanique pour le
+tibia \cite{dismukes2007,dismukes2008}, axes de face et de profil de Fox et de Kwon pour le radius
+\cite{fox2006,kwon2022}, axe mécanique de Wood pour l'humérus \cite{wood2014}. Une même convention doit être gardée
+pour la mesure et pour la valeur de référence : comparer un angle mesuré sur l'axe anatomique à une norme définie sur
+l'axe mécanique serait faux.
+
+\subsection{L'ostéotomie correctrice : coins d'ouverture, de fermeture et neutre}
+\label{sec:coins}
+
+L'ostéotomie modifie l'orientation relative de deux fragments. Trois géométries sont proposées au chirurgien
+(figure~\ref{fig:coins}) :
+\begin{itemize}
+  \item \textbf{le coin de fermeture} : deux traits de scie délimitent un coin d'os, retiré du côté convexe ; les deux
+  surfaces de coupe se referment et restent en contact, mais l'os raccourcit ;
+  \item \textbf{le coin d'ouverture} : un seul trait, du côté concave ; les fragments sont écartés, ce qui allonge l'os
+  et laisse un espace à combler (greffe) ;
+  \item \textbf{le coin neutre} : la charnière est au milieu de l'os ; une moitié se ferme et l'autre s'ouvre, la
+  longueur change peu.
+\end{itemize}
+
+Si la coupe ne traverse pas tout l'os, une fine épaisseur de corticale est gardée comme \textbf{charnière} : elle
+garde les fragments en contact et sert de centre de rotation. Si l'ostéotomie est complète, la stabilité vient des
+broches, du guide de réduction puis de la plaque.
+
+\fig{0.9}{bissectrice_coins.pdf}{(a) Le plan de la déformation : axes proximal $\vb{u}$ et distal $\vb{v}$, CORA,
+bissectrice transverse. (b) Le coin de fermeture et sa base. (c) Le coin d'ouverture et l'écart qu'il crée. La
+position de la charnière $H$ et le côté d'entrée de la lame fixent la géométrie de la correction.}{fig:coins}
+
+\subsection{La méthode CORA de Paley}
+
+La méthode de Paley \cite{paley2002} représente l'os déformé par deux segments droits, chacun avec son axe. Les deux
+axes se croisent au \textbf{CORA}, et l'angle entre eux est l'angle de la déformation (figure~\ref{fig:cora}). Pour corriger,
+on fait tourner le fragment distal autour d'un \textbf{axe de correction angulaire} (ACA), perpendiculaire au plan de
+la déformation. La position de l'ACA et celle de la coupe décident s'il faut en plus une translation. Paley en tire
+trois règles (figure~\ref{fig:regles}) :
+\begin{enumerate}
+  \item \textbf{règle 1} : la coupe et l'ACA passent par le CORA ; la rotation réaligne les axes sans translation ;
+  \item \textbf{règle 2} : la coupe est faite à un autre niveau, mais l'ACA reste au CORA ; les axes sont réalignés, et
+  le fragment distal glisse le long de la coupe : c'est une \emph{translation à l'ostéotomie}, nécessaire ;
+  \item \textbf{règle 3} : la coupe et l'ACA sont tous deux loin du CORA ; la rotation corrige l'angle, mais les axes
+  restent parallèles et décalés. Ce décalage est en général à éviter.
+\end{enumerate}
+La règle 2 sert quand on ne peut pas couper au CORA, par exemple s'il est trop près d'une articulation ou s'il laisse
+trop peu d'os pour fixer la plaque.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\linewidth]{images/methode_cora.png}
+\caption{Principe de la méthode CORA : (a) les axes des deux segments se croisent au CORA et font l'angle $\theta$ ;
+(b) en coupant au CORA et en redressant autour de ce point, les deux axes sont de nouveau alignés.}
+\label{fig:cora}
+\end{figure}
+
+\fig{0.98}{regles_paley.pdf}{Les trois règles de Paley sur un os schématique (en pointillés : l'os avant la
+correction). (a) Règle 1 : coupe et ACA au CORA. (b) Règle 2 : coupe à la distance $d_1$ du CORA, ACA au CORA : les axes
+sont réalignés, mais le fragment glisse le long de la coupe. (c) Règle 3 : coupe à $d_1$ et rotation autour d'une
+charnière posée sur la coupe : pas de glissement, mais les axes restent décalés.}{fig:regles}
+
+\subsection{Planification 3D et guides patient-spécifiques}
+
+La planification virtuelle simule la correction avant l'opération sur la géométrie réelle du patient. L'impression 3D
+permet ensuite de fabriquer des guides dont la face d'appui épouse l'os, avec des fentes pour la scie et des manchons
+pour les broches. Plusieurs équipes vétérinaires les utilisent : guides de scie pour l'avant-bras \cite{worth2019},
+guides d'ostéotomie et de réduction pour le fémur distal \cite{hall2019}, systèmes avec guides de repositionnement et
+plaques sur mesure \cite{carwardine2021,dearmond2022}, guides pour le tibia des petits chiens et le \emph{pes varus}
+du teckel \cite{jeon2023,bright2024}. Les précisions publiées sont de l'ordre de 2\degre. Ces travaux montrent l'intérêt
+d'un guide de coupe associé à un guide de réduction, mais la conception y reste faite à la main, cas par cas, dans des
+logiciels de CAO.
+
+\subsection{Valeurs de référence}
+\label{sec:references}
+
+Pour savoir si un angle est anormal, on le compare à une valeur de référence. Le projet a construit une \textbf{table
+de référence par race} à partir de trois sources : Petazzoni et Jaeger pour le plan frontal \cite{petazzoni2008},
+Aghapour et coll. pour le plan sagittal et la torsion fémorale \cite{aghapour2021}, Brühschwein et coll. pour la
+torsion tibiale \cite{bruhschwein2023t}. Cette table est incomplète :
+\begin{itemize}
+  \item les grandes races (golden retriever, labrador, berger allemand, rottweiler) n'ont que le fémur de face ;
+  \item les petites races n'ont que le plan sagittal et la torsion ;
+  \item le tibia de face (mMPTA, mMDTA) n'existe qu'en valeur générale, toutes races confondues.
+\end{itemize}
+La règle retenue est simple : si la race exacte et la valeur existent, on les utilise ; sinon, le logiciel affiche
+l'alerte « pas de référence fiable pour cette race » et utilise la valeur générale de la littérature, en le disant.
+
+Deux précautions complètent cette règle. D'abord, les valeurs publiées sont souvent mesurées sur radiographie, avec
+des repères placés à la main, alors que nos repères sont trouvés en 3D : nous corrigeons cet \textbf{écart de
+définition} (section~\ref{sec:comparaison}). Ensuite, quand le membre opposé est sain et scanné, il reste la meilleure
+référence, à condition de tenir compte d'une asymétrie naturelle ou d'une atteinte des deux côtés.
+
+\subsection{Décisions retenues pour le projet}
+
+\begin{itemize}
+  \item partir du scanner CT pour avoir la géométrie 3D et pouvoir mesurer la torsion ;
+  \item mesurer les angles à partir de repères explicites, dans un repère propre à chaque os ;
+  \item appliquer la méthode CORA en 3D pour l'angulation, au lieu d'additionner deux corrections 2D ;
+  \item traiter la torsion à part, comme une rotation autour de l'axe long ;
+  \item garder le chirurgien dans la boucle : type d'ostéotomie, niveau de coupe, tolérance de translation, validation ;
+  \item produire un guide de coupe et un guide de réduction, car guider la coupe ne suffit pas à maîtriser le
+  repositionnement ;
+  \item vérifier automatiquement le jeu, la pose, le retrait, les collisions et la cohérence de la correction avant de
+  proposer un fichier à imprimer.
+\end{itemize}
+
+% ======================================================================================== 3
+\section{Analyse fonctionnelle et workflow du système}
+\label{sec:fonctionnel}
+
+Cette section décrit ce que le système doit faire et pour qui, puis la façon dont le workflow de l'équipe organise
+le travail entre le logiciel et le chirurgien.
+
+\subsection{Besoin et fonction principale}
+
+Le besoin peut se formuler ainsi : \emph{à partir du scanner d'un membre de chien, aider le chirurgien à préparer une
+ostéotomie correctrice et produire des guides sur mesure qui reproduisent la coupe et maintiennent les fragments dans
+la position planifiée.} La fonction principale est donc de transformer des images et une stratégie validée en fichiers
+3D imprimables, en rendant les calculs compréhensibles et en signalant les cas où les hypothèses du modèle ne sont pas
+respectées.
+
+\begin{info}
+\textbf{Principe de responsabilité.} Le logiciel mesure, calcule, simule, vérifie et génère. Le chirurgien interprète
+les résultats, choisit ou modifie la stratégie et valide la prescription. L'application n'est pas un système autonome
+de décision clinique.
+\end{info}
+
+\subsection{Utilisateur principal et interactions}
+
+L'utilisateur est le chirurgien vétérinaire, ou un opérateur formé qui prépare la planification sous son contrôle. Il
+intervient à plusieurs moments : choix de l'os, vérification des repères, choix de la référence (race ou membre
+opposé), choix du type d'ostéotomie, examen de la simulation, choix éventuel d'un autre niveau de coupe et d'une
+tolérance de translation, puis validation des guides. Une modification renvoie à l'étape concernée, sans recommencer
+toute la chaîne depuis le scanner.
+
+\subsection{Entrées et sorties}
+
+Le tableau~\ref{tab:entrees} liste les données dont le système a besoin.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Les entrées du système.}
+\label{tab:entrees}
+\begin{tabularx}{\linewidth}{l Y Y}
+\toprule
+\textbf{Catégorie} & \textbf{Données d'entrée} & \textbf{Utilisation} \\
+\midrule
+Imagerie & séries CT au format DICOM, idéalement les deux membres & reconstruction du volume, segmentation des os \\
+Anatomie & os traité, repères articulaires, os voisins (fibula, ulna, rotule) & axes, angles, surface d'appui, obstacles \\
+Références & table par race, ou membre opposé sain & comparaison des angles, cible de la correction \\
+Décisions du chirurgien & type d'ostéotomie, distance $d_1$ CORA-coupe, tolérance $\Tmax$ & stratégie simulée puis prescrite \\
+Fabrication & diamètre des broches, épaisseur de lame, jeux, épaisseurs & dimensions des fentes, manchons et coques \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Les sorties sont : un maillage par os, les repères et les mesures, la prescription de correction, l'os corrigé, les
+fichiers STL du guide de coupe et du guide de réduction, des plans 2D cotés, un mode opératoire et un
+rapport de contrôles qui signale les refus.
+
+\subsection{Fonctions principales et contraintes}
+
+Le tableau~\ref{tab:fonctions} traduit le besoin en fonctions à remplir et en contraintes à respecter.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Fonctions principales (FP) et contraintes (FC). Ce sont des critères de conception du prototype, pas des
+spécifications cliniques validées.}
+\label{tab:fonctions}
+\begin{tabularx}{\linewidth}{l l Y}
+\toprule
+\textbf{ID} & \textbf{Fonction} & \textbf{Résultat ou contrainte attendue} \\
+\midrule
+FP1 & Importer les données CT & lire les séries DICOM, vérifier leur géométrie, lister les séries \\
+FP2 & Isoler les os & segmenter et nommer chaque os, séparer les os voisins, produire des maillages étanches \\
+FP3 & Mesurer l'anatomie & repères, axes, angles articulaires et torsion \\
+FP4 & Caractériser la déformation & comparer aux références, vérifier le cas à un seul apex, type de correction \\
+FP5 & Planifier la correction & CORA, angle vrai, plan de déformation, ACA, charnière, règle de Paley \\
+FP6 & Assister la décision & simuler, chiffrer la translation, afficher les alertes ; laisser la validation au chirurgien \\
+FP7 & Générer les guides & guide de coupe, guide de réduction, plans et mode opératoire \\
+FC1 & Sécurité géométrique & pas de matière dans l'os, entre deux os ni sur le cartilage ; pose et retrait possibles \\
+FC2 & Fabricabilité & jeux, épaisseurs minimales, diamètres des broches, pièces étanches \\
+FC3 & Traçabilité & paramètres, version du programme, contrôles et fichiers conservés pour chaque cas \\
+FC4 & Données locales & tout le calcul reste sur l'ordinateur, aucun envoi sur Internet \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Le workflow : de l'imagerie aux guides}
+\label{sec:workflow}
+
+La figure~\ref{fig:workflow} reprend le workflow de l'équipe (version 3). Il a deux parties. La \textbf{partie 1} prépare et
+valide la planification de l'ostéotomie. La \textbf{partie 2} transforme cette prescription en pièces imprimables. Les
+guides ne sont générés qu'à partir d'une planification validée.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.97\linewidth, height=0.86\textheight, keepaspectratio]{images/workflow.pdf}
+\caption{Le workflow du projet (version 3). En bleu, les calculs du logiciel ; en orange, les décisions du chirurgien ;
+en gris, les alertes et les cas hors périmètre ; en vert, la génération des pièces. La partie 2 est détaillée à la
+figure~\ref{fig:workflow2}.}
+\label{fig:workflow}
+\end{figure}
+
+La partie 1 commence par des \textbf{mesures} : segmentation, repères, axes, angles et torsion. Viennent ensuite deux
+questions : la déformation a-t-elle un seul apex, et quels angles sortent des normes ? Seulement alors, le logiciel
+cherche le CORA, l'angle vrai et la direction de l'ACA, puis le chirurgien choisit le type d'ostéotomie. La
+\textbf{règle 1} est appliquée par défaut, et la correction est simulée. Si le chirurgien veut couper ailleurs, il
+donne la distance $d_1$ entre le CORA et la coupe et une tolérance $\Tmax$ ; le logiciel calcule la translation $T$ et
+choisit la règle 2 ou la règle 3 (section~\ref{sec:regle23}), puis relance la simulation. Quand le chirurgien ne
+demande plus de modification, la prescription est figée et la partie 2 commence.
+
+\subsection{Points de décision et cas hors périmètre}
+
+Le workflow empêche l'algorithme de continuer seul dans un cas mal caractérisé :
+\begin{itemize}
+  \item \textbf{série CT exploitable} : un topogramme seul ou une série incomplète ne permet pas de reconstruire le
+  volume ; il faut les coupes complètes ;
+  \item \textbf{os complet} : si une extrémité articulaire sort du champ du scanner, l'os est refusé pour la méthode
+  CORA ;
+  \item \textbf{un seul apex} : un os qui dévie à plusieurs endroits sort du périmètre ; le logiciel ne lui impose pas
+  un CORA unique ;
+  \item \textbf{référence disponible} : sans valeur fiable pour la race, une alerte est affichée ;
+  \item \textbf{torsion seule} : il n'y a pas de CORA ; la correction est une dérotation autour de l'axe long ;
+  \item \textbf{guide réalisable} : un coin dont la lame devrait passer entre deux os, ou par un abord inhabituel, est
+  refusé avec une explication, et l'autre type de coin est conseillé ;
+  \item \textbf{validation du chirurgien} : si la simulation ne convient pas, le type ou le niveau de l'ostéotomie est
+  modifié et le calcul est relancé.
+\end{itemize}
+
+\subsection{L'application}
+\label{sec:application}
+
+Le workflow est réalisé dans une application de bureau (macOS et Windows) à deux onglets. L'onglet
+\textbf{Segmentation CT} lit les séries, segmente et nomme les os, et les montre en coupes et en 3D. L'onglet
+\textbf{Planification CORA} déroule la partie 1 en 14 étapes, dans l'ordre du workflow (tableau~\ref{tab:etapes}, annexe~\ref{ann:complements}), puis
+construit les guides à l'étape 14. Chaque étape montre l'os en 3D avec un texte qui explique le calcul et cite ses
+sources (figure~\ref{fig:capture}).
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{images/capture_angle_vrai.png}
+\caption{L'étape 9 de l'application sur un tibia avec 15\degre{} de varus et 10\degre{} de procurvatum : la déformation
+est dans un plan oblique (en rose) et l'angle vrai vaut 17,8\degre.}
+\label{fig:capture}
+\end{figure}
+
+Les calculs lourds (segmentation, maillages, guides) sont écrits en Python ; la planification est écrite en
+JavaScript et tourne dans la fenêtre, pour réagir tout de suite quand on change un réglage. Un petit serveur local
+relie les deux. Il n'écoute que l'ordinateur lui-même : aucune donnée ne part sur Internet. Sur Mac, l'application
+autonome contient Python et toutes ses bibliothèques ; sur Windows, un lanceur installe les bibliothèques au premier
+démarrage.
+
+% ======================================================================================== 4
+\section{Partie 1 : du scanner aux mesures de l'os}
+\label{sec:scanner}
+
+Cette section suit les premières cases du workflow : lire le scanner, isoler chaque os, le placer dans son propre
+repère, puis le mesurer.
+
+\subsection{Hypothèses de cette partie}
+
+Les mesures de cette section reposent sur les hypothèses du tableau~\ref{tab:hyp-scanner}. Pour chacune, la dernière
+colonne dit pourquoi elle est raisonnable et ce qui se passe si elle est fausse.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Hypothèses de la partie~1 : du scanner aux mesures de l'os.}
+\label{tab:hyp-scanner}
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+\textbf{N°} & \textbf{Hypothèse} & \textbf{Pourquoi on la fait, et ce qui se passe si elle est fausse} \\
+\midrule
+H1 & Le scanner est calibré en unités Hounsfield ; ses coupes sont parallèles et régulièrement espacées. & C'est le cas d'un scanner clinique. Le logiciel range les coupes par position et vérifie leur écart : une série irrégulière est signalée au lieu d'être déformée. \\
+H2 & L'os est nettement plus dense que les tissus mous (seuil de 226~HU), et deux os voisins sont séparés par un interligne articulaire moins dense. & Vrai chez un chien adulte. Un os peu dense (jeune, ostéoporose) ou des ostéophytes qui relient deux os les feraient fusionner : l'utilisateur les sépare alors en cliquant des points. \\
+H3 & La surface reconstruite suit la corticale à environ 0,2~mm près. & Mesuré sur un faux scanner de forme connue (+0,16~mm). Le jeu de 0,3~mm de la coque couvre cette erreur ; une erreur plus grande empêcherait le guide de s'asseoir. \\
+H4 & Un membre gauche est l'image en miroir d'un membre droit. & Le chien est symétrique : le membre gauche est mis en miroir et les mêmes définitions d'angles s'appliquent. Les signes des angles sont contrôlés après le miroir. \\
+H5 & Les repères trouvés automatiquement correspondent aux repères placés à la main sur une radiographie, à un écart de définition $\Delta$ près, le même sur tous les os. & $\Delta$ est mesuré une fois sur l'os fictif (section~\ref{sec:comparaison}). Un os très déformé peut tromper la détection : les repères restent visibles et révisables à l'étape~1. \\
+H6 & Un angle mesuré en projection dans le plan frontal ou sagittal du repère de l'os vaut l'angle d'une radiographie bien centrée. & Les normes publiées sont mesurées sur des radiographies. Un repère mal orienté fausserait les angles : il est construit sur l'axe long et les repères articulaires, pas sur la position du chien. \\
+H7 & Les valeurs de référence (os sain opposé, ou normes de la race) décrivent l'os du chien ; un écart de plus de deux écarts-types signale une déformation. & C'est la pratique clinique. Pour une race sans normes, la référence est approchée (cas A : race inconnue, normes du bichon maltais) : la cible de correction devient incertaine. \\
+H8 & La déformation a un seul sommet : un seul CORA par os. & C'est le cas le plus fréquent. Un os qui dévie à plusieurs niveaux est hors périmètre : le logiciel ne lui impose pas un CORA unique. \\
+H9 & La torsion mesurée suit la définition et le signe de la table de référence. & Les définitions publiées au scanner sont reprises (Al Aiyan, Brühschwein, Kroner). Avec un signe opposé, une torsion normale serait lue comme une déformation. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Lecture des données DICOM}
+
+Un scanner est une série de coupes. Chaque fichier DICOM contient les pixels de la coupe et des métadonnées : position
+et orientation de la coupe, taille des pixels, épaisseur, et coefficients de conversion en unités Hounsfield.
+L'ordre des fichiers ne doit pas être déduit de leur nom : le logiciel range les coupes selon leur position le long de
+la normale aux coupes, puis vérifie que l'écart entre coupes est régulier. Les valeurs sont converties en
+\textbf{unités Hounsfield} (HU) :
+\begin{equation}
+  HU = 1000\,\frac{\mu - \mu_{\text{eau}}}{\mu_{\text{eau}} - \mu_{\text{air}}},
+\end{equation}
+où $\mu$ est le coefficient d'atténuation du tissu. L'eau vaut 0~HU, l'air environ $-1000$~HU, l'os de quelques
+centaines à plus de 1500~HU. Une matrice $4 \times 4$ passe ensuite des indices de voxel aux millimètres du scanner.
+
+\subsection{Segmentation : seuillage et croissance de région}
+
+Un seuil seul ne suffit pas. Au seuil de l'os (226~HU), tout le membre forme un seul bloc : dans chaque articulation,
+quelques voxels de volume partiel relient les deux os (figure~\ref{fig:segmentation}, image 2). Monter le seuil sépare les os
+mais efface l'os spongieux. Le logiciel se sert donc des deux :
+\begin{enumerate}
+  \item \textbf{une graine par os} : le seuil monte par paliers de 100~HU, de 500 à 1500~HU ; quand un bloc se coupe en
+  morceaux assez gros et qui persistent quand le seuil monte encore, c'est qu'une articulation vient de céder ; les
+  morceaux finaux sont les graines ;
+  \item \textbf{une croissance de région compétitive} : toutes les graines grandissent en même temps dans le masque
+  osseux (226~HU), par une ligne de partage des eaux \cite{meyer1994} calculée avec SimpleITK \cite{lowekamp2013} ;
+  deux os qui grandissent se rencontrent là où la densité est la plus faible, c'est-à-dire dans l'interligne
+  articulaire.
+\end{enumerate}
+Chaque os est ensuite \textbf{nommé} par des règles écrites (taille, forme, position, densité) : fémur, tibia, fibula,
+rotule, fabelles pour la patte arrière ; humérus, radius, ulna pour la patte avant. L'utilisateur peut renommer un os
+ou le séparer en cliquant des points.
+
+\fig{0.95}{segmentation_principe.png}{La segmentation sur une coupe du genou du lévrier : (1) l'image du scanner ; (2)
+au seuil de 226~HU, les os se touchent ; (3) avec un seuil plus haut, il reste un noyau par os ; (4) chaque os grandit
+jusqu'à l'articulation. La figure est en 2D, le logiciel travaille en 3D.}{fig:segmentation}
+
+\subsection{Reconstruction de la surface et export STL}
+
+La surface de chaque os est extraite par \emph{marching cubes} \cite{lorensen1987}, puis lissée sans rétrécir et
+allégée. Un seuil bas place la surface un peu trop à l'extérieur : sur un faux scanner de forme connue, l'écart est
+de $+0{,}60$~mm. Le logiciel affine donc la position de chaque point à mi-hauteur entre la densité de l'os et celle
+des tissus voisins : l'écart tombe à $+0{,}16$~mm. Chaque maillage est contrôlé (fermé, orienté, sans trou) et écrit en
+STL. Le STL ne contient que la forme : les repères, les transformations et les mesures sont gardés à part, dans des
+fichiers JSON.
+
+\subsection{Un repère propre à chaque os}
+
+Chaque os reçoit un repère orthonormé $(\vb{e}_x, \vb{e}_y, \vb{e}_z)$ : $X$ latéral, $Y$ proximal, $Z$ caudal. Le
+plan frontal est le plan $(x, y)$, le plan sagittal le plan $(z, y)$. Le repère est construit à partir de l'axe long
+de l'os et de ses repères articulaires ; il ne dépend donc pas de la position du chien dans le scanner. Un membre
+gauche est mis en miroir pour être traité comme un membre droit, en gardant les bons signes des angles. Pour le
+radius, chaque articulation (coude, carpe) est lue dans son propre repère, comme une radiographie centrée sur elle :
+sinon la torsion de l'avant-bras fausserait les angles de plus de 5\degre.
+
+\subsection{Repères anatomiques}
+
+Les repères sont trouvés automatiquement, avec la définition de l'article de référence (figure~\ref{fig:reperes}). Pour le
+\textbf{fémur} : centre de la tête (sphère ajustée de façon robuste), sommet du grand trochanter, points distaux et
+caudaux des condyles (tangentes communes), épicondyles, fond de la trochlée. Pour le \textbf{tibia} : éminence
+intercondylaire, centres et bords des plateaux, points caudaux des condyles, sillons de la cochlée, malléoles. Pour le
+\textbf{radius} : surfaces articulaires du coude et du carpe, trouvées par contact avec les os voisins. Une détection
+automatique doit toujours rester visible et révisable : les repères sont montrés à l'étape 1 de l'onglet CORA.
+
+\fig{0.9}{reperes_femur.png}{Les repères trouvés automatiquement sur le fémur du lévrier, vus de face, de profil et du
+dessus.}{fig:reperes}
+
+\subsection{Mesure des angles articulaires}
+
+Les angles sont mesurés en projection, comme sur une radiographie : de face on garde $(x, y)$, de profil $(z, y)$. Pour
+deux vecteurs projetés $\vb{a}$ et $\vb{b}$ :
+\begin{equation}
+  \angle(\vb{a}, \vb{b}) = \arccos\frac{\vb{a}\cdot\vb{b}}{\lVert\vb{a}\rVert\,\lVert\vb{b}\rVert},
+  \qquad
+  \measuredangle(\vb{a}, \vb{b}) = \operatorname{atan2}\bigl(a_1 b_2 - a_2 b_1,\ \vb{a}\cdot\vb{b}\bigr).
+\end{equation}
+La première formule donne l'angle non orienté ; la seconde garde le sens de rotation et distingue, par exemple, un
+varus d'un valgus. Le tableau~\ref{tab:angles} liste les angles mesurés.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Les angles articulaires mesurés par le logiciel.}
+\label{tab:angles}
+\begin{tabularx}{\linewidth}{l l Y}
+\toprule
+\textbf{Os} & \textbf{Angles} & \textbf{Définition générale} \\
+\midrule
+fémur & aLPFA, aLDFA & de face : axe anatomique et ligne tête-grand trochanter (proximal), ligne des condyles (distal) \cite{tomlinson2007} \\
+ & aCdDFA & de profil : ligne trochlée-condyles caudaux et axe anatomique \\
+tibia & mMPTA, mMDTA & de face : axe mécanique et ligne des plateaux (proximal), ligne de la surface distale (distal) \cite{dismukes2007} \\
+ & mCaPTA, mCrDTA & de profil : bords crânial et caudal du plateau, puis de la surface distale \cite{dismukes2008} \\
+radius & MPRA, LDRA & de face : axe du radius et lignes du coude et du carpe \cite{fox2006,kwon2022} \\
+ & CrPRA, CdDRA & de profil, avec deux axes (proximal et distal) car le radius est naturellement arqué \\
+humérus & mMPHA, mLDHA, mCaPHA, mCrDHA & axe mécanique, de face et de profil \cite{wood2014,jeong2020} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Mesure de la torsion}
+
+La torsion est l'angle orienté, vu le long de l'axe long $\vb{n}$, entre un axe transverse proximal $\vb{a}$ et un axe
+transverse distal $\vb{b}$ (figure~\ref{fig:torsion}). On projette les deux axes sur le plan perpendiculaire à $\vb{n}$,
+puis on mesure l'angle orienté :
+\begin{equation}
+  \vb{a}_\perp = \vb{a} - (\vb{a}\cdot\vb{n})\,\vb{n}, \qquad
+  \vb{b}_\perp = \vb{b} - (\vb{b}\cdot\vb{n})\,\vb{n}, \qquad
+  \tau = \operatorname{atan2}\bigl((\vb{a}_\perp \times \vb{b}_\perp)\cdot\vb{n},\ \vb{a}_\perp\cdot\vb{b}_\perp\bigr).
+\end{equation}
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.42\linewidth]{images/torsion.pdf}
+\caption{La torsion $\tau$ : l'angle, vu le long de l'axe de l'os, entre un axe transverse proximal et un axe
+transverse distal.}
+\label{fig:torsion}
+\end{figure}
+
+Le choix des axes transverses suit les définitions publiées au scanner : pour le fémur, l'antéversion d'Al Aiyan et
+coll. (axe du col contre la ligne des condyles caudaux) \cite{alaiyan2021} ; pour le tibia, la méthode de Brühschwein
+et coll. (ligne des condyles caudaux contre l'axe antécochléaire) \cite{bruhschwein2023t}. Sur le lévrier, ces
+définitions donnent une antéversion de 25,1\degre{} et une torsion tibiale de $-7{,}9\degre$, toutes deux normales ;
+les définitions plus simples du premier prototype donnaient deux fausses torsions externes.
+
+\begin{attention}
+\textbf{Le signe de la torsion n'est pas universel.} Pour le tibia, le logiciel compte une torsion interne comme
+négative (comme Longo et coll. \cite{longo2022}), alors que Brühschwein et coll. comptent négative une torsion
+externe. La mesure et la table de référence doivent utiliser le même sens, sinon une torsion normale serait lue comme
+une déformation. La table de référence de l'équipe donne donc les deux valeurs.
+\end{attention}
+
+\subsection{Un seul apex ? Comparaison aux références et type de correction}
+\label{sec:comparaison}
+
+L'étape 6 de l'application réunit trois questions du workflow.
+
+\textbf{Un seul apex ?} Avant de continuer, on se demande si l'os dévie à un seul endroit ou à plusieurs. La méthode
+cherche un seul CORA par os. Un os qui dévie à plusieurs endroits ne peut pas être décrit par deux axes : il est hors
+périmètre et le logiciel ne lui impose pas un CORA unique.
+
+\textbf{Comparaison aux références.} Chaque angle est comparé à sa valeur de référence (section~\ref{sec:references}).
+Un écart de plus de deux écarts-types signale une déformation et en donne l'importance. Par exemple, l'aLPFA du
+lévrier vaut 114,2\degre{} pour une normale de $103{,}2 \pm 6{,}4\degre$ : l'écart vaut 1,7 écart-type, l'angle reste normal. Comme nos repères 3D
+n'ont pas exactement la définition des repères placés à la main sur une radiographie, nous mesurons une fois pour
+toutes l'\textbf{écart de définition} sur l'os fictif, dont les repères « radiographiques » sont connus :
+\begin{gather}
+  \Delta = \text{angle (repères détectés)} - \text{angle (repères du modèle)}, \nonumber \\
+  \text{valeur normale utilisée} = \text{valeur publiée} + \Delta.
+\end{gather}
+L'écart est faible de face (moins de 1,3\degre) et plus grand de profil (jusqu'à 9,5\degre), car les lignes articulaires
+de profil sont courtes : 1~mm sur un bord arrondi change l'angle de 2 à 3\degre.
+
+\textbf{Type de correction.} Trois situations sont possibles : \emph{angulation seule}, \emph{torsion seule}, ou
+\emph{angulation et torsion}. Une torsion seule n'a pas de CORA : la méthode de Paley ne s'applique pas, et la
+correction est une dérotation autour de l'axe long. Dans les deux autres cas, la planification CORA de la
+section~\ref{sec:cora} s'applique, avec la dérotation éventuelle dans la même ostéotomie.
+
+% ======================================================================================== 5
+\section{Partie 1 : planification CORA en trois dimensions}
+\label{sec:cora}
+
+Une fois l'os mesuré et la déformation reconnue, il faut la localiser et calculer la correction. Cette section
+reprend la méthode de Paley, mais en trois dimensions.
+
+\subsection{Hypothèses de cette partie}
+
+La planification repose sur les hypothèses du tableau~\ref{tab:hyp-cora}, numérotées à la suite de celles de la
+section précédente.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Hypothèses de la partie~1 : planification CORA en trois dimensions.}
+\label{tab:hyp-cora}
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+\textbf{N°} & \textbf{Hypothèse} & \textbf{Pourquoi on la fait, et ce qui se passe si elle est fausse} \\
+\midrule
+H10 & Chaque fragment est décrit par un axe droit ; la déformation est une angulation en un point, le CORA, plus une éventuelle torsion. & C'est le modèle de Paley. Le radius, naturellement arqué, a deux axes de profil et une recherche de compromis (section~\ref{sec:cora}). \\
+H11 & L'os et ses fragments sont des solides indéformables : la correction est une transformation rigide du fragment distal (rotation, dérotation, translation éventuelle). & L'os cortical est très rigide devant les efforts de la chirurgie. La plasticité d'un os jeune et le remodelage après la consolidation ne sont pas modélisés. \\
+H12 & La coupe est un plan exact ; la lame enlève 0,6~mm d'os. & La fente guide la lame (hypothèse G4). L'épaisseur enlevée est compensée dans la position corrigée qui sert au guide de réduction. \\
+H13 & Le pont d'os de 2 à 3~mm à la charnière plie sans casser, et le fragment tourne autour de lui. & Valeur habituelle d'une ostéotomie incomplète, à revoir avec le chirurgien. Avec une dérotation, la charnière ne peut pas tourner sur elle-même : l'ostéotomie est complète. \\
+H14 & La correction angulaire et la dérotation se font dans un ordre fixé : en fermeture, dérotation d'abord ; en ouverture, après l'ouverture. & Deux rotations autour d'axes différents ne commutent pas. L'angle de dérotation est recalculé pour cet ordre ; un autre ordre au bloc donnerait une autre position. \\
+H15 & La formule $T = 2\,d_1\tan(\omega/2)$ s'applique aussi à la fermeture et au coin neutre. & Hypothèse de conception (section~\ref{sec:regle23}) : $T$ ne dépend que de $d_1$ et de $\omega$. Elle reste à vérifier sur des modèles 3D canins. \\
+H16 & Les tissus mous (muscles, tendons, vaisseaux, peau) n'empêchent pas la correction. & Ils ne sont pas dans le modèle ; seules les structures de l'abord sont citées. Une grande correction peut être limitée par eux : le chirurgien en juge. \\
+H17 & Le chien est adulte (physes fermées), et le cartilage articulaire est connu ou approché. & Chez un chien en croissance, les physes sont approchées par des fractions de la longueur de l'os : à vérifier sur le scanner, où elles sont visibles. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Les axes proximal et distal}
+
+L'os déformé est vu comme deux segments droits. Comme chez Paley, l'axe de chaque segment est construit à partir de
+la ligne articulaire de son extrémité et de l'angle articulaire normal. Le logiciel propose deux références :
+\begin{itemize}
+  \item \textbf{os sain} : si le membre opposé est sain, la position de son axe par rapport à ses lignes articulaires
+  est reportée sur l'os déformé ;
+  \item \textbf{valeurs normales} : sans os sain, l'axe est construit dans chaque vue en tournant la ligne
+  articulaire de l'angle normal, puis les deux directions 2D sont combinées en une direction 3D.
+\end{itemize}
+
+On note l'axe proximal $L_p(s) = \vb{p} + s\,\vb{u}$ et l'axe distal $L_d(t) = \vb{q} + t\,\vb{v}$, où $\vb{u}$ et
+$\vb{v}$ sont des vecteurs unitaires orientés vers le distal.
+
+\subsection{Le CORA en 3D}
+
+En 3D, deux axes mesurés ne se coupent presque jamais exactement : ils passent l'un à côté de l'autre. On cherche donc
+les deux points les plus proches, $P_p$ sur l'axe proximal et $P_d$ sur l'axe distal, en minimisant
+$\lVert \vb{p} + s\vb{u} - \vb{q} - t\vb{v} \rVert^2$. Avec $\vb{w}_0 = \vb{p} - \vb{q}$, $a = \vb{u}\cdot\vb{u}$,
+$b = \vb{u}\cdot\vb{v}$, $c = \vb{v}\cdot\vb{v}$, $d = \vb{u}\cdot\vb{w}_0$ et $e = \vb{v}\cdot\vb{w}_0$ :
+\begin{equation}
+  s^* = \frac{b\,e - c\,d}{a\,c - b^2}, \qquad t^* = \frac{a\,e - b\,d}{a\,c - b^2}, \qquad
+  C = \frac{P_p + P_d}{2}.
+\end{equation}
+Le CORA $C$ est le milieu de la perpendiculaire commune aux deux axes (figure~\ref{fig:perp}), et
+$\delta = \lVert P_p - P_d \rVert$ dit de combien les axes se ratent. Si l'angle entre les axes est inférieur à
+0,5\degre, ou si le CORA tombe hors de l'os, il n'y a pas d'ostéotomie au CORA possible : le logiciel l'indique au lieu
+de proposer une coupe absurde. C'est le cas des os sains du lévrier.
+
+\fig{0.62}{perpendiculaire_commune.pdf}{Le CORA en 3D : le milieu de la perpendiculaire commune aux deux axes, qui ne se
+coupent pas exactement.}{fig:perp}
+
+\subsection{L'angle vrai de la déformation}
+
+L'angle vrai est l'angle entre les deux directions :
+\begin{equation}
+  \theta = \arccos(\vb{u}\cdot\vb{v}).
+\end{equation}
+Si l'axe proximal est vertical et que les composantes de face et de profil valent $F$ et $S$, on montre que
+\begin{equation}
+  \tan^2\theta = \tan^2 F + \tan^2 S.
+\end{equation}
+Pour $F = 15\degre$ et $S = 10\degre$, l'angle vrai vaut 17,8\degre, et non 25\degre : les composantes ne
+s'additionnent pas (figure~\ref{fig:angle-vrai}). Le logiciel calcule $\theta$ directement en 3D ; cette formule sert de
+contrôle.
+
+\fig{0.9}{angle_vrai.pdf}{À gauche, les projections $F$ et $S$ et l'angle vrai $\theta$. À droite, l'angle vrai en
+fonction de $F$ pour plusieurs valeurs de $S$ : il est toujours inférieur à la somme $F + S$.}{fig:angle-vrai}
+
+\subsection{\texorpdfstring{Plan de la déformation, axe $\vb{k}$ et bissectrice}{Plan de la déformation, axe k et bissectrice}}
+
+Les deux axes définissent le plan de la déformation. Trois directions servent ensuite :
+\begin{equation}
+  \vb{k} = \frac{\vb{u}\times\vb{v}}{\lVert\vb{u}\times\vb{v}\rVert}, \qquad
+  \vb{b} = \frac{\vb{u} + \vb{v}}{\lVert\vb{u} + \vb{v}\rVert}, \qquad
+  \vb{c} = \frac{\vb{u} - \vb{v}}{\lVert\vb{u} - \vb{v}\rVert}.
+\end{equation}
+$\vb{k}$ est perpendiculaire au plan de la déformation : c'est la \textbf{direction de l'ACA}. $\vb{b}$ est la normale
+du plan bissecteur, qui partage l'angle entre les segments. $\vb{c}$ est la \textbf{bissectrice transverse}, dans le
+plan de la déformation, dirigée vers le côté convexe. À ce stade, on connaît la direction de l'ACA, mais pas encore sa
+position : c'est le choix de cette position par rapport au CORA qui conduit aux règles de Paley.
+
+\subsection{La rotation du fragment distal : formule de Rodrigues}
+
+La correction angulaire fait tourner le fragment distal d'un angle $\theta$ autour de l'axe unitaire $\vb{k}$. La
+formule de Rodrigues \cite{rodrigues1840} donne la matrice de rotation :
+\begin{equation}
+  \mathbf{R}(\vb{k}, \theta) = \mathbf{I} + \sin\theta\,[\vb{k}]_\times + (1 - \cos\theta)\,[\vb{k}]_\times^2,
+  \qquad
+  [\vb{k}]_\times = \begin{pmatrix} 0 & -k_z & k_y \\ k_z & 0 & -k_x \\ -k_y & k_x & 0 \end{pmatrix}.
+\end{equation}
+Pour une rotation autour d'un point $Q$ de l'ACA, un point $X$ du fragment distal va en
+$X' = Q + \mathbf{R}(X - Q)$. Si une translation s'ajoute, la transformation finale est une transformation rigide
+$X' = \mathbf{R}X + \vb{t}$, et deux transformations se composent par
+$(\mathbf{R}_A, \vb{t}_A)\circ(\mathbf{R}_B, \vb{t}_B) = (\mathbf{R}_A\mathbf{R}_B,\ \mathbf{R}_A\vb{t}_B + \vb{t}_A)$.
+
+\subsection{La correction de la torsion : une rotation distincte}
+
+Si la torsion doit être corrigée, le fragment distal tourne en plus autour de son axe long, d'un angle $\alpha$. Cette
+dérotation n'est pas la correction angulaire : l'axe, la référence et la cible ne sont pas les mêmes. Comme deux
+rotations autour d'axes différents ne commutent pas, l'ordre est fixé : en fermeture, la dérotation se fait autour de
+l'axe distal, avant la fermeture ; en ouverture, autour de l'axe réaligné, après l'ouverture. L'angle $\alpha$ est
+cherché numériquement (méthode de la sécante) pour que la torsion mesurée après la correction égale la cible ; deux ou
+trois itérations suffisent. On ne dérote pas en dessous de 1\degre. Une dérotation impose une ostéotomie complète :
+une charnière corticale ne peut pas tourner sur elle-même. Longo et coll. ont montré l'intérêt de planifier ainsi les
+ostéotomies de dérotation au scanner \cite{longo2022}.
+
+\subsection{Type d'ostéotomie et position de la charnière}
+
+Le chirurgien choisit le type d'ostéotomie : \textbf{ouverture}, \textbf{fermeture} ou \textbf{neutre}. Ce choix
+déplace seulement la charnière le long de la bissectrice transverse : du côté concave pour une fermeture, du côté
+convexe pour une ouverture, au milieu pour le coin neutre. La lame entre toujours du côté opposé à la charnière.
+Par défaut, la charnière est à 2~mm à l'intérieur de la corticale opposée au coin : le pont d'os restant (au plus
+3~mm) est assez fin pour plier sans casser et garde les fragments en contact. Au-delà de 3~mm, il ne plie plus et
+l'ostéotomie devient complète. Cette valeur est un paramètre du prototype, à revoir avec le chirurgien.
+
+À la distance $D$ de la charnière, le long de la bissectrice, la base du coin de fermeture et l'écart du coin
+d'ouverture valent :
+\begin{equation}
+  B_{\text{fermeture}} = 2D\tan\frac{\theta}{2}, \qquad O_{\text{ouverture}} = 2D\sin\frac{\theta}{2}.
+\end{equation}
+Pour un tibia de 16~mm de large, une charnière à 2~mm et $\theta = 20\degre$, les deux valent environ 4,9~mm.
+
+Pour aider le chirurgien, le logiciel compare les deux coins critère par critère, dans un ordre fixé, et affiche sa
+recommandation : accès par un abord usuel, charnière conservée, règle 1 plutôt que règle 2, coin de fermeture assez
+épais pour deux fentes, ouverture raisonnable (au plus 40~\% de la largeur), compensation d'une différence de longueur
+entre les membres, et à défaut la fermeture, plus stable. Le chirurgien garde le dernier mot.
+
+\subsection{Règle 1 par défaut et simulation}
+
+Par défaut, le plan de coupe et l'ACA passent par le CORA (règle 1) : la rotation autour de $\vb{k}$ réaligne les axes
+sans translation. Le type d'ostéotomie change seulement la position de la charnière et la variation de longueur. Le
+logiciel déplace toutefois la coupe s'il le faut : un trait doit rester à au moins 5~mm du cartilage, et un coin de
+fermeture ne doit pas en emporter.
+
+La correction est alors \textbf{simulée} (étapes 12 et 13) : l'application montre l'os déformé et l'os corrigé, les
+plans de coupe, la charnière, la taille du coin, les broches, la translation éventuelle et les angles après correction
+dans les deux plans. Le chirurgien vérifie que la coupe ne traverse pas une zone articulaire, que chaque fragment garde
+assez d'os pour la plaque et que la stratégie est compatible avec la voie d'abord.
+
+\subsection{Couper ailleurs : règle 2 ou règle 3}
+\label{sec:regle23}
+
+Si le chirurgien refuse la proposition, il entre deux paramètres :
+\begin{itemize}
+  \item $d_1$, la distance entre le CORA et le plan de coupe, le long de la bissectrice (vers proximal ou vers distal) ;
+  \item $\Tmax$, la tolérance de translation, donnée en pourcentage de la largeur locale $W$ de l'os pour s'adapter à
+  toutes les tailles de chien : $\Tmax[\text{mm}] = \dfrac{p_{\max}}{100}\,W$.
+\end{itemize}
+Le logiciel calcule alors la translation par la formule de Barksfield et Monsell \cite{barksfield2015} :
+\begin{equation}
+  T = 2\,d_1\tan\frac{\omega}{2},
+\end{equation}
+où $\omega$ est l'angle de correction. Cette formule vient de deux triangles rectangles symétriques d'angle $\omega/2$ (démonstration complète en
+annexe~\ref{ann:T}).
+La décision suit le workflow :
+\begin{itemize}
+  \item si $T > \Tmax$ : \textbf{règle 2}. L'ACA reste au CORA (virtuellement, hors de la coupe) ; le fragment distal
+  tourne, puis glisse de $T$ le long du plan de coupe, ce qui réaligne l'axe distal sur l'axe proximal ;
+  \item si $T \le \Tmax$ : \textbf{règle 3}. L'ACA est la charnière, posée sur la coupe ; le fragment tourne seulement,
+  sans glisser. Les axes restent parallèles mais décalés, et ce décalage est jugé acceptable par le chirurgien.
+\end{itemize}
+Par défaut, $\Tmax = 0$ : la règle 3 n'est jamais choisie sans une demande explicite.
+
+Pour la règle 2, le logiciel ne se contente pas de la formule 2D : il calcule la transformation en 3D. Tout point de la
+bissectrice transverse réaligne les axes ; parmi eux, il prend celui qui garde les faces de l'ostéotomie en contact, et
+mesure le glissement sur la transformation obtenue. Une translation de plus de 25~\% de la largeur de l'os déclenche
+une alerte, et de plus de 50~\% un refus : le contact osseux deviendrait insuffisant.
+
+\begin{attention}
+\textbf{Une adaptation propre au projet.} La décision par seuil $\Tmax$ n'est pas une nouvelle définition des règles
+de Paley : c'est un choix du workflow, qui n'accepte le décalage de la règle 3 que s'il reste sous une tolérance fixée
+par le chirurgien. La formule de Barksfield et Monsell a été validée par simulation sur neuf os humains, pour des
+ostéotomies d'ouverture dans le plan frontal. Nous l'étendons à la fermeture et au coin neutre, car $T$ ne dépend que de
+$d_1$ et de $\omega$ : le type d'ostéotomie déplace la charnière en travers de l'os et change la longueur, pas l'écart
+entre les axes. Cette extension est une hypothèse de conception, à vérifier sur des modèles 3D canins. La valeur
+clinique de $\Tmax$ reste à fixer avec un chirurgien.
+\end{attention}
+
+\subsection{Particularités de la patte avant}
+
+La même méthode s'applique au membre thoracique, avec quelques adaptations :
+\begin{itemize}
+  \item \textbf{le radius est naturellement arqué} vers l'avant (procurvatum normal d'environ 17\degre{}
+  \cite{duncan2022}). Un seul axe ne le décrit pas : le logiciel prend un axe de face et deux axes de profil, comme Fox
+  et Kwon \cite{fox2006,kwon2022}, et corrige l'excès de courbure, pas toute la courbure ;
+  \item \textbf{le CORA par recalage} : sur un os arqué, deux droites peuvent placer le CORA hors de l'os ; avec la
+  référence « os sain », le logiciel recale l'os sain sur chaque segment, et l'axe de la rotation entre les deux
+  recalages donne le CORA ;
+  \item \textbf{un compromis pour le radius} : le radius du cas A est déformé à deux niveaux (diaphyse et carpe) ; un
+  seul coin ne peut pas remettre tous les angles dans les normes, et le logiciel cherche le compromis qui minimise le
+  nombre d'angles hors normes et le plus grand écart ;
+  \item \textbf{l'ulna, deuxième os} : elle reste intacte pendant la planification du radius, puis est coupée par un
+  trait simple avec son propre petit guide ; son bout distal suit le radius corrigé ;
+  \item \textbf{l'humérus} suit la logique du tibia (axe mécanique, quatre angles \cite{wood2014,jeong2020}) ; il n'est
+  planifiable que sur l'os fictif.
+\end{itemize}
+
+\subsection{La prescription}
+
+Quand le chirurgien valide la simulation, les paramètres sont figés dans une \textbf{prescription}
+(\fichier{prescription.json}). C'est le lien entre la planification et la géométrie des pièces. Elle contient : l'os
+et son côté, la déformation (CORA, angle vrai, plan), la stratégie (type d'ostéotomie, règle retenue, charnière), les
+plans de coupe et leur profondeur, la correction complète (matrice $4\times4$ et dérotation), les broches et leur
+position après correction, la face d'appui du guide, les contraintes et les alertes. Chaque valeur est enregistrée avec
+son unité et sa convention de signe. Une prescription incomplète ou incohérente est refusée.
+
+% ======================================================================================== 6
+\section{Partie 2 : conception des guides chirurgicaux}
+\label{sec:guides}
+
+La partie 2 du workflow transforme la prescription validée en pièces à imprimer. Cette section décrit ces pièces,
+la façon dont elles sont construites et les contrôles qu'elles doivent passer.
+
+\subsection{Hypothèses de cette partie}
+
+La conception des pièces ajoute ses propres hypothèses à celles de la partie~1. Elles sont rangées par pièce : le guide
+de coupe (tableau~\ref{tab:hyp-coupe}), les broches de Kirschner (tableau~\ref{tab:hyp-broches}) et le guide de
+réduction (tableau~\ref{tab:hyp-reduction}). La plupart sont contrôlées par l'étape~7 sur chaque guide ; les autres
+dépendent du geste du chirurgien ou de la fabrication, et restent à vérifier par des essais.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Hypothèses de la partie~2 : le guide de coupe.}
+\label{tab:hyp-coupe}
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+\textbf{N°} & \textbf{Hypothèse} & \textbf{Pourquoi on la fait, et ce qui se passe si elle est fausse} \\
+\midrule
+G1 & Le chirurgien dégage les tissus mous, périoste compris, sur toute la zone d'appui : la coque se pose sur l'os nu, comme sur le scanner. & Le guide est moulé sur l'os du scanner. Des tissus sous la coque l'empêcheraient de s'asseoir, et toutes les fentes et broches seraient décalées. \\
+G2 & La coque ne s'emboîte que dans une seule position. & Elle épouse l'os sur ± 75° autour de la face d'appui, avec un jeu de 0,3~mm et une surface d'appui minimale, contrôlée par l'étape~7. Sur un os presque cylindrique, elle pourrait encore tourner : les broches la fixent. \\
+G3 & Le guide imprimé est indéformable et respecte ses cotes à ± 0,1~mm, même après la stérilisation. & Valeur habituelle du polyamide PA12 fritté. Non vérifié : des pièces de test sont prévues (section~\ref{sec:limites}). \\
+G4 & La lame de 0,6~mm reste dans le plan de sa fente et s'arrête à la profondeur donnée. & Fente de 0,8~mm guidant sur 13~mm : la lame ne peut pas s'incliner de plus de 0,9\degre. La profondeur est repérée sur la lame ; la dépasser couperait la charnière. \\
+G5 & Les os voisins (fibula, ulna, rotule) restent à leur place par rapport à l'os planifié. & Ils sont segmentés sur le même scanner. Aucun guide n'est construit entre l'os et un voisin : un tel guide ne pourrait ni être posé, ni être fixé. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Hypothèses de la partie~2 : les broches de Kirschner.}
+\label{tab:hyp-broches}
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+\textbf{N°} & \textbf{Hypothèse} & \textbf{Pourquoi on la fait, et ce qui se passe si elle est fausse} \\
+\midrule
+B1 & Les broches de Kirschner (Ø 1,6~mm, acier inoxydable) restent droites : elles ne fléchissent pas pendant la réduction. & La partie libre est courte (environ 22~mm hors de l'os). Une broche longue ou un effort latéral fort la ferait fléchir (la flèche croît comme le cube de la longueur) : les broches ne servent pas de levier. \\
+B2 & Chaque broche suit l'axe de son manchon pendant le forage. & Jeu de 0,2~mm sur 13~mm de guidage : au plus 0,9\degre{} et 0,2~mm d'écart à la pointe. La broche entre à moins de 50\degre{} de la normale à l'os, pour ne pas glisser sur la corticale. \\
+B3 & Chaque broche tient dans les deux corticales et ne bouge plus dans l'os : broche et fragment forment un seul solide. & La pointe dépasse la corticale opposée de 3~mm (longueur à marquer donnée). Dans un os peu dense, ou après plusieurs forages au même endroit, la broche pourrait jouer. \\
+B4 & Un trou de 1,6~mm ne fragilise pas le fragment s'il est à au moins 2~mm des plans de coupe, 10~mm des bouts de l'os et 3~mm du cartilage. & Règles du projet, vérifiées par la planification et par l'étape~7. Les marges sont à confirmer avec le chirurgien, surtout près du trait (D1 du radius du cas~A est à 6,3~mm du plan de coupe). \\
+B5 & Une broche dans un manchon est une liaison pivot glissant ; deux broches parallèles forment une liaison glissière. & Les jeux de 0,2~mm sont négligés dans ce compte des mouvements (section~\ref{sec:pourquoi4}). C'est ce qui impose deux broches par fragment : avec une seule, le fragment tourne autour d'elle. \\
+B6 & Les deux broches d'un fragment, forées par le même guide, sont parallèles entre elles. & Leurs manchons sont parallèles dans le guide (écart mesuré : 0,0\degre). Deux broches non parallèles empêcheraient le guide de sortir et le guide de réduction d'entrer. \\
+B7 & Les pointes n'atteignent ni un os voisin, ni le cartilage, ni un gros vaisseau. & Os voisins et cartilage sont contrôlés jusqu'à 8~mm au-delà de la corticale opposée (5~mm prévus et 3~mm d'erreur de forage). Les vaisseaux et les nerfs ne sont pas modélisés : l'abord et un écarteur les protègent. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Hypothèses de la partie~2 : le guide de réduction.}
+\label{tab:hyp-reduction}
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+\textbf{N°} & \textbf{Hypothèse} & \textbf{Pourquoi on la fait, et ce qui se passe si elle est fausse} \\
+\midrule
+R1 & Le chirurgien peut amener le fragment distal dans la position planifiée. & Le guide de réduction ne crée pas la correction, il la contrôle et la tient : il ne s'enfile que si les quatre broches sont parallèles. Des tissus mous trop raides peuvent l'empêcher (hypothèse H16). \\
+R2 & Quatre broches parallèles et un guide enfilé jusqu'à l'os donnent la position planifiée. & Les broches distales sont forées avec l'inverse de la correction : elles ne deviennent parallèles aux proximales que dans la position corrigée. Il reste le glissement le long des broches (R3). \\
+R3 & Le glissement le long des broches, seul mouvement que le guide ne bloque pas, est tenu par l'appui des manchons sur l'os et par le chirurgien jusqu'à la fixation provisoire. & Vers le guide, l'os bute sur les manchons ; dans l'autre sens, rien ne l'arrête mécaniquement. Une broche provisoire ou une pince de réduction prend le relais avant la plaque. \\
+R4 & L'épaisseur enlevée par la scie (0,6~mm) referme la fermeture comme prévu. & Le guide de réduction est construit sur la position corrigée réelle, trait de scie compris. Un trait plus épais donnerait un petit écart, que le guide signale en ne s'enfilant pas. \\
+R5 & La plaque est centrée sur le trait et ses vis sont perpendiculaires à l'os, aux distances données par le chirurgien. & Les broches passent alors entre les vis, où que soit la plaque autour de l'os. Sans ces distances, une broche peut gêner un trou de vis : la retirer avant de visser. Une vis inclinée le long de l'os n'est pas couverte. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{De la prescription au guide}
+
+Le guide est un \textbf{modèle paramétrique}, comme une pièce de CAO pilotée par une table : 22 dimensions de
+conception (jeu, épaisseur, lame, broches, ponts, guide de réduction, etc.) se règlent dans l'application, dans des
+bornes de sécurité. Toutes les autres dimensions découlent de l'os : longueur des fentes, hauteur des tours, étendue
+de la coque, position des broches. Un nouveau scanner donne un nouveau guide, construit avec les mêmes règles.
+
+La figure~\ref{fig:workflow2} détaille la partie 2 du workflow : les paramètres qui viennent de la partie 1, les
+étapes de construction, les refus possibles et la boucle de validation par le chirurgien. Les sections suivantes
+reprennent ces étapes une par une.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth, height=0.88\textheight, keepaspectratio]{images/workflow_partie2.pdf}
+\caption{Le workflow de la partie 2 : génération des guides à partir de la prescription validée. En blanc, les calculs
+du logiciel ; en jaune, les choix du chirurgien ; en rouge, les alertes et les refus ; en bleu, les remarques ; en
+pointillés, les étapes qui restent à faire.}
+\label{fig:workflow2}
+\end{figure}
+
+\subsection{Les pièces construites}
+
+Le logiciel construit jusqu'à trois pièces (figures~\ref{fig:rendus} et~\ref{fig:radius}) :
+
+\begin{enumerate}
+  \item \textbf{Le guide de coupe} se pose sur l'os avant l'ostéotomie. C'est une coque moulée sur l'os, qui ne
+  s'emboîte que dans une seule position. Elle porte une fente par trait de scie (une en ouverture, deux en fermeture) et
+  un manchon par broche, soit quatre manchons. Elle est faite de deux moitiés, proximale et distale, reliées par deux petits ponts sécables
+  aux deux bouts de la première fente.
+  \item \textbf{Le guide de réduction} se pose après la coupe et la correction : une barre rigide avec quatre manchons
+  parallèles, qui s'enfile sur les quatre broches et tient les fragments dans la position corrigée.
+  \item \textbf{Le guide de l'ulna}, pour une correction du radius : une seule fente (une section simple), deux
+  moitiés, sans guide de réduction.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tabular}{cccc}
+\includegraphics[height=5.2cm]{images/rendu_face.png} &
+\includegraphics[height=5.2cm]{images/rendu_profil.png} &
+\includegraphics[height=5.2cm]{images/rendu_reduction.png} &
+\includegraphics[height=5.2cm]{images/rendu_fermeture.png} \\
+\small (a) face d'appui & \small (b) profil & \small (c) guide de réduction & \small (d) coin de fermeture
+\end{tabular}
+\caption{Les guides construits par le logiciel sur un tibia (os fictif). (a) à (c) : coin d'ouverture posé par la face
+médiale. (a) Le guide de coupe vu de sa face d'appui (bleu : moitié proximale ; vert : moitié distale ; orange : ponts
+sécables). (b) Le profil, avec deux broches par fragment. (c) Après la coupe et la correction, les broches sont
+parallèles et le guide de réduction (violet) s'y enfile jusqu'à l'os. (d) Le guide de coupe d'un coin de fermeture,
+avec ses deux fentes.}
+\label{fig:rendus}
+\end{figure}
+
+\fig{0.98}{guide_radius.png}{Les guides d'un radius de l'os fictif de la patte avant (coin de fermeture avec
+dérotation) : le guide de coupe vu de sa face d'appui et de profil, puis le guide de réduction après la correction.
+L'ulna (en gris) est l'os voisin : elle est coupée par son propre guide.}{fig:radius}
+
+\subsection{La surface d'appui : une modélisation par champs de distance}
+
+Le guide est construit par \textbf{modélisation implicite}. On calcule, sur une grille de pas 0,3~mm, la distance
+signée $d(X)$ de chaque point à la surface de l'os : négative dans l'os, nulle sur la surface, positive dehors. La
+coque est la couche
+\begin{equation}
+  j \le d(X) \le j + e,
+\end{equation}
+avec un jeu $j = 0{,}3$~mm et une épaisseur $e = 3$~mm par défaut. Les autres formes (tours des fentes, manchons) ont
+aussi une distance signée connue, et les opérations de construction deviennent de simples calculs :
+\begin{equation}
+  F_{\text{union}} = \min(F_1, F_2), \qquad F_{\text{intersection}} = \max(F_1, F_2), \qquad
+  F_{\text{différence}} = \max(F_1, -F_2).
+\end{equation}
+Une union « lisse » arrondit les raccords entre la coque et les tours (congés de 0,8~mm), pour éviter les angles vifs
+qui fissurent. Le champ final est transformé en surface, puis les découpes fines (fentes, trous des broches,
+chanfreins, séparation des deux moitiés) sont faites par des opérations booléennes exactes \cite{manifold}
+(figure~\ref{fig:construction}, annexe~\ref{ann:complements}).
+
+
+\subsection{Fentes, tours et profondeur de coupe}
+
+Chaque fente fait 0,8~mm de large, pour une lame de 0,6~mm, exactement dans le plan prescrit. Elle est taillée dans
+une \textbf{tour} qui dépasse la coque de $g = 10$~mm : la lame est guidée sur au moins 13~mm, ce qui limite son
+inclinaison à environ $\arctan(0{,}2/13) \approx 0{,}9\degre$.
+
+Le danger d'une coupe guidée est d'aller trop loin et de casser la charnière. Le logiciel calcule donc, pour chaque
+fente, la \textbf{profondeur de lame} $D = h_{\text{haut}} - h_{\text{arrêt}}$ : la distance du haut de la tour jusqu'à
+la charnière (coupe incomplète) ou jusqu'à la corticale opposée (coupe complète). Elle est donnée au chirurgien au
+dixième de millimètre, dans le mode opératoire et sur le plan coté ; il la repère sur sa lame.
+
+\subsection{Deux broches par fragment}
+
+Les manchons guident le forage des broches de Kirschner (1,6~mm, trous de 1,8~mm). Le guide porte \textbf{deux broches
+par fragment} : deux proximales (P1, P2) et deux distales (D1, D2). Les broches fixent le guide de coupe, donnent un
+repère visuel de la correction et portent le guide de réduction.
+
+Les deux broches d'un fragment sont posées l'une derrière l'autre le long de l'os, ou côte à côte au même niveau si
+le fragment est trop court (sur au plus 60~\% de la largeur de l'os). L'\textbf{entraxe}, distance entre les axes des
+deux broches (exacte même sur un os courbe), est \textbf{obligatoirement le même pour les deux paires} : le guide de
+réduction est symétrique et le geste est le même sur les deux fragments. Le chirurgien choisit le mode :
+\textbf{imposé} (sa valeur $e_b$ exactement ; si elle est impossible, l'entraxe automatique est pris et signalé) ou
+\textbf{automatique} (le logiciel essaie $e_b$, 10, 8 et 6,5~mm et, si les vis sont données, une et deux fois la
+distance entre deux vis, puis garde le moins coûteux).
+
+\paragraph{Les vis de la plaque.} Le chirurgien peut aussi donner sa plaque : nombre de vis de chaque côté du trait
+$n_v$, distance entre deux vis $p_v$, espace central sans vis $c_v$, diamètre des vis et marge d'os $m_v$ (1,5~mm). La
+$k$\textsuperscript{e} vis est à $c_v/2 + (k-1)\,p_v$ du trait, perpendiculaire à l'os. Une broche occupe, le long de
+l'os corrigé, l'intervalle entre son entrée et sa sortie de l'os : le logiciel garde cet intervalle à au moins $m_v$
+de chaque vis, rayons compris. Ce critère ne dépend pas de l'endroit où la plaque est posée autour de l'os ; il tient
+donc dans le cas le plus défavorable, une plaque posée exactement sur le guide de réduction, où vis et broches sont
+dans le même plan. L'étape~7 refait ce contrôle sur le guide construit. Quand les vis sont placées exactement sur les
+broches du placement sans vis, les broches passent entre les vis (1,5 à 1,8~mm d'os gardé), avec un entraxe commun.
+
+\paragraph{Un placement ergonomique.} Beaucoup de positions respectent les règles de sécurité données plus bas. Le
+logiciel garde la plus simple à poser : chaque position reçoit des points de gêne, et celle qui en a le moins est
+retenue.
+\begin{itemize}
+  \item \textbf{Distance à la coupe} : la distance préférée de la première broche vaut 1,2 fois la largeur de l'os.
+  Chaque millimètre plus près coûte 2 points (le pont d'os entre le trou et le trait s'amincit et peut se fissurer) ;
+  chaque millimètre plus loin coûte 1 point (le guide et l'incision s'allongent).
+  \item \textbf{Centrage} : 3 points par millimètre de décalage de la paire par rapport à la ligne centrale de l'os,
+  car la broche traverse moins d'os ; 10 points pour une paire côte à côte, dont chaque broche passe à la moitié de
+  l'écart de cette ligne.
+  \item \textbf{Entraxe} : 2 points par millimètre sous $e_b$, car deux broches proches tiennent moins bien la
+  rotation ; 1 point par millimètre au-dessus (guide plus long).
+  \item \textbf{Rotation} : 1 point par degré de rotation des broches autour de l'os jusqu'à 20\degre, puis 3 points
+  par degré. À 0\degre, le chirurgien fore droit, perpendiculairement à la face d'appui ; au-delà de 20\degre, la
+  broche entre loin de la face exposée par l'abord.
+\end{itemize}
+Ces poids sont des choix de l'équipe, à revoir avec un chirurgien. Sur la campagne de stratégie (924 coins), les deux
+paires ont maintenant le même écart dans tous les coins placés (819 sur 915 avant), les paires dont la première broche
+est à moins de 12~mm du trait passent de 93 à 33 et les paires centrées de 627 à 702. En échange, les broches sont un
+peu plus souvent tournées autour de l'os (6,4\degre{} en moyenne au lieu de 5,0\degre). Sur le radius du cas~A, la
+broche D1 passe de 4,1 à 6,3~mm du plan de coupe.
+
+L'astuce est de forer les broches distales avec l'\textbf{inverse de la correction}. Si $\vb{d}$ est la direction des
+broches proximales et $\mathbf{R}_T$ la rotation complète (angle et dérotation) :
+\begin{equation}
+  \vb{d}_{\text{dist}} = \mathbf{R}_T^{-1}\,\vb{d}
+  \quad\Longrightarrow\quad
+  \mathbf{R}_T\,\vb{d}_{\text{dist}} = \vb{d}.
+\end{equation}
+Après la correction, les quatre broches sont parallèles, et seulement si la correction est la bonne
+(figure~\ref{fig:broches}). Pour la règle 2, la position des broches et l'entraxe des manchons du guide de réduction suivent
+la transformation complète (rotation et translation), pas seulement l'angle.
+
+Chaque broche respecte des règles : traverser l'os sur au moins 5~mm, rester à 2~mm des plans de coupe et à 3~mm du
+cartilage, éviter les os voisins, entrer à moins de 50\degre{} de la normale à l'os, et laisser sortir les moitiés du
+guide. Le logiciel donne aussi la \textbf{profondeur de forage} de chaque broche : du haut du manchon jusqu'à 3~mm
+au-delà de la corticale opposée. Le chirurgien marque cette longueur sur la broche.
+
+\fig{0.6}{broches.pdf}{Deux broches par fragment : les broches distales D1 et D2 sont forées avec l'inverse de la
+correction ; elles deviennent parallèles aux broches proximales P1 et P2 quand la correction planifiée est
+atteinte.}{fig:broches}
+
+\subsection{Pourquoi quatre broches et pas deux}
+\label{sec:pourquoi4}
+
+Une première version du projet posait une seule broche par fragment (deux en tout), pour faire moins de trous dans
+l'os. Nous sommes revenus à \textbf{quatre broches}, et c'est maintenant le seul choix du logiciel. Le raisonnement
+est celui des liaisons mécaniques.
+
+\paragraph{1. Une broche ne tient pas un fragment.} Une broche tenue dans un manchon forme une \textbf{liaison pivot
+glissant} : elle bloque quatre degrés de liberté, mais le fragment peut encore tourner autour d'elle et glisser le
+long d'elle. Deux broches parallèles dans deux manchons forment une \textbf{liaison glissière} : la rotation est
+bloquée, il ne reste que le glissement.
+
+\paragraph{2. Le compte des mouvements.} Le fragment proximal est tenu par le membre ; on regarde ce que peut encore
+faire le fragment distal quand le guide de réduction est enfilé (tableau~\ref{tab:ddl}, figure~\ref{fig:ddl}). Avec
+deux broches, la chaîne est « pivot glissant (P1), barre, pivot glissant (D1) », d'axes parallèles : il reste
+\textbf{trois mouvements libres}, la rotation autour des broches ($R_y$), un décalage en travers ($T_z$, la barre
+pivote autour de P1 et emmène le fragment distal de côté) et le glissement le long des broches ($T_y$). Avec quatre
+broches, la chaîne devient « glissière, barre, glissière », de même direction : il ne reste que $T_y$.
+
+\begin{table}[htbp]
+\centering
+\caption{Mouvements du fragment distal quand le guide de réduction est enfilé (fragment proximal tenu ; $x$ le long de
+l'os, $y$ le long des broches, $z$ en travers des deux).}
+\label{tab:ddl}
+\small
+\begin{tabularx}{\textwidth}{@{}lYcc@{}}
+\toprule
+& \textbf{Mouvement} & \textbf{2 broches} & \textbf{4 broches} \\
+\midrule
+$T_x$ & translation le long de l'os & bloqué & bloqué \\
+$T_y$ & glissement le long des broches & libre & \textbf{libre} \\
+$T_z$ & décalage en travers (la barre pivote autour de P1) & libre & bloqué \\
+$R_x$ & rotation autour de l'os (torsion) & bloqué & bloqué \\
+$R_y$ & rotation autour des broches & libre & bloqué \\
+$R_z$ & bascule dans le plan des broches & bloqué & bloqué \\
+\midrule
+& \textbf{mouvements libres} & \textbf{3 sur 6} & \textbf{1 sur 6} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\fig{0.98}{simulation_ddl.png}{Simulation des degrés de liberté (page HTML interactive du projet) : la rotation autour
+des broches ($R_y$) est libre avec une broche par fragment et bloquée avec deux.}{fig:ddl}
+
+\paragraph{3. Ces erreurs ne se voient pas.} Le repère du chirurgien est le parallélisme des broches. Or une rotation
+du fragment autour de sa propre broche, ou un décalage en travers, ne change pas la direction de cette broche : les
+broches restent parallèles alors que le fragment a bougé. Avec deux broches, seuls le frottement et l'appui des
+manchons sur l'os s'opposent à ces mouvements, pendant tout le temps de la fixation. Avec quatre broches, ils sont
+bloqués par la géométrie du guide, sans dépendre de l'appui.
+
+\paragraph{4. Pourquoi pas trois ?} Une configuration « 1 + 2 » (une broche proximale, deux distales) ne suffit pas :
+le fragment proximal reste en pivot glissant autour de P1, donc la barre et tout le fragment distal peuvent encore
+tourner autour de P1. Il faut deux broches dans \textbf{chaque} fragment.
+
+\paragraph{5. Pourquoi pas plus ?} Une troisième broche par fragment n'apporte rien : avec deux broches, il ne reste
+déjà que le glissement le long des broches, et une broche parallèle de plus ne le bloque pas. Ce dernier mouvement ne
+peut pas être bloqué par un guide enfilé : les broches doivent être parallèles pour que le guide s'enfile, et un guide
+enfilé sur des broches parallèles peut toujours glisser le long d'elles. Vers le guide, la butée des manchons sur l'os
+l'arrête ; dans l'autre sens, le chirurgien presse le guide contre les deux fragments jusqu'à la fixation provisoire.
+Ce glissement se verrait d'ailleurs à l'œil : il ferait une marche sur la corticale, au trait de coupe.
+
+\paragraph{6. Ce que cela coûte.} Deux trous de plus par fragment, deux forages de plus, et un guide un peu plus long
+(quatre manchons au lieu de deux). Sur un fragment très court, les deux broches passent côte à côte. Sur la campagne de
+stratégie (924 coins planifiés, section~\ref{sec:resultats}), les quatre broches trouvent leur place dans 915 coins ;
+les 9 autres sont des fragments distaux courts (coupe déplacée vers l'extrémité ou apex très distal), signalés par une
+alerte. Avec une broche par fragment, 4 coins étaient dans ce cas. Ce coût est faible devant le gain : la position
+planifiée est tenue par le guide, et pas seulement par la main du chirurgien.
+
+\subsection{Le guide de réduction : maintenir, et non créer, le déplacement}
+
+Le guide de réduction est construit sur l'os \textbf{corrigé} : une barre au moins 4~mm au-dessus de l'os et deux
+manchons parallèles de 12~mm qui s'appuient sur l'os. Il ne s'enfile sur les quatre broches que si elles sont
+parallèles, jusqu'au contact de l'os ; il bloque alors tous les mouvements des fragments, sauf le glissement le long des
+broches. En fermeture, chaque trait de scie enlève l'épaisseur de la
+lame $s$ : quand les surfaces se referment, le fragment distal avance encore de $s$. Le logiciel en tient compte
+($\vb{t}_{\text{réel}} = \vb{t} - s\,\vb{n}_1$) ; sans cela, un guide ajusté au dixième de millimètre ne s'enfilerait
+pas.
+
+\begin{info}
+Le guide de réduction \textbf{ne crée pas} le déplacement : il le maintient. La rotation et, en règle 2, la translation
+sont réalisées par le chirurgien pendant la manœuvre de réduction, jusqu'à ce que les quatre broches soient parallèles. Il n'y
+a pas de glissière réglable : une pièce qui imposerait activement la translation serait une nouvelle architecture, à
+concevoir et à valider à part.
+\end{info}
+
+En coin d'ouverture, le mode opératoire donne aussi l'écart à obtenir entre les deux faces coupées, en millimètres sur
+la corticale d'entrée de la lame : le chirurgien ouvre jusqu'à cet écart, puis jusqu'à ce que les quatre broches soient
+parallèles. L'ouverture est ensuite comblée (greffe) selon son habitude.
+
+Pour poser la plaque, deux façons sont prévues. Par défaut, le mode opératoire fait poser une ou deux broches
+provisoires croisées à travers le trait (ou une pince de réduction), puis retirer le guide de réduction avant de poser
+la plaque. En option, si le chirurgien donne la longueur de sa plaque, le logiciel réserve une zone pour elle sur la
+face d'abord : les broches et les manchons restent hors de cette zone, la barre passe au-dessus, et la plaque se glisse
+sous la barre, guide de réduction en place.
+
+\subsection{Contraintes de pose et contrôles indépendants}
+
+Un guide qui épouse parfaitement l'os en CAO peut être impossible à poser. Les contraintes suivantes sont imposées
+pendant la construction :
+\begin{itemize}
+  \item \textbf{pas de contre-dépouille} : le guide entier doit pouvoir se poser en translation par sa face d'appui, et
+  chaque moitié doit pouvoir sortir en glissant le long de ses deux broches (dépouille de 5\degre) ;
+  \item \textbf{rien entre deux os} : entre le tibia et la fibula, ou entre le radius et l'ulna, il y a des muscles et
+  une membrane ; on ne peut ni y glisser une pièce, ni y forer, ni y faire sortir la lame. Cet espace est interdit, et
+  un coin dont la lame devrait y passer est refusé. Cette règle vient d'un retour : un guide posé du côté de la fibula
+  passait tous les contrôles géométriques, mais était impossible à poser ;
+  \item \textbf{cartilage et os voisins} : aucune partie du guide à moins de 1,5~mm du cartilage ni à moins de 1~mm
+  d'un os voisin ;
+  \item \textbf{pas de parties trop fines} : les lèvres de moins de 1,2~mm, qui casseraient à l'impression, sont
+  retirées.
+\end{itemize}
+
+Chaque guide est ensuite vérifié par des \textbf{contrôles indépendants}, qui n'utilisent pas les calculs de sa
+construction (tableau~\ref{tab:controles}, annexe~\ref{ann:complements}). Si un contrôle essentiel échoue, l'alerte « NE PAS IMPRIMER » est donnée.
+
+
+\subsection{Mode opératoire prévu}
+
+Le logiciel écrit le mode opératoire de chaque cas, avec ses valeurs (profondeurs, ordre de retrait des moitiés,
+écart d'ouverture). Il est résumé à la figure~\ref{fig:mode}. Ce déroulé n'a pas encore été essayé : il reste à confirmer par
+des essais physiques et par un chirurgien.
+
+\fig{0.9}{mode_operatoire.pdf}{Le déroulé prévu de l'opération avec les guides.}{fig:mode}
+
+\subsection{Livrables numériques}
+
+Pour chaque cas, la génération produit :
+\begin{itemize}
+  \item \fichier{guide\_coupe.stl} : le guide de coupe, en deux moitiés reliées par les ponts sécables ;
+  \item \fichier{guide\_reduction.stl} : la barre de réduction et ses quatre manchons ;
+  \item \fichier{os\_corrige.stl} : l'os dans la position visée ;
+  \item \fichier{prescription.json} et \fichier{guide.json} : la planification, les contrôles et les alertes ;
+  \item un plan 2D coté au format A3 (PDF et PNG), avec les vues, une coupe par les manchons, les profondeurs, la
+  nomenclature et le mode opératoire.
+\end{itemize}
+
+
+% ======================================================================================== 7
+\section{Essais numériques et résultats}
+\label{sec:resultats}
+\label{sec:essais}
+
+Cette section présente les essais faits sur ordinateur, ce qu'ils montrent et ce qu'ils ne montrent pas.
+
+\subsection{Stratégie de validation}
+
+Sans patient, nous avons testé le logiciel sur des cas dont nous connaissions la réponse. La validation a trois niveaux
+(figure~\ref{fig:niveaux}) : des \textbf{cas simulés} pour vérifier que les calculs sont justes, des essais de
+\textbf{robustesse} pour vérifier qu'ils restent stables quand les données changent, puis des \textbf{essais physiques
+et cliniques} pour vérifier qu'ils sont utiles au bloc opératoire. Les deux premiers niveaux sont engagés ; le troisième
+reste à faire.
+
+\fig{0.8}{niveaux_validation.pdf}{Les trois niveaux de validation et leur état au 01/12/2026.}{fig:niveaux}
+
+\subsection{Tests automatiques}
+
+Le projet contient six suites de tests (tableau~\ref{tab:tests}, annexe~\ref{ann:complements}) qui se relancent en une
+commande (\fichier{tests/tout\_tester.py}) ; elles passaient toutes le 09/12/2026, en environ 105~s.
+
+
+\subsection{Segmentation et repères}
+
+\begin{itemize}
+  \item \textbf{Position de la surface} (faux scanner) : écart de $+0{,}16$~mm après l'affinage, pour un objectif de
+  moins de 0,5~mm.
+  \item \textbf{Sensibilité au seuil} (lévrier, seuil $\pm 50$~HU) : la surface bouge de 0,1 à 0,2~mm en moyenne.
+  \item \textbf{Identification} : sur les trois scanners du lévrier, tous les os du membre pelvien sont reconnus ; sur
+  le cas A, l'humérus, le radius et l'ulna des deux côtés sont reconnus et complets.
+  \item \textbf{Repères} : sur l'os fictif posé dans quatre positions au hasard (deux en miroir), le côté est reconnu
+  8 fois sur 8, les repères sont à moins de 1~mm des repères exacts et les angles de face à moins de 1,3\degre. Sur le
+  lévrier, tous les angles des os complets sont dans les normes.
+\end{itemize}
+
+Les angles de profil reposent sur des lignes articulaires courtes : une petite erreur sur un point change l'angle
+plus qu'une ligne longue. La vérification visuelle des repères reste indispensable.
+
+\subsection{Planification CORA}
+
+\begin{itemize}
+  \item \textbf{Os fictif, 264 déformations simulées} : l'angle est retrouvé avec une erreur maximale de 0,0065\degre.
+  \item \textbf{Os du lévrier avec déformations de test} : erreur inférieure à 0,001\degre ; après la correction
+  simulée, les angles reviennent à ceux de l'os sain, et une torsion de 15\degre{} est corrigée à 0,01\degre{} près.
+  \item \textbf{Campagne de stratégie} (relancée le 9 décembre avec quatre broches) : 462 cas, soit 924 coins
+  (162 préréglages cliniques avec coupes déplacées, charnières extrêmes et chien en croissance, 300 déformations tirées
+  au hasard, patte avant comprise), contrôlés par 9 règles écrites à l'avance. Les règles des broches (deux par
+  fragment, parallèles après la correction) sont respectées dans les 924 coins ; les quatre broches trouvent leur place
+  dans 915 coins. 436 cas sur 462 sont sans erreur : les 26 autres sont des radius dont les angles après la correction
+  s'écartent de plus de 1\degre{} de l'os sain (coupe déplacée de 15~mm, grandes déformations tirées au hasard). Ce
+  point, indépendant des broches, reste à étudier.
+  Les coins recommandés suivent la pratique publiée : au tibia, fermeture pour un valgus et ouverture pour un varus ; au
+  fémur, plutôt la fermeture \cite{petazzoni2012,brower2017}.
+\end{itemize}
+
+Retrouver un angle imposé avec une erreur très faible valide le calcul dans les hypothèses du modèle. Cela ne prouve
+pas que les repères d'un os malade seront exacts, ni que le guide imprimé se posera sans jeu.
+
+\subsection{Campagnes de génération des guides}
+
+Les campagnes construisent des centaines de guides et les contrôlent automatiquement « avec l'œil du chirurgien ».
+Elles ont surtout servi à \textbf{trouver des erreurs} : au début, seulement 46 cas sur 480 étaient sans erreur
+(figure~\ref{fig:campagne}, annexe~\ref{ann:complements}). Chaque type d'erreur a été corrigé dans le code, puis les campagnes ont été relancées.
+Les trois premières campagnes ci-dessous datent de la version à une broche par fragment :
+\begin{itemize}
+  \item 640 cas sur 640 sans erreur, dont 320 tirés au hasard avec une graine jamais utilisée pendant le développement ;
+  \item 520 cas sur 520 sans erreur sur le guide simplifié (320 cas où chaque paramètre est à une valeur extrême, 200 cas
+  au hasard) : 425 guides construits, et 95 refus voulus (coins forcés alors que la fibula est sur le trajet de la lame) ;
+  \item patte avant (os fictif), 400 cas : les 208 humérus sont construits sans erreur ; 382 cas sur 400 sont propres,
+  et les 18 autres sont des radius signalés comme limites (broche trop près du carpe pour un apex très distal) ;
+  \item cas A de Zurich : quatre guides (radius et ulna, des deux côtés) construits sans alerte.
+\end{itemize}
+La campagne a été relancée avec \textbf{quatre broches} (deux par fragment) et le placement ergonomique, sur 108 cas de
+l'os fictif (24 fémurs, 44 tibias, 24 radius, 16 humérus) :
+\begin{itemize}
+  \item quatre broches placées dans les 108 cas, les deux broches de chaque paire parallèles, et retrait des deux
+  moitiés garanti partout ;
+  \item 95 guides construits et 13 refus voulus (coins forcés alors qu'un os voisin est sur le trajet de la lame) ;
+  \item 105 cas sur 108 sans erreur ; les 3 autres sont des radius dont les angles après correction s'écartent de l'os
+  sain (2,5 à 3,8\degre), un point de la planification du radius sans lien avec les broches ;
+  \item radius gauche du cas A : la paire distale tombait d'abord à 8,7~mm du bout de l'os. La planification vérifie
+  maintenant, comme l'étape~7, que chaque broche reste à 10~mm au moins du bout de l'os : le guide est construit sans
+  alerte.
+\end{itemize}
+
+
+\subsection{Contrôles dimensionnels et performances}
+
+Sur les guides construits, le jeu guide-os mesuré est de 0,29 à 0,33~mm pour un jeu visé de 0,30~mm. Les guides
+restent à au moins 1~mm des os voisins et 1,5~mm du cartilage, les angles après la correction sont exacts à
+0,016\degre{} près et les broches sont parallèles après la correction simulée. La génération d'un guide prend une
+quinzaine de secondes en médiane (de 9 à 25~s selon l'os, la grille et l'ordinateur) ; ce n'est pas une garantie sur
+toute machine.
+
+\subsection{Interprétation des résultats}
+
+Les résultats sont encourageants pour la \textbf{cohérence interne} de la chaîne : les paramètres géométriques sont
+calculés correctement, et les guides sont générés sans violer les contrôles codés, dans les limites des cas testés.
+Les campagnes ont aussi montré leur propre limite : un guide « valide » sur le papier peut être impossible à poser, et
+c'est le regard d'un utilisateur qui l'a révélé. Des fichiers d'impression ont été préparés (guide générique, guide du
+radius du cas A), mais aucun guide n'a encore été essayé sur un os. Les précisions calculées ne sont donc pas la
+précision clinique : l'erreur réelle viendra surtout de la segmentation et des repères sur un os malade, de
+l'impression, de la stérilisation, de la pose et du geste chirurgical.
+
+% ======================================================================================== 8
+\section{Limites, risques et perspectives}
+\label{sec:limites}
+
+Cette section rassemble ce que le prototype ne sait pas encore faire et les étapes qui restent avant un usage
+clinique. La plupart de ces limites viennent d'une hypothèse des parties~1 et~2 (tableaux~\ref{tab:hyp-scanner}
+à~\ref{tab:hyp-reduction}) qui n'a pas encore été vérifiée sur un vrai chien.
+
+\subsection{Limites anatomiques et algorithmiques}
+
+\begin{itemize}
+  \item \textbf{Peu de chiens.} Le lévrier est sain et ses déformations sont simulées ; un seul vrai cas déformé a été
+  planifié (le radius du cas A), et sa race n'est pas connue, ce qui change les valeurs de référence. Un os très
+  déformé, un implant ou un petit chien pourraient tromper la détection des repères.
+  \item \textbf{Un seul apex}, et au fémur seulement les déformations distales ; pas d'ostéotomie en dôme.
+  \item \textbf{Références incomplètes} : peu de races couvertes, valeurs mesurées sur radiographie, conventions de
+  signe différentes pour la torsion tibiale.
+  \item \textbf{L'humérus sur scanner} n'est pas planifiable : sur les deux humérus du cas A, presque symétriques, les
+  repères automatiques donnaient jusqu'à 28\degre{} d'écart sur un angle de profil.
+  \item \textbf{Cartilages et physes} sont approchés à partir de la longueur de l'os, et les os voisins ne sont évités
+  que s'ils ont été segmentés.
+\end{itemize}
+
+\subsection{Limites du modèle de translation}
+
+La relation $T = 2\,d_1\tan(\omega/2)$ estime la translation dans un cas plan simplifié. L'étude de Barksfield et
+Monsell porte sur des ostéotomies d'ouverture du membre inférieur humain : son usage pour un chien, une correction
+oblique, une fermeture ou un coin neutre est une extrapolation. En règle 2, le logiciel mesure le glissement sur la
+transformation 3D, mais la décision entre règles 2 et 3 utilise la formule 2D. La tolérance $\Tmax$ doit être
+documentée, justifiée et validée avec l'équipe clinique, au regard de l'alignement articulaire et de la stabilité de la
+fixation.
+
+\subsection{Limites mécaniques des guides}
+
+\begin{itemize}
+  \item \textbf{Les guides n'ont pas été essayés.} Le jeu de 0,2~mm des fentes et des manchons doit être réglé sur de
+  petites pièces de test (coupons) ; la tenue à la stérilisation reste à vérifier (polyamide PA12 fritté ou résine
+  stérilisable).
+  \item \textbf{Les tissus mous} (muscles, nerfs, vaisseaux) ne sont pas modélisés : l'abord doit dégager toute la zone
+  d'appui. La plaque n'est prise en compte que si l'on donne sa longueur.
+  \item \textbf{La translation de la règle 2} est obtenue à la main : le protocole doit encore préciser comment la
+  contrôler avant d'engager le guide de réduction.
+\end{itemize}
+
+\subsection{Statut et données}
+
+CT-CORA3D est un prototype de recherche, pas un dispositif médical. Aucun guide ne doit servir sur un animal sans
+validation de la prescription par un chirurgien vétérinaire, essais physiques et validation de la fabrication et de la
+stérilisation. Tout le calcul reste sur l'ordinateur ; les noms présents dans les en-têtes DICOM ne sont écrits ni dans
+les rapports ni dans les fichiers produits, et le dépôt public du code ne contient que les cas de démonstration.
+
+\subsection{Perspectives}
+
+\begin{enumerate}
+  \item Imprimer des coupons pour régler les jeux des fentes et des manchons, puis des guides complets.
+  \item Essayer les guides sur des os imprimés, puis mesurer l'erreur finale (angle, torsion, translation) par scanner
+  de l'os corrigé.
+  \item Comparer les repères et les plans du logiciel à une planification indépendante faite par un chirurgien, sur
+  de vrais cas.
+  \item Enrichir la table de référence par race, et confirmer la race du cas A.
+  \item Vérifier la formule de translation sur des modèles 3D canins et fixer une valeur admissible de $\Tmax$.
+  \item Rendre fiables les repères de l'humérus sur scanner, pour le planifier comme le radius.
+\end{enumerate}
+
+% ======================================================================================== 9
+\section{Conclusion}
+
+CT-CORA3D relie, dans une seule application, le scanner d'une patte de chien à des guides chirurgicaux prêts à
+imprimer. Le travail suit le workflow de l'équipe en deux parties. La partie 1 lit le DICOM, segmente et nomme les os,
+construit un repère propre à chaque os, mesure les angles articulaires et la torsion, compare aux références, puis
+applique la méthode CORA en 3D : CORA, angle vrai, direction de l'ACA et dérotation séparée. La règle 1 est appliquée
+par défaut ; si le chirurgien veut couper ailleurs, la translation $T$ est comparée à sa tolérance $\Tmax$ pour choisir
+entre la règle 2 et la règle 3. La partie 2 transforme la prescription validée en un guide de coupe en deux moitiés,
+un guide de réduction et, pour le radius, un guide de l'ulna, avec deux broches par fragment, des
+contrôles indépendants, un plan coté et un mode opératoire.
+
+Le projet couvre maintenant le fémur, le tibia et le radius sur de vrais scanners, et l'humérus sur l'os fictif. Sur
+les cas simulés, les calculs sont exacts à quelques millièmes de degré, et plus de deux mille cas passent tous les
+contrôles écrits à l'avance. Ces résultats valident la cohérence de la chaîne, pas sa précision clinique. La suite
+n'est plus seulement informatique : il faut imprimer, essayer sur des os, fixer avec un chirurgien les tolérances comme
+$\Tmax$, et comparer nos planifications aux siennes sur de vrais patients.
+
+% ======================================================================================== références
+\clearpage
+\begin{thebibliography}{99}
+\small\setlength{\itemsep}{0.25em}
+
+\bibitem{paley2002} Paley D. \emph{Principles of Deformity Correction}. Springer, 2002. \doi{10.1007/978-3-642-59373-4}
+
+\bibitem{tomlinson2007} Tomlinson J, Fox D, Cook JL, Keller GG. Measurement of femoral angles in four dog breeds.
+\emph{Veterinary Surgery} 2007;36:593-598. \doi{10.1111/j.1532-950X.2007.00309.x}
+
+\bibitem{dismukes2007} Dismukes DI, Tomlinson JL, Fox DB, Cook JL, Song KJ. Radiographic measurement of the proximal
+and distal mechanical joint angles in the canine tibia. \emph{Veterinary Surgery} 2007;36:699-704.
+\doi{10.1111/j.1532-950X.2007.00323.x}
+
+\bibitem{dismukes2008} Dismukes DI, Fox DB, Tomlinson JL, Essman SC. Radiographic measurement of canine tibial angles
+in the sagittal plane. \emph{Veterinary Surgery} 2008;37:300-305. \doi{10.1111/j.1532-950X.2008.00381.x}
+
+\bibitem{petazzoni2008} Petazzoni M, Jaeger GH. \emph{Atlas of Clinical Goniometry and Radiographic Measurements of the
+Canine Pelvic Limb}. 2\textsuperscript{e} éd. Merial, 2008.
+
+\bibitem{aghapour2021} Aghapour M, Bockstahler B, Vidoni B. Evaluation of the femoral and tibial alignments in dogs: a
+systematic review. \emph{Animals} 2021;11(6):1804. \doi{10.3390/ani11061804}
+
+\bibitem{bruhschwein2023t} Brühschwein A, Schmitz B, Zöllner M, Reese S, Meyer-Lindenberg A. Three-dimensional
+computed tomographic angular measurements of the canine tibia using a bone-centered coordinate system.
+\emph{Frontiers in Veterinary Science} 2023;10:1154144. \doi{10.3389/fvets.2023.1154144}
+
+\bibitem{alaiyan2021} Al Aiyan A, Richardson K, Manchi G, Ginja M, Brunnberg L. Measurement of the femoral anteversion
+angle in medium and large dog breeds using computed tomography. \emph{Frontiers in Veterinary Science} 2021;8:540406.
+\doi{10.3389/fvets.2021.540406}
+
+\bibitem{longo2022} Longo F, Nicetto T, Knell SC, Evans RB, Isola M, Pozzi A. Three-dimensional volume rendering
+planning, surgical treatment, and clinical outcomes for femoral and tibial detorsional osteotomies in dogs.
+\emph{Veterinary Surgery} 2022;51(7):1126-1141. \doi{10.1111/vsu.13882}
+
+\bibitem{apelt2005} Apelt D, Kowaleski MP, Dyce J. Comparison of computed tomographic and standard radiographic
+determination of tibial torsion in the dog. \emph{Veterinary Surgery} 2005;34(5):457-462.
+
+\bibitem{barksfield2015} Barksfield RC, Monsell FP. Predicting translational deformity following opening-wedge
+osteotomy for lower limb realignment. \emph{Strategies in Trauma and Limb Reconstruction} 2015;10:167-173.
+\doi{10.1007/s11751-015-0232-4}
+
+\bibitem{fox2006} Fox DB, Tomlinson JL, Cook JL, Breshears LM. Principles of uniapical and biapical radial deformity
+correction using dome osteotomies and the center of rotation of angulation methodology in dogs. \emph{Veterinary
+Surgery} 2006;35(1):67-77. \doi{10.1111/j.1532-950X.2005.00114.x}
+
+\bibitem{kwon2022} Kwon et al. Angles articulaires du radius (MPRA, LDRA, CrPRA, CdDRA) de chiens sains de six races,
+sur radiographies. \emph{Frontiers in Veterinary Science} 2022;8:774993.
+
+\bibitem{duncan2022} Duncan et al. Courbure normale du radius de petits chiens non chondrodystrophiques, sur
+radiographies orthogonales, 2022. \url{https://pubmed.ncbi.nlm.nih.gov/36054008/}
+
+\bibitem{wood2014} Wood MC, Fox DB, Tomlinson JL. Determination of the mechanical axis and joint orientation lines in
+the canine humerus: a radiographic cadaveric study. \emph{Veterinary Surgery} 2014;43(4):414-417.
+\doi{10.1111/j.1532-950X.2014.12134.x}
+
+\bibitem{jeong2020} Jeong J, Kim E, Jeong Y, Jeong SM, Lee HB, Kwon Y. Measurement of thoracic limb joint reference
+angles in purebred Shih-Tzu dogs by computed tomography. \emph{Journal of Veterinary Clinics} 2020.
+\url{https://koreascience.kr/article/JAKO202025164427302.page}
+
+\bibitem{kim2017} Kim SY, Snowdon KA, DeCamp CE. Single oblique osteotomy for correction of antebrachial angular and
+torsional deformities in a dog. \emph{Journal of the American Veterinary Medical Association} 2017;251(3):333-339.
+\doi{10.2460/javma.251.3.333}
+
+\bibitem{petazzoni2012} Petazzoni M, Nicetto T, Vezzoni A, Piras A, Palmer R. Treatment of pes varus using locking
+plate fixation in seven Dachshund dogs. \emph{Veterinary and Comparative Orthopaedics and Traumatology}
+2012;25(3):231-238. \doi{10.3415/VCOT-11-03-0035}
+
+\bibitem{brower2017} Brower BE, Kowaleski MP, Peruski AM, et al. Distal femoral lateral closing wedge osteotomy as a
+component of comprehensive treatment of medial patellar luxation and distal femoral varus in dogs. \emph{Veterinary
+and Comparative Orthopaedics and Traumatology} 2017;30(1):20-27. \doi{10.3415/VCOT-16-07-0103}
+
+\bibitem{worth2019} Worth AJ, Crosse KR, Kersley A. Computer-assisted surgery using 3D printed saw guides for acute
+correction of antebrachial angular limb deformities in dogs. \emph{Veterinary and Comparative Orthopaedics and
+Traumatology} 2019;32(3):241-249. \doi{10.1055/s-0039-1678701}
+
+\bibitem{hall2019} Hall EL, Baines S, Bilmont A, Oxley B. Accuracy of patient-specific three-dimensional-printed
+osteotomy and reduction guides for distal femoral osteotomy in dogs with medial patella luxation. \emph{Veterinary
+Surgery} 2019;48(4):584-591. \doi{10.1111/vsu.13126}
+
+\bibitem{carwardine2021} Carwardine DR, Gosling MJ, Burton NJ, O'Malley FL, Parsons KJ. Three-dimensional-printed
+patient-specific osteotomy guides, repositioning guides and titanium plates for acute correction of antebrachial limb
+deformities in dogs. \emph{Veterinary and Comparative Orthopaedics and Traumatology} 2021;34(1):43-52.
+\doi{10.1055/s-0040-1709702}
+
+\bibitem{dearmond2022} De Armond CC, Lewis DD, Kim SE, Biedrzycki AH. Accuracy of virtual surgical planning and custom
+three-dimensionally printed osteotomy and reduction guides for acute uni- and biapical correction of antebrachial
+deformities in dogs. \emph{Journal of the American Veterinary Medical Association} 2022;260(13):1-9.
+\doi{10.2460/javma.21.09.0419}
+
+\bibitem{jeon2023} Jeon JW, Kang KW, Kim WK, Jung C, Kang BJ. Three-dimensional-printed patient-specific guides for
+tibial deformity correction in small-breed dogs. \emph{American Journal of Veterinary Research} 2023;84(12).
+\doi{10.2460/ajvr.23.06.0146}
+
+\bibitem{bright2024} Bright S, Schofield I, Oxley B. Surgical correction of pes varus deformity in dachshunds using
+three-dimensional-printed patient-specific guide system: nine tibiae in seven cases (2018-2022). \emph{Journal of
+Small Animal Practice} 2024;65(12):894-905. \doi{10.1111/jsap.13789}
+
+\bibitem{meyer1994} Meyer F. Topographic distance and watershed lines. \emph{Signal Processing} 1994;38(1):113-125.
+
+\bibitem{lowekamp2013} Lowekamp BC, Chen DT, Ibáñez L, Blezek D. The design of SimpleITK. \emph{Frontiers in
+Neuroinformatics} 2013;7:45. \doi{10.3389/fninf.2013.00045}
+
+\bibitem{lorensen1987} Lorensen WE, Cline HE. Marching cubes: a high resolution 3D surface construction algorithm.
+\emph{Computer Graphics} 1987;21(4):163-169. \doi{10.1145/37402.37422}
+
+\bibitem{rodrigues1840} Rodrigues O. Des lois géométriques qui régissent les déplacements d'un système solide dans
+l'espace. \emph{Journal de mathématiques pures et appliquées} 1840;5:380-440.
+
+\bibitem{manifold} Lalish E, et al. \emph{Manifold}, bibliothèque de géométrie aux opérations booléennes robustes
+(logiciel libre). \url{https://github.com/elalish/manifold}
+
+\end{thebibliography}
+
+% ======================================================================================== annexe A
+\clearpage
+\appendix
+\section{\texorpdfstring{Développement mathématique du décalage $T$}{Développement mathématique du décalage T}}
+\label{ann:T}
+
+Cette annexe détaille la formule $T = 2\,d_1\tan(\omega/2)$ utilisée à la section~\ref{sec:regle23}. Pour une
+correction angulaire, l'angle de correction $\omega$ est l'angle réel $\theta$ de la déformation.
+
+L'objectif est de calculer le décalage $T$ le long de la coupe à partir de trois données. $F$ est l'angle mesuré dans
+le plan frontal, $S$ l'angle mesuré dans le plan sagittal et $d_1$ la distance entre le CORA et le plan de coupe,
+mesurée le long de la bissectrice 3D.
+
+\subsection*{1. Lire le schéma et retrouver l'angle réel $\theta$}
+
+Sur le schéma de gauche de la figure~\ref{fig:angle-vrai}, $\vb{u}$ est l'axe proximal et $\vb{v}$ est l'axe distal.
+Ils se croisent au CORA. L'angle $F$ se lit dans la projection frontale $(x, y)$, l'angle $S$ dans la projection
+sagittale $(z, y)$ et l'angle $\theta$ entre les deux axes dans l'espace.
+
+On prend un point sur l'axe distal à une hauteur $h > 0$ sous le CORA. Dans le repère du schéma, l'axe proximal est
+vertical. À cette hauteur, le point est décalé de $\Delta x$ de face et de $\Delta z$ de profil. Dans chaque vue, on
+applique la définition de la tangente dans un triangle rectangle.
+\[
+  \tan(F) = \frac{\Delta x}{h} \qquad \text{et} \qquad \tan(S) = \frac{\Delta z}{h}.
+\]
+Les deux déplacements $\Delta x$ et $\Delta z$ sont perpendiculaires. D'après le théorème de Pythagore, le décalage
+total à cette hauteur vaut
+\[
+  r = \sqrt{(\Delta x)^2 + (\Delta z)^2}.
+\]
+Dans le plan qui contient les deux axes, $r$ est le côté opposé à l'angle $\theta$, et $h$ est le côté adjacent. On a
+donc
+\begin{align*}
+  \tan(\theta) &= \frac{r}{h}, \\
+  \tan^2(\theta) &= \frac{(\Delta x)^2 + (\Delta z)^2}{h^2} \\
+  &= \left(\frac{\Delta x}{h}\right)^2 + \left(\frac{\Delta z}{h}\right)^2.
+\end{align*}
+On reconnaît les tangentes de $F$ et de $S$.
+\[
+  \boxed{\tan^2(\theta) = \tan^2(F) + \tan^2(S)}
+\]
+Comme $0 \le \theta < 90\degre$ dans cette construction, $\tan(\theta)$ est positive ou nulle. On prend donc la racine
+positive.
+\[
+  \boxed{\tan(\theta) = \sqrt{\tan^2(F) + \tan^2(S)}}
+\]
+
+\subsection*{2. Développer la formule de la tangente du double angle}
+
+La formule d'addition permet de voir le lien entre la tangente de l'angle entier $\theta$ et celle de son demi-angle
+$\theta/2$. On part de la formule théorique d'addition de la tangente.
+\[
+  \tan(a + b) = \frac{\tan(a) + \tan(b)}{1 - \tan(a)\tan(b)}.
+\]
+On prend $a = \theta/2$ et $b = \theta/2$, puisque
+\[
+  a + b = \frac{\theta}{2} + \frac{\theta}{2} = \theta.
+\]
+On remplace alors chaque $a$ et chaque $b$ par $\theta/2$.
+\begin{align*}
+  \tan(\theta) &= \tan\left(\frac{\theta}{2} + \frac{\theta}{2}\right) \\
+  &= \frac{\tan(\theta/2) + \tan(\theta/2)}{1 - \tan(\theta/2)\tan(\theta/2)} \\
+  &= \boxed{\frac{2\tan(\theta/2)}{1 - \tan^2(\theta/2)}}.
+\end{align*}
+Au numérateur, on additionne deux termes identiques. Au dénominateur, le produit des deux termes identiques donne le
+carré.
+
+\textbf{Dans le plan frontal}\par\nopagebreak
+On prend $a = b = F/2$, donc $a + b = F$. On obtient
+\[
+  \tan(F) = \frac{\tan(F/2) + \tan(F/2)}{1 - \tan(F/2)\tan(F/2)} = \boxed{\frac{2\tan(F/2)}{1 - \tan^2(F/2)}}.
+\]
+
+\textbf{Dans le plan sagittal}\par\nopagebreak
+On prend $a = b = S/2$, donc $a + b = S$. On obtient
+\[
+  \tan(S) = \frac{\tan(S/2) + \tan(S/2)}{1 - \tan(S/2)\tan(S/2)} = \boxed{\frac{2\tan(S/2)}{1 - \tan^2(S/2)}}.
+\]
+Si l'on remplace ces deux expressions dans la relation du schéma, chaque fraction entière est mise au carré.
+\[
+  \tan^2(\theta) = \frac{4\tan^2(F/2)}{\bigl[1 - \tan^2(F/2)\bigr]^2} + \frac{4\tan^2(S/2)}{\bigl[1 - \tan^2(S/2)\bigr]^2}.
+\]
+Cette égalité exprime la même relation avec les demi-angles frontal et sagittal. Comme nos données de départ sont $F$
+et $S$, on reprend l'expression de l'étape 1 pour calculer l'angle réel.
+
+\subsection*{3. Appliquer l'arctangente, puis diviser l'angle par deux}
+
+À l'étape 1, on a obtenu la tangente de l'angle réel. On applique l'arctangente pour retrouver l'angle lui-même.
+\[
+  \tan(\theta) = \sqrt{\tan^2(F) + \tan^2(S)}
+  \quad\Longrightarrow\quad
+  \boxed{\theta = \arctan\left(\sqrt{\tan^2(F) + \tan^2(S)}\right)}.
+\]
+On divise ensuite l'angle obtenu par deux.
+\[
+  \boxed{\frac{\theta}{2} = \frac{1}{2}\arctan\left(\sqrt{\tan^2(F) + \tan^2(S)}\right)}
+\]
+Par exemple, pour le point indiqué sur le graphique de la figure~\ref{fig:angle-vrai}, $F = 15\degre$ et
+$S = 10\degre$. On obtient $\theta \approx 17{,}8\degre$, puis $\theta/2 \approx 8{,}9\degre$. C'est ce demi-angle
+qu'on utilise dans le triangle de coupe.
+
+\subsection*{\texorpdfstring{4. Retrouver la formule géométrique de $T$}{4. Retrouver la formule géométrique de T}}
+
+On se place dans le plan qui contient les deux axes, là où l'on voit l'angle réel $\theta$. On part du CORA et on
+avance d'une distance $d_1$ le long de la bissectrice 3D. À cet endroit, le plan de coupe est perpendiculaire à la
+bissectrice.
+
+On obtient deux triangles rectangles identiques. Dans chacun, le côté adjacent à l'angle $\theta/2$ vaut $d_1$, et le
+côté opposé vaut $T/2$, mesuré le long de la coupe. On applique la définition de la tangente.
+\[
+  \tan\left(\frac{\theta}{2}\right) = \frac{\text{côté opposé}}{\text{côté adjacent}} = \frac{T/2}{d_1}.
+\]
+On multiplie par $d_1$ pour obtenir la moitié de l'écart, puis par 2 pour obtenir l'écart total.
+\[
+  \frac{T}{2} = d_1\tan\left(\frac{\theta}{2}\right)
+  \quad\Longrightarrow\quad
+  \boxed{T = 2\,d_1\tan\left(\frac{\theta}{2}\right)}.
+\]
+Le facteur 2 vient des deux triangles. Chacun représente une moitié de l'écart entre les intersections des axes avec la
+coupe. C'est la construction de Barksfield et Monsell, reprise dans le plan qui contient les deux axes en 3D
+\cite[p.~168, fig.~1]{barksfield2015}.
+
+\subsection*{\texorpdfstring{5. Écrire la relation finale entre $T$, $F$, $S$ et $d_1$}{5. Écrire la relation finale entre T, F, S et d1}}
+
+Dans la formule géométrique $T = 2\,d_1\tan(\theta/2)$, on remplace $\theta/2$ par l'expression obtenue à l'étape 3.
+\[
+  \boxed{T = 2\,d_1\tan\left[\frac{1}{2}\arctan\left(\sqrt{\tan^2(F) + \tan^2(S)}\right)\right]}
+\]
+L'ordre du calcul se lit de l'intérieur vers l'extérieur. On combine les deux vues, on retrouve $\theta$ avec
+l'arctangente, on divise cet angle par deux, puis on prend sa tangente et on multiplie par $2\,d_1$. Si $d_1$ est
+exprimée en millimètres, $T$ est obtenu en millimètres le long de la coupe.
+
+% ======================================================================================== annexe B
+\clearpage
+\section{Compléments : application, construction et contrôles}
+\label{ann:complements}
+
+Cette annexe rassemble les tableaux de détail cités dans le corps du rapport : les étapes de l'application
+(section~\ref{sec:application}), la chaîne de construction des guides (section~\ref{sec:guides}), les contrôles
+faits sur chaque guide, les suites de tests automatiques et les erreurs trouvées par la première campagne de guides
+(section~\ref{sec:essais}).
+
+\begin{table}[H]
+\centering\small
+\caption{Les 14 étapes de l'onglet Planification CORA et leur place dans le workflow.}
+\label{tab:etapes}
+\begin{tabularx}{\linewidth}{r l Y}
+\toprule
+& \textbf{Étape} & \textbf{Correspondance dans le workflow} \\
+\midrule
+1 & Le cas & os, repères, côté \\
+2, 3 & Frontal : lignes et angles articulaires & prise de données de face \\
+4 & Sagittal : lignes et angles & prise de données de profil \\
+5 & Torsion & prise de données : torsion \\
+6 & Comparaison aux références & un seul apex ? comparaison aux normes ; type de correction \\
+7, 8 & Frontal puis sagittal : axes et CORA & localisation du CORA dans chaque vue \\
+9 & Angle vrai (3D) & angle vrai et plan de la déformation \\
+10 & Bissectrice et ACA & direction $\vb{k}$ de l'ACA, bissectrice \\
+11 & Ostéotomie et règle de Paley & type d'ostéotomie, charnière, règle 1, 2 ou 3 \\
+12 & Simulation de la correction & simulation visuelle, avec dérotation et broches \\
+13 & Contrôle & angles après correction, dans les deux plans \\
+14 & Guides de coupe & partie 2 : prescription, guides, contrôles, fichiers \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\fig{0.9}{construction_guide.pdf}{La chaîne de construction des guides, de la prescription aux fichiers.}{fig:construction}
+
+\begin{table}[H]
+\centering\small
+\caption{Les contrôles faits sur chaque guide (fichier \fichier{guide.json}).}
+\label{tab:controles}
+\begin{tabularx}{\linewidth}{l Y}
+\toprule
+\textbf{Contrôle} & \textbf{Méthode} \\
+\midrule
+jeu guide-os & distance exacte de chaque sommet du guide aux triangles de l'os \\
+pas d'interpénétration & volume de l'intersection guide-os, qui doit être nul \\
+appui & surface du guide proche de l'os, pour le guide et pour chaque moitié \\
+retrait sans heurter l'os & lancer de rayons le long des broches, depuis des milliers de points de chaque moitié \\
+voisins et cartilage & distances du guide, des broches et des manchons aux os voisins et au cartilage \\
+profondeurs & profondeur de lame de chaque fente, profondeur de forage de chaque broche \\
+guide de réduction & manchons parallèles, barre au-dessus de l'os corrigé, jeu avec l'os et les voisins \\
+fichiers & STL relus comme par un logiciel d'impression : étanches et orientés \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Les suites de tests automatiques.}
+\label{tab:tests}
+\begin{tabularx}{\linewidth}{l Y}
+\toprule
+\textbf{Test} & \textbf{Ce qu'il vérifie} \\
+\midrule
+chaîne complète & lecture et segmentation d'un faux scanner DICOM de forme connue (fichiers mélangés, bruit, flou) \\
+repères & repères sur l'os fictif posé au hasard et en miroir, et sur les os du lévrier \\
+guides & guides en fermeture, en ouverture avec dérotation, avec zone de plaque, os voisin et cartilage ; 4 broches \\
+paramètres & mêmes valeurs et mêmes bornes des paramètres du guide en Python et en JavaScript \\
+planification (os fictif) & 24 cas, patte avant comprise, et 504 variantes, avec la torsion \\
+planification (os segmentés) & os du lévrier tels quels, puis avec six déformations de test chacun \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\fig{0.8}{campagne_guides.png}{Les erreurs trouvées puis corrigées pendant la première campagne de guides.}{fig:campagne}
+
+\end{document}

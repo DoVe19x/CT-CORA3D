@@ -299,11 +299,15 @@ Entrées : `prescription.json` (format v2.2, étape 12 de l'onglet CORA) et mail
 Sorties dans `resultats/<série>/guide_<os>_<coin>/` (os fictif : `resultats/_os_fictif/…` ; démonstrations dans `../exemples/`, refaites par `refaire_exemples.py`) : `guide_coupe.stl` (à
 imprimer d'une pièce), `guide_coupe_scanner.stl` (même guide dans le repère du scanner), `guide_reduction.stl`,
 `os_corrige.stl`, `guide.json` (contrôles et mode opératoire), `guide.png`, les plans 2D, et des `.bin` pour
-l'affichage dans l'application (moitiés, ponts, guide de réduction, os corrigé). Coin d'ouverture : `cale_ouverture.stl`,
-cale imprimée qui remplit l'ouverture prévue (collerette contre la corticale d'entrée de la lame) ; le mode opératoire
-donne aussi l'ouverture à atteindre en mm à cette corticale. Zone de plaque (option, `plaque_longueur_mm` > 0) : les
+l'affichage dans l'application (moitiés, ponts, guide de réduction, os corrigé). Coin d'ouverture : le mode opératoire
+donne l'ouverture à atteindre en mm sur la corticale d'entrée de la lame. Zone de plaque (option, `plaque_longueur_mm` > 0) : les
 broches et le guide de réduction restent hors d'un pavé posé sur la face d'appui, la barre passe au-dessus, et la
-plaque se pose guide de réduction en place.
+plaque se pose guide de réduction en place. Vis de la plaque (option, `vis_par_fragment` > 0, avec `vis_pas_mm`,
+`vis_espace_central_mm`, `vis_diametre_mm`, `vis_marge_mm`) : la planification place les broches entre les vis, et
+`controle_vis_plaque` vérifie sur le guide construit que chaque broche garde au moins la marge d'os avec chaque vis, le
+long de l'os corrigé (valable même si la plaque se pose exactement sur le guide de réduction) ; résultat dans
+`guide.json` (`vis_plaque`) et dans le mode opératoire. Guide d'utilisation pour le chirurgien :
+`documents/guide_chirurgien/`.
 
 | Pièce | Conception |
 |---|---|
@@ -311,14 +315,14 @@ plaque se pose guide de réduction en place.
 | Os voisins | fibula, rotule, fabelles (repère de l'os planifié) : jeu dur ≥ 1 mm (distance signée calculée sur une sous-grille autour de chaque os voisin), pas de matière sous eux dans les directions de pose et de retrait (ils entrent dans les cartes de hauteur), ni dans l'espace entre l'os et le voisin (`EntreOs`) |
 | Bras | si le cartilage ou un os voisin coupe la coque, les manchons isolés (et la 2e tour d'un coin de fermeture) sont reliés au reste du guide par des capsules du rayon des manchons, par-dessus l'os et hors du trajet de la lame ; connexité vérifiée sur la grille avec les fentes creusées |
 | Fentes | 1 (ouverture) ou 2 (fermeture) fentes de 0,8 mm (lame 0,6 + 0,2), exactement dans les plans prescrits, parallèles à la charnière quand c'est possible ; longueur = largeur de l'os + 2 mm ; haut des tours à g = 10 mm au-dessus de la coque (os + j + e + g au point le plus haut de l'os dans la fente : inclinaison de la lame ≤ 0,9°), arêtes arrondies, entrée chanfreinée (0,5 mm à 45°). La profondeur de lame, du haut de la tour à la charnière (ou à la corticale opposée en coupe complète), est calculée et donnée au chirurgien |
-| Manchons | broches Ø 1,6 mm (trous 1,8 mm), une par fragment, guidage 13 mm (ou la hauteur prescrite par la planification si elle est plus courte, jamais moins de 7,3 mm) ; les distales sont forées avec l'inverse de la correction |
+| Manchons | broches Ø 1,6 mm (trous 1,8 mm), **deux par fragment** (P1, P2 ; D1, D2), **entraxe obligatoirement le même** pour les deux paires, automatique (eb préféré = 10 mm, puis 10, 8, 6,5 mm et 1 ou 2 fois l'espacement des vis de la plaque) ou imposé (eb exactement, sinon automatique avec alerte), le long de l'os ou côte à côte sur un fragment court, guidage 13 mm (ou la hauteur prescrite par la planification si elle est plus courte, jamais moins de 7,3 mm) ; les distales sont forées avec l'inverse de la correction |
 | Moitiés et ponts | séparées par la 1re fente (dalle de l'épaisseur de la fente sur toute la hauteur), sauf 2 ponts sécables de 2 × 5 mm en haut des parois d'extrémité de cette fente ; en fermeture, la 2e fente est une fente fermée de la moitié distale. Après la coupe, on coupe les ponts et chaque moitié glisse le long de **ses** broches, parallèles entre elles ; la moitié qui s'éloigne de l'autre sort en premier (fermeture : distale ; ouverture : proximale) |
-| Guide de réduction | barre (enveloppe convexe des broches vue le long des broches) à ≥ 4 mm de l'os corrigé et des os voisins corrigés, et 2 manchons parallèles qui s'appuient sur l'os corrigé (6 degrés de liberté) ; construit dans la position corrigée réelle (trait de scie compensé en fermeture : T − s·n₁) |
+| Guide de réduction | barre (enveloppe convexe des broches vue le long des broches) à ≥ 4 mm de l'os corrigé et des os voisins corrigés, et 4 manchons parallèles qui s'appuient sur l'os corrigé (bloque tout sauf le glissement le long des broches, arrêté vers le guide par l'appui des manchons sur l'os) ; construit dans la position corrigée réelle (trait de scie compensé en fermeture : T − s·n₁) |
 
 **Guide générique** (`PARAMETRES_GUIDE`, `parametres_du_cas`, `dimensions_guide`) : 20 dimensions de conception (jeu,
 coque, guidage, paroi, lame, jeu de fente, broche, jeu du manchon, marge, secteur, ponts, chanfreins, dépouille, congés,
-épaisseur minimale, jeux aux voisins et au cartilage, guide de réduction), plus 2 de la planification (écart des
-broches, distance à la coupe) ; valeur par défaut dans `parametres.py`, valeur du cas dans
+épaisseur minimale, jeux aux voisins et au cartilage, guide de réduction), plus ceux de la planification (mode et
+valeur de l'entraxe des broches, distance à la coupe, zone de la plaque, vis de la plaque) ; valeur par défaut dans `parametres.py`, valeur du cas dans
 `prescription.parametres_guide` (bornes vérifiées ; une clé inconnue, par exemple d'une prescription v3, est ignorée) ;
 les autres dimensions découlent de l'os (largeur dans le plan de coupe, position des broches, étendue de la coque…) et
 sont rendues dans `guide.json` (`dimensions_guide`).
@@ -424,9 +428,10 @@ Reprise de `../../CORA3D/code_source/` (originaux intacts) ; même structure (`a
   de l'os avant déformité de test), la correction ajoute une dérotation autour d'un axe que la correction garde aligné
   (fermeture : axe distal, avant la fermeture ; ouverture : axe réaligné, après), ajustée par la méthode de la sécante.
   Seuil : 1°. Déformité de test : torsion τ réglable.
-* **Système de réduction** : une broche par fragment (une proximale, une distale)
-  (`CONFIG_BROCHES`), les distales forées avec l'inverse de la correction ; toutes parallèles après correction ; guide
-  de réduction construit à l'étape 7.
+* **Système de réduction** : deux broches par fragment, 4 en tout, sans autre choix (`NOM_BROCHES`, depuis le
+  09/12/2026) ; les distales forées avec l'inverse de la correction ; toutes parallèles après correction ; guide de
+  réduction construit à l'étape 7. Une broche seule dans un manchon est une liaison pivot glissant (le fragment tourne
+  autour d'elle) ; deux broches parallèles forment une liaison glissière.
 * **Stratégie chirurgicale** (`planifier`, section 7) :
   - zones articulaires : carte du cartilage du modèle (`cart`, ≥ 128) ou, sur un os segmenté, zones géométriques
     (`ZONE_ARTICULAIRE`) ; os voisins : fibula (maillage du tibia), rotule et fabelles (`VOISINS`, déformées avec l'os) ;
@@ -450,10 +455,15 @@ Reprise de `../../CORA3D/code_source/` (originaux intacts) ; même structure (`a
   - broches (`placerBroches`, `evaluerBroche`, `manchonLibre`) : bicorticales, ≥ 2 mm des plans de leur fragment et
     pointe hors du trajet de la lame de l'autre trait (≥ 1,6 mm, sans le traverser), ≥ 3 mm du cartilage (manchon :
     rayon + 0,5 mm), ≥ 2 mm des sommets des os voisins jusqu'à 8 mm au-delà de la corticale opposée (5 mm prévus + 3 mm
-    d'erreur de forage ; manchon : rayon + 1 mm), manchon hors des tours de fente, entrée ≤ 50° de la normale ; recherche : rotation β (0 à ± 45°), distance à la coupe, décalage de
-    la broche (0, ± 2, ± 4 mm), manchon distal
-    15 / 10 / 8 mm ; une moitié du guide doit pouvoir sortir sans heurter l'autre (dérive ≤ 0,03), au besoin en inclinant
-    les broches de γ = ± 10 ou ± 20° le long de l'os ; évaluations en cache.
+    d'erreur de forage ; manchon : rayon + 1 mm), manchon hors des tours de fente, entrée ≤ 50° de la normale, ≥ 10 mm
+    du bout de l'os (`DISTANCE_MIN_EXTREMITE_MM`) ; **placement ergonomique** : même écart pour les deux paires (eb = 10,
+    8 puis 6,5 mm ; écart ≥ 2 rayons de manchon + 0,7 mm), mesuré exactement entre les axes ; parmi les placements
+    valables, celui de plus petit coût (`MALUS_*`, `coutRotation`) : 2 points par mm plus près de la coupe que
+    1,2 × largeur, 1 par mm plus loin, 3 par mm de décalage de la paire (0, ± 2, ± 4 mm), 10 pour une paire côte à côte
+    (≤ 60 % de la largeur de l'os), 2 par mm d'écart sous 10 mm, 1 par degré de rotation β jusqu'à 20° puis 3 (β de 0 à
+    ± 45°) ; recherche par coût croissant avec élagage. Secours, dans l'ordre : retrait du guide (une moitié doit sortir
+    sans heurter l'autre, dérive ≤ 0,03), au besoin broches inclinées de γ = ± 10 ou ± 20° le long de l'os, manchon
+    distal 15 / 10 / 8 mm, puis écarts différents (alerte) ; évaluations en cache.
   - prescription : `strategie.regle_paley`, `abord`, `osteotomie_complete`, `translation_osteotomie_mm`,
     `charniere.axe_correction_point`, `broches_reduction[].hauteur_manchon_mm`, `placement_broches`, `alertes`.
 * **Radius (patte avant, 10/11/2026)**, avec `commeTibia()` et des alias de repères (`ALIAS_RADIUS`) :

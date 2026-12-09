@@ -18,8 +18,7 @@ test_guide.py — vérifie la construction des guides imprimables (etape7_guide.
    cœur de calcul JavaScript (fémur, coin de fermeture + torsion de test ; tibia valgus, coin de fermeture conseillé),
    guides sans alerte ; tibia valgus, coin d'ouverture forcé (face latérale, fibula sur le trajet de la lame) : guide
    refusé (GuideImpossible : il occuperait l'espace entre le tibia et la fibula) ; fémur, coin d'ouverture avec une zone
-   de plaque de 40 mm : cale d'ouverture étanche hors du guide de réduction, zone de la plaque libre (broches et guide de
-   réduction en dehors, barre au-dessus).
+   de plaque de 40 mm : zone de la plaque libre (broches et guide de réduction en dehors, barre au-dessus).
 
 Usage (depuis code_source/) : ../../.venv/bin/python tests/test_guide.py [--rapide]   (--rapide : sans la partie 2)
 """
@@ -95,8 +94,8 @@ def prescription(u, v, theta, kind, R=8.0, derotation=0.0):
         T = Tang
     Ti = np.linalg.inv(T)
     e = 1.2 * 2 * R
-    prox = [(A - u * e, -face)]                                          # une broche par fragment
-    dist = [(appliquer(Ti, A + u * e), Ti[:3, :3] @ -face)]
+    prox = [(A - u * e, -face), (A - u * (e + 10), -face)]               # deux broches par fragment
+    dist = [(appliquer(Ti, A + u * e), Ti[:3, :3] @ -face), (appliquer(Ti, A + u * (e + 10)), Ti[:3, :3] @ -face)]
     r = lambda x: [round(float(y), 6) for y in x]
     br = [{"fragment": "proximal", "point_axe": r(p), "direction": r(d), "diametre_mm": 1.6} for p, d in prox] + \
          [{"fragment": "distal", "point_axe": r(p), "direction": r(d), "diametre_mm": 1.6} for p, d in dist]
@@ -111,7 +110,7 @@ def prescription(u, v, theta, kind, R=8.0, derotation=0.0):
         "plans_coupe": [{"point": r(p), "normale": r(n)} for p, n in plans],
         "correction": {"axe": r(k), "angle_deg": theta, "point": r(H), "derotation_deg": derotation,
                        "T_4x4": [r(l) for l in T]},
-        "broches_reduction": br, "broches": [br[0], br[1]],
+        "broches_reduction": br, "broches": [br[0], br[2]],
         "guide_reduction": {"broches_apres_correction": apres},
         "guide": {"face_appui": r(face), "axe_os": r(u), "axe_distal": r(v), "centre_section": r(A)},
     }
@@ -252,8 +251,9 @@ def test_synthetique():
         attendu = "distale" if kind == "fermeture" else "proximale"
         verifier(C["ordre_retrait"][0] == attendu, f"la moitié {attendu} sort en premier (elle s'éloigne de l'autre)")
         verifier(abs(C["angle_broches_deg"] - E7.angle_deg(-np.array(pr["guide"]["face_appui"]),
-                                                                   pr["broches_reduction"][1]["direction"])) < 0.01,
-                 f"angle entre les deux broches = celui de la prescription ({C['angle_broches_deg']}°)")
+                                                                   pr["broches_reduction"][2]["direction"])) < 0.01
+                 and C["parallelisme_paire_proximale_deg"] < 1e-3 and C["parallelisme_paire_distale_deg"] < 1e-3,
+                 f"4 broches : paires parallèles, angle entre les paires = celui de la prescription ({C['angle_broches_deg']}°)")
         verifier_fentes_et_trous(pr, dossier / "guide_coupe.stl", os_man)
         verifier_profondeur_et_chanfreins(pr, info, dossier / "guide_coupe.stl", os_man)
         verifier_reduction(info, dossier)
@@ -305,7 +305,7 @@ const RES = path.join(ROOT, 'exemples');
 const lire = (f) => { const b = fs.readFileSync(f), ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); const [nv, nf] = new Uint32Array(ab, 0, 2); return { pos: new Float32Array(ab, 8, nv * 3).slice(), idx: new Uint32Array(ab, 8 + nv * 12, nf * 3).slice() }; };
 const faits = [];
 // tibia valgus : fermeture (face médiale, conseillée) ; ouverture forcée : face latérale, fibula sur le trajet de la lame
-// fémur, coin d'ouverture avec une zone de plaque de 40 mm : cale imprimée et plaque posée guide de réduction en place
+// fémur, coin d'ouverture avec une zone de plaque de 40 mm : plaque posée guide de réduction en place
 for (const [bone, cas, kind, tau, Lp = 0] of [['femur', 'femur-varus-procurvatum', 'fermeture', 15], ['tibia', 'tibia-valgus-aucun', 'fermeture', 0], ['tibia', 'tibia-valgus-aucun', 'ouverture', 0], ['femur', 'femur-varus-procurvatum', 'ouverture', 0, 40]]) {
   const serie = fs.readdirSync(RES).find((s) => { try { return JSON.parse(fs.readFileSync(path.join(RES, s, `cora_${bone}.json`))).complet; } catch (e) { return false; } });
   if (!serie) continue;
@@ -358,11 +358,8 @@ def test_reel():
                  + f", guide de réduction {'construit' if R else 'absent'}"
                  + (f" — alertes : {'; '.join(info['alertes'])}" if info["alertes"] else ""))
         verifier_reduction(info, d / "sortie")
-        if st["type_coin"] == "ouverture":
-            k_ = info.get("cale_ouverture") or {}
-            verifier(k_.get("etanche_stl") and k_.get("heurte_guide_reduction_mm3") == 0 and (d / "sortie" / "cale_ouverture.stl").exists(),
-                     f"{d.name} : cale d'ouverture imprimable ({k_.get('ouverture_corticale_mm')} mm à la corticale, STL étanche, "
-                     f"{k_.get('heurte_guide_reduction_mm3')} mm³ dans le guide de réduction)")
+        nb = {fr_: sum(b["fragment"] == fr_ for b in C["broches"]) for fr_ in ("proximal", "distal")}
+        verifier(nb == {"proximal": 2, "distal": 2}, f"{d.name} : 4 broches (2 par fragment)")
         if d.name.endswith("_plaque"):
             z = info.get("plaque") or {}
             verifier(z.get("libre") is True and z.get("volume_guide_reduction_dans_la_zone_mm3") == 0,
@@ -371,10 +368,32 @@ def test_reel():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_vis_plaque():
+    print("\n3. Vis de la plaque contre les broches (controle_vis_plaque)")
+    # trait en 0, os le long de y (proximal vers +y) ; vis à 5 et 15 mm de chaque côté ; broches Ø 1,6 et vis Ø 2,7
+    pr = {"vis_plaque": {"par_fragment": 2, "distances_coupe_mm": [5.0, 15.0], "diametre_mm": 2.7, "marge_mm": 1.5,
+                         "centre_trait": [0, 0, 0], "axe_proximal": [0, 1, 0]}}
+    T = np.eye(4)
+    br = lambda nom, fr, y: {"nom": nom, "fragment": fr, "entree_os": [5, y, 0], "sortie_os": [-5, y + 0.5, 0]}
+    r = E7.controle_vis_plaque(pr, [br("P1", "proximal", 9.5), br("D1", "distal", -10.0)], T)
+    # P1 de 9,5 à 10 mm : 4,5 mm jusqu'à la vis à 5 mm, moins 0,8 + 1,35 = 2,35 mm d'os ; D1 de 9,5 à 10 mm côté distal
+    verifier(r["libre"] and abs(r["degagement_min_mm"] - 2.35) < 1e-6,
+             f"broches entre les vis : libres, {r['degagement_min_mm']} mm d'os (attendu 2,35 mm)")
+    r = E7.controle_vis_plaque(pr, [br("P1", "proximal", 14.8)], T)
+    verifier(not r["libre"] and r["degagement_min_mm"] < 0,
+             f"scénario critique (broche sur une vis, plaque superposée au guide de réduction) : détecté ({r['degagement_min_mm']} mm)")
+    # fragment distal ramené par T (ici une translation de 3 mm vers proximal) : la vis à 5 mm passe à 2,35 - 3 < 0
+    T2 = np.eye(4); T2[1, 3] = 3.0
+    r = E7.controle_vis_plaque(pr, [br("D1", "distal", -10.0)], T2)
+    verifier(not r["libre"], f"broche distale contrôlée dans la configuration corrigée ({r['degagement_min_mm']} mm)")
+    verifier(E7.controle_vis_plaque({}, [], T) is None, "sans vis dans la prescription : aucun contrôle")
+
+
 if __name__ == "__main__":
     t = time.time()
     test_synthetique()
     test_voisin_cartilage()
+    test_vis_plaque()
     if "--rapide" not in sys.argv:
         test_reel()
     print(f"\n{len(ECHECS)} échec(s) en {time.time() - t:.0f} s" if ECHECS else f"\nTous les contrôles sont passés ({time.time() - t:.0f} s).")
