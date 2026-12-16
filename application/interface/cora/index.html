@@ -197,7 +197,8 @@ ul.contraintes li.ok::before { color: var(--c-ok); }
 table.t.gp td:first-child { white-space: normal; }
 table.t.gp td { vertical-align: middle; }
 table.t.gp input.modifie { border-color: var(--c-warn); }
-table.t.gp select { max-width: 15rem; font: inherit; }
+table.t.gp select { max-width: 7.5rem; font: 600 12px var(--font-num); border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: inherit; padding: 2px 3px; }
+#gparams { overflow-x: auto; }   /* panneau étroit : le tableau défile au lieu d'être coupé */
 table.t.gp select.modifie { border-color: var(--c-warn); }
 img.plan2d { width: 100%; display: block; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: zoom-in; }
 select.choix { width: 100%; font: inherit; font-size: 12px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--fg); }
@@ -4851,8 +4852,9 @@ const PARAMS_GUIDE = [
   { cle: 'jeu_broche_mm', sym: 'jb', nom: 'Jeu du manchon', def: 0.2, min: 0.05, max: 0.6, pas: 0.05, unite: 'mm', groupe: 'Fentes et manchons', inst: 'jeuBroche' },
   { cle: 'pont_mm', sym: 'hp', nom: 'Hauteur des ponts sécables', def: 5, min: 2, max: 10, pas: 0.5, unite: 'mm', groupe: 'Fentes et manchons' },
   { cle: 'chanfrein_mm', sym: 'c', nom: 'Chanfreins d\'entrée (fentes, manchons)', def: 0.5, min: 0, max: 1.5, pas: 0.1, unite: 'mm', groupe: 'Fentes et manchons' },
-  { cle: 'ecart_broches_mode', sym: 'me', nom: 'Entraxe des broches', def: 0, min: 0, max: 1, pas: 1, unite: '', groupe: 'Broches (planification)', plan: true, inst: 'ecartMode',
-    choix: ['automatique (optimisé, vis de la plaque comprises)', 'imposé (valeur eb ci-dessous)'] },
+  { cle: 'ecart_broches_mode', sym: 'me', nom: 'Entraxe des broches : automatique (optimisé, vis de la plaque comprises) ou imposé (valeur eb ci-dessous)', def: 0, min: 0, max: 1, pas: 1, unite: '', groupe: 'Broches (planification)', plan: true, inst: 'ecartMode',
+    // textes courts : la liste déroulante doit tenir dans la colonne des valeurs (panneau étroit)
+    choix: ['automatique', 'imposé'] },
   { cle: 'ecart_broches_mm', sym: 'eb', nom: 'Entraxe des deux broches d\'un fragment (imposé, ou préféré en automatique ; le même pour les deux paires)', def: 10, min: 6.5, max: 20, pas: 0.5, unite: 'mm', groupe: 'Broches (planification)', plan: true, inst: 'ecartBroches' },
   { cle: 'facteur_distance_broches', sym: 'kd', nom: 'Distance broche–coupe préférée (× largeur de l\'os)', def: 1.2, min: 0.5, max: 3, pas: 0.1, unite: '×', groupe: 'Broches (planification)', plan: true, inst: 'facteurBroches' },
   { cle: 'jeu_voisin_mm', sym: 'jv', nom: 'Distance minimale aux os voisins', def: 1, min: 0.5, max: 4, pas: 0.5, unite: 'mm', groupe: 'Voisins et cartilage' },

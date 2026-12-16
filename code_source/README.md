@@ -309,6 +309,14 @@ long de l'os corrigé (valable même si la plaque se pose exactement sur le guid
 `guide.json` (`vis_plaque`) et dans le mode opératoire. Guide d'utilisation pour le chirurgien :
 `documents/guide_chirurgien/`.
 
+Kit de démonstration à imprimer (présentation) : `python kit_impression.py` écrit dans
+`../Impression 3D/greyhound_fémur_déformé/` le fémur du lévrier avec une déformité fictive valgus 15° + procurvatum 10°
+(apex à 62 %, coin de fermeture) : un seul os en 3 morceaux (fragment proximal, coin amovible, fragment distal, percés
+des 4 trous de broches), guides de coupe et de réduction, 4 broches à imprimer à part, aperçu et LISEZ-MOI. Coin en
+place : os déformé sous le guide de coupe ; coin retiré et os refermé : broches parallèles sous le guide de réduction
+(le coin reprend l'épaisseur des deux traits de scie).
+Réglages pour une imprimante à fil : broches de 3 mm, trous et manchons à 3,4 mm, jeu de coque 0,5 mm.
+
 | Pièce | Conception |
 |---|---|
 | Coque | moulée sur l'os, jeu 0,3 mm, épaisseur 3 mm, ± 75° autour de la face d'appui, 8 mm au-delà des broches extrêmes, jamais à moins de 10 mm des extrémités articulaires ni à moins de jeu + épaisseur + 1 mm du cartilage articulaire ; **sans contre-dépouille** : le guide se pose par la face d'appui et chaque moitié se retire le long de ses broches (dépouille de 5°) |
