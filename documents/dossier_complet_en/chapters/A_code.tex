@@ -1,0 +1,213 @@
+\chapter{The code, file by file}
+\label{ann:code}
+
+\begin{chapeau}
+This appendix describes each file of the program: its role, its inputs, its outputs and its main functions. The number of lines gives an
+idea of the size. In total, the project has about 12\,600 lines of Python and 8\,500 lines of JavaScript, HTML and CSS, including about
+2\,000 lines of tests and campaigns. The file, function and parameter names are in French, as in the code; the comments, the messages and the
+interface are in English.
+\end{chapeau}
+
+\newcommand{\fiche}[2]{\par\bigskip\noindent{\sffamily\bfseries\color{titre}\fichier{#1}}\hfill{\small\sffamily\color{gris}#2}\par\nopagebreak\smallskip}
+
+\section{Folder tree}
+
+\begin{lstlisting}[language={}, basicstyle=\ttfamily\footnotesize]
+CT-CORA3D/
+  CT-CORA3D.app            macOS development launcher
+  Run on Windows.bat       Windows development launcher
+  README.md                detailed instructions
+  application/             server, window, interface, making of the applications
+  code_source/             steps 1 to 7 (Python), tests, cora/ (planning, JS)
+  documents/               specifications, report, documentation, this dossier
+  exemples/                demonstration cases delivered with the project
+  resultats/               one folder per series, synthetic bone, reports of the campaigns
+\end{lstlisting}
+
+\section{The calculation program: \texorpdfstring{\fichier{code_source/}}{code\_source/}}
+
+\fiche{parametres.py}{234 lines}
+\textbf{Role}: all the settings of the program, in one place, each with its origin (framing document, literature or measurement on the CT
+scans of the project). No other ``magic'' value must appear in the scripts. It also defines the folders: the project folder, the one of the CT
+scans (\fichier{dicom/}), the one of the results (\fichier{resultats/}) and the one of the examples delivered (\fichier{exemples/}). All the
+values are listed in \cref{ann:parametres}.
+
+\fiche{etape1_lecture_dicom.py}{254 lines}
+\textbf{Role}: inventory of the series of a folder and construction of the volume (\cref{chap:lecture}). \textbf{Input}: a DICOM folder.
+\textbf{Outputs}: objects \code{Serie} and \code{Volume} (in memory). \textbf{Functions}: \code{inventaire()} (search and grouping by series),
+\code{charger()} (sorting along the normal, checks, resampling, conversion to HU, matrix $\mt{A}$), \code{lire_pixels()}, \code{trouver()}
+(series by its name); the class \code{Volume} converts indices and millimetres (\code{vers_lps()}, \code{vers_indices()}).
+
+\fiche{etape2_segmentation.py}{425 lines}
+\textbf{Role}: separate the bones (\cref{chap:segmentation}). \textbf{Input}: the \code{Volume}. \textbf{Output}: an object
+\code{Segmentation} (labels, smoothed image, geometry of the cropped zone). \textbf{Functions}: \code{recadrage()}, \code{lisser()},
+\code{graines_automatiques()} (rising threshold), \code{croissance()} (watershed), \code{contacts()}, \code{fusionner_surdecoupages()}
+(criterion $c^*$), \code{nettoyer()}, \code{segmenter()} (runs everything); tools for step 3: \code{recroissance()}, \code{raffiner()},
+\code{boule()}; \code{depuis_fichier()} reads a saved segmentation again; \code{boite_englobante()} computes a bounding box 50 times faster than
+the classical method.
+
+\fiche{etape3_identification.py}{744 lines}
+\textbf{Role}: name the bones and correct the segmentation (\cref{chap:identification}). \textbf{Inputs}: the \code{Segmentation}, the points of
+the user. \textbf{Outputs}: names, reasons, landmark of the head of the femur. \textbf{Functions}: \code{decrire()} (descriptors, PCA),
+\code{identifier()} (the 13 rules), \code{tete_femorale()} and \code{ajuster_sphere()} (top-hat and RANSAC), \code{separer_fibula()},
+\code{separer_par_points()}, \code{nettoyer_morceaux()}, \code{nommer_cotes()}.
+
+\fiche{etape4_maillage.py}{397 lines}
+\textbf{Role}: one watertight STL per bone and the segmentation in the format of 3D Slicer (\cref{chap:maillage}). \textbf{Outputs}:
+\fichier{<bone>.stl}, \fichier{segmentation.seg.nrrd}, the measurements of each mesh. \textbf{Functions}: \code{exports()} (one file per bone, plus
+the group ``tarsus''), \code{remplir()}, \code{mailler()}, \code{affiner_demi_hauteur()}, \code{controle()}, \code{bords_touches()},
+\code{ecrire_stl()}, \code{ecrire_seg_nrrd()}, \code{lire_seg_nrrd()}, \code{exporter()}.
+
+\fiche{etape5_controle.py}{250 lines}
+\textbf{Role}: sensitivity to the threshold, previews and reports (\cref{sec:sensibilite}). \textbf{Outputs}: \fichier{rapport.md},
+\fichier{rapport.json}, \fichier{apercu_3d.png}, \fichier{apercu_coupes.png}, \fichier{reperes_auto.mrk.json}. \textbf{Functions}:
+\code{sensibilite_seuil()}, \code{apercu_3d()}, \code{apercu_coupes()}, \code{markups()}, \code{rapport_md()}, \code{controler()}.
+
+\fiche{etape6_reperes.py}{1627 lines}
+\textbf{Role}: frame, side, completeness, anatomical landmarks, angles and torsion of the bones (\cref{chap:reperes}). \textbf{Inputs}: the STL
+files of the results folder (and the fibula, the head of the femur). \textbf{Outputs}: \fichier{cora_<bone>.json}, \fichier{cora_<bone>.bin},
+\fichier{cora_<bone>.png}, \fichier{cora_cas.json}. \textbf{Functions}: class \code{Os} (current frame, sections), \code{orienter()},
+\code{cotes_femur()}, \code{cotes_tibia()}, \code{extremites_coupees()}, \code{analyser()} (the three passes), \code{reperes_femur()},
+\code{reperes_tibia()}, \code{tete_femorale()}, \code{centre_col()}, \code{petit_trochanter()}, \code{enveloppe_tangente()},
+\code{sphere_robuste()}, \code{region_connexe()}, \code{angles_articulaires()}, \code{torsion()}, \code{calibration()}, \code{normales()},
+\code{traiter_os()}, \code{choisir_cible()}. Command line: \code{python etape6_reperes.py [folders] [--os tibia]}.
+
+\fiche{etape7_guide.py}{2249 lines}
+\textbf{Role}: cutting guide (two halves linked by breakable bridges) and reduction guide, with their checks (\cref{chap:guides}).
+\textbf{Inputs}: \fichier{prescription.json}, the mesh of the planned bone, the neighbouring bones and the cartilage. \textbf{Outputs}:
+\fichier{guide_coupe.stl}, \fichier{guide_reduction.stl}, \fichier{guide_coupe_scanner.stl}, \fichier{os_corrige.stl}, \fichier{guide.json},
+\fichier{guide.png}, the 2D drawings, \fichier{.bin} files for the display. \textbf{Functions}: \code{generer()}, \code{verifier_abord()},
+\code{parametres_du_cas} (dimensions chosen for a case), \code{Grille}, \code{distance_signee()}, \code{DistanceSurface},
+\code{dist2_point_triangle()}, the fields \code{champ_boite_arrondie()}, \code{champ_cylindre()}, \code{champ_capsule()},
+\code{champ_secteur()}, \code{smin()}, \code{carte_hauteur()}, \code{depouille()}, \code{ombre()}, \code{EntreOs},
+\code{sans_parties_fines()}, \code{isosurface()}, \code{guide_coupe()}, \code{transformation_reelle()}, \code{os_corrige()},
+\code{guide_reduction()}, \code{controles_coupe()}, \code{controles_voisins()}, \code{controles_reduction()}, \code{protocole()},
+\code{dimensions_guide()}, \code{assurer_jeu()}, \code{exporter()}.
+
+\fiche{dessin_guide.py}{1263 lines}
+\textbf{Role}: the 2D drawings of the guide, generic (dimensions as symbols) and dimensioned (this case), in SVG, PDF and PNG, presented as
+industrial part drawings (ISO standards). \textbf{Method}: orthogonal projections in first-angle projection, hidden parts removed with a depth
+buffer in numpy, visible edges as vectors; exact hatched section (manifold3d); ISO dimensions, part marks, parts list and title block with the
+logo of ECAM (\fichier{logo_ecam.png}); matplotlib, without a screen. \textbf{Functions}: \code{dessiner()}, \code{plan_generique()},
+\code{plan_cote()}, \code{_rendu()} (depth buffer), \code{_cote()}, \code{_hachures()}, \code{_cartouche()}, \code{_nomenclature()}.
+
+\fiche{lancer_tout.py}{113 lines}
+\textbf{Role}: run steps 1 to 6 on the command line, for one series or all of them. \textbf{Function}: \code{traiter()}, also called by the
+server. Options: \code{--liste}, \code{--serie}, \code{--dossier}, \code{--sortie}, \code{--seuil}, \code{--ras}, \code{--sans-controle},
+\code{--sans-images}.
+
+\fiche{refaire_exemples.py}{143 lines}
+\textbf{Role}: compute the demonstration cases of \fichier{exemples/} again (prescriptions, guides and drawings) after a change of the code.
+
+\fiche{kit_impression.py}{273 lines}
+\textbf{Role}: make the 3D presentation kit (deformed femur of the greyhound in three pieces, guides and pins to print).
+
+\fiche{vtk_leger.py}{22 lines}
+\textbf{Role}: import only the VTK classes that are used (0.5~s instead of 2.2~s at start-up). Usage: \code{import vtk_leger as vtk}.
+
+\fiche{rendu_apercu.py}{110 lines}
+\textbf{Role}: 3D previews in PNG (segmented bones in step 5, guides in step 7), without VTK: it uses the numpy depth buffer of the 2D drawings.
+It has replaced pyvista since 01/12/2026 (lighter standalone application).
+
+\fiche{calibration_reperes.json}{data file}
+\textbf{Role}: stored differences of definition of the angles (\cref{sec:calibration}), computed again if \fichier{etape6_reperes.py} changes.
+
+\section{The tests: \texorpdfstring{\fichier{code_source/tests/}}{code\_source/tests/}}
+
+\fiche{tout_tester.py}{65 lines} Runs the six test suites with one command (about 1~min) and gives a summary; the details of a suite are only
+shown if it fails.
+
+\fiche{test_chaine.py}{171 lines} Fake CT scan written in DICOM, of known geometry; end-to-end check of steps 1 to 5 (14 checks).
+
+\fiche{test_reperes.py}{150 lines} Synthetic bone in random poses (exact landmarks known) and bones of the greyhound (40 checks).
+
+\fiche{test_guide.py}{406 lines} Guides on a synthetic bent bone (prescriptions written by hand) and on the bones of the greyhound, and creation
+of the 2D drawings; option \code{--rapide}.
+
+\fiche{test_parametres.py}{45 lines} Same settings of the guide (default values and limits) in Python and in JavaScript.
+
+\fiche{modele_cora.py}{33 lines} Reads the synthetic bone (\fichier{cora/build/bones_pack.*}) from Python, for the tests.
+
+\fiche{campagne_export.mjs}{114 lines} Generates the cases of a campaign of guides (planning by the JavaScript core, deformed bone, neighbours and
+cartilage).
+
+\fiche{campagne_guides.py}{491 lines} Builds the guides of the cases in parallel and checks them ``with the eye of the surgeon''; writes
+\fichier{rapport_campagne.md} and \fichier{resultats_campagne.jsonl}. Options \code{--processus}, \code{--filtre}, \code{--reprendre},
+\code{--rapport}.
+
+\fiche{campagne_strategie.mjs}{202 lines} Campaign of the strategy (presets and random cases, rules R1 to R9); option \code{--exporter} to prepare
+a campaign of guides.
+
+\section{The planning: \texorpdfstring{\fichier{code_source/cora/}}{code\_source/cora/}}
+
+\fiche{app/cora_simple.js}{2622 lines}
+\textbf{Role}: the calculation core of the planning, without graphics, usable with Node (\cref{chap:planification}). \textbf{Content}: 2D and 3D
+vectors, rotations (Rodrigues) and rigid transformations, settings, clinical presets, parameters of the generic guide, published values,
+\code{modeleReel()} (segmented bone in the format of the model), \code{makeDeformity()}, \code{reference()}, \code{axesNormales()},
+\code{coraPerpCommune()}, \code{planifier()}, \code{choisirAbord()}, \code{contraintesCoupe()}, \code{recommanderCoin()},
+\code{placerBroches()}, \code{prescription()}, \code{mesuresTorsion()}, \code{planTorsion()}, \code{clipMesh()} (cutting of meshes),
+\code{stlBinary()}.
+
+\fiche{app/modules/10_base.js}{165 lines} Utilities of the interface (DOM, formatting), decoding of the bone model, and the list of the references
+with their DOI.
+
+\fiche{app/modules/20_scene.js}{200 lines} The 3D scene: rendering, orthographic camera (like a radiograph), materials, and tools to draw lines,
+points, angle arcs, planes and labels.
+
+\fiche{app/modules/30_os.js}{327 lines} The bones in the scene: deformed bone, healthy bone as a ghost, fragments of the osteotomy, pins, twisted
+bone of the step ``Torsion''.
+
+\fiche{app/modules/40_etapes.js}{1376 lines} The 14 steps: title, view, legend and explanatory text of each one, with their figures and sources.
+
+\fiche{app/modules/45_export.js}{133 lines} The export for the guide: ZIP archive (prescription, STL of the bone and its neighbours, cartilage map,
+instructions), written without a library.
+
+\fiche{app/modules/50_main.js}{1174 lines} The main program of the tab: state, panels, sliders, sources (segmented or synthetic bone), camera,
+animation of the correction, construction of the guides by the server, rendering on demand (\code{demanderImage()}).
+
+\fiche{app/index.src.html}{405 lines} The template of the page: structure and styles.
+
+\fiche{build_app.py}{97 lines} Assembles the template, the core, the modules, Three.js, the fonts and the synthetic bone into a single file,
+\fichier{application/interface/cora/index.html}. To be run again after any change of the JavaScript.
+
+\fiche{generate_bones.py}{1529 lines} Makes the synthetic bone (femur, tibia, fibula, patella, fabellae of a dog of 30~kg; humerus, radius and ulna
+of the front limb with the option \code{--avant}) with distance functions and marching cubes, with its exact landmarks and its cartilage map;
+writes \fichier{build/bones_pack.json} and \fichier{bones_pack.bin.gz}.
+
+\fiche{tests/test_cas.mjs}{201 lines} Planning on the synthetic bone: 24 cases (front limb included), 504 variants of amplitudes and levels, the
+torsion; checks $\theta$, $F$, $S$, the formula of the true angle, the CORA, the correction and the pins.
+
+\fiche{tests/test_reel.mjs}{182 lines} Planning on the segmented bones, as they are then with six test deformities.
+
+\section{The application: \texorpdfstring{\fichier{application/}}{application/}}
+
+\fiche{serveur.py}{1083 lines} The local server and the actions (inventory, opening, segmentation, corrections, guides); serves the interface;
+starts the window (\cref{sec:serveur}). Options: \code{--port}, \code{--sans-fenetre}, \code{--dossier}.
+
+\fiche{fenetre.py}{288 lines} The native window (pywebview); \code{--verifier} and \code{--installer} for the launchers.
+
+\fiche{ct_cora3d_app.py}{80 lines} The entry point of the standalone application: without an option, the window; with \code{--serveur}, the
+calculation process.
+
+\fiche{interface/index.html}{130 lines} The page with two tabs (light or dark theme, Quit button).
+
+\fiche{interface/ct/}{app.js 862, index.html 205 lines} The \ui{CT segmentation} tab: list of the series, slices, bones in 3D, corrections.
+
+\fiche{interface/cora/index.html}{file produced} The \ui{CORA planning} tab, assembled by \fichier{build_app.py}.
+
+\fiche{lancer_mac.sh}{script} Chooses the Python environment (or creates it the first time) and starts the server; called by
+\fichier{CT-CORA3D.app}.
+
+\fiche{lanceurs/}{scripts} \fichier{creer_app_autonome.sh} (macOS standalone application), \fichier{creer_app_mac.sh} (small \fichier{.app}
+launcher), \fichier{creer_app_windows.bat} (Windows standalone application), \fichier{ct_cora3d.spec} (common PyInstaller recipe),
+\fichier{lanceur_mac.applescript}.
+
+\fiche{icone/creer_icone.py}{69 lines} Draws the icon (slice of a CT scan, femur, axes and CORA) in PNG, ICNS and ICO formats.
+
+\fiche{requirements.txt}{list} The Python libraries: numpy, scipy, pydicom, SimpleITK, vtk, trimesh, matplotlib, pillow, manifold3d.
+
+\section{The documents: \texorpdfstring{\fichier{documents/}}{documents/}}
+
+The specifications, the project report, the surgeon's guide and the technical notes (LaTeX sources and PDF), in French and in English (folders
+ending in \fichier{_en}), and this complete dossier (\fichier{documents/dossier_complet_en/}: LaTeX sources, scripts of the figures and editable
+draw.io diagrams). \fichier{documents/README.md} gives the list.

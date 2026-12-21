@@ -1,0 +1,242 @@
+\chapter{Notions to know}
+\label{chap:notions}
+
+\begin{chapeau}
+This chapter gives the vocabulary used everywhere afterwards: the anatomy of the hind limb, the way to describe a
+deformity, the osteotomy and its tools, then the CT scan and the DICOM format. A reader who already knows veterinary
+orthopaedic surgery can go directly to \cref{sec:scanner}.
+\end{chapeau}
+
+\section{The hind limb of the dog}
+
+The hind (pelvic) limb includes, from top to bottom:
+\begin{itemize}
+  \item the \textbf{pelvis}, whose cavity (the \emph{acetabulum}) receives the head of the femur: this is the hip;
+  \item the \textbf{femur}, the bone of the thigh. At the top, its spherical \emph{head}, its \emph{neck} and the
+  \emph{greater trochanter}; at the bottom, two \emph{condyles} separated by the \emph{intercondylar notch}, and in
+  front of them the \emph{trochlea}, the groove in which the patella slides;
+  \item the \textbf{patella}, a small bone held in the tendon of the quadriceps, and two \textbf{fabellae}, small bones
+  located behind the condyles, in the tendons of the gastrocnemius muscle;
+  \item the \textbf{tibia}, the bone of the lower leg. At the top, the \emph{tibial plateau} (two articular surfaces
+  separated by the \emph{intercondylar eminence}) and, in front, the \emph{tibial tuberosity}, to which the tendon of
+  the patella is attached; at the bottom, the \emph{cochlea}, the articular surface of the ankle, and the \emph{medial
+  malleolus};
+  \item the \textbf{fibula}, a long and thin bone, along the tibia, on the lateral side and a little behind; its lower
+  end forms the \emph{lateral malleolus};
+  \item the \textbf{tarsus} (including the \emph{talus} and the \emph{calcaneus}), the \textbf{metatarsal bones} and
+  the \textbf{phalanges}.
+\end{itemize}
+
+A long bone has three zones. The \emph{diaphysis}, or shaft, is the body of the bone: a tube of dense bone, the
+\emph{cortex}, around the \emph{medullary canal}. The \emph{epiphyses} are the ends, made of cancellous bone under a
+thin cortex and covered with \emph{articular cartilage}. Between the two, the \emph{metaphysis} widens. In the young
+dog, the \emph{physis} (growth cartilage) separates epiphysis and metaphysis; a cut through an open physis stops the
+growth.
+
+\section{Directions and planes}
+\label{sec:directions}
+
+In veterinary anatomy, we do not say ``in front'' and ``behind'', but:
+\begin{itemize}
+  \item \textbf{cranial} (towards the head, the front of the limb) and \textbf{caudal} (towards the tail, the back);
+  \item \textbf{proximal} (towards the trunk, the top of the bone) and \textbf{distal} (towards the foot, the bottom of
+  the bone);
+  \item \textbf{medial} (towards the plane of symmetry of the body, the inside) and \textbf{lateral} (towards the
+  outside).
+\end{itemize}
+
+Three planes are used to look at a bone:
+\begin{itemize}
+  \item the \textbf{frontal plane}: the bone is seen from the front (or the back), as on a craniocaudal radiograph;
+  \item the \textbf{sagittal plane}: the bone is seen from the side, as on a mediolateral radiograph;
+  \item the \textbf{transverse plane}: a section perpendicular to the bone, like a slice of a CT scan.
+\end{itemize}
+
+\begin{aretenir}
+In the whole software, each bone is expressed in \textbf{its own frame}: $X$ lateral, $Y$ proximal, $Z$ caudal, in
+millimetres. The frontal plane is therefore the plane $(X, Y)$, the sagittal plane the plane $(Z, Y)$. A left limb is
+turned into its mirror image, to be handled exactly like a right limb (\cref{sec:repere-os}).
+\end{aretenir}
+
+\section{Describing a deformity}
+\label{sec:deformite}
+
+\subsection{The three components}
+
+An angular deformity is described in the three planes:
+\begin{itemize}
+  \item \textbf{from the front}: the bottom of the bone goes inwards (\emph{varus}) or outwards (\emph{valgus});
+  \item \textbf{from the side}: the apex of the curve is at the front (\emph{procurvatum}) or at the back
+  (\emph{recurvatum});
+  \item \textbf{in torsion}: the bottom of the bone is rotated around the axis of the bone relative to the top
+  (\emph{internal} or \emph{external torsion}).
+\end{itemize}
+
+The point where the bone changes direction is called the \emph{apex}. A deformity with a single apex is called
+\emph{uniapical}; a bone that is bent in two places is \emph{biapical}. This project handles uniapical deformities.
+
+\subsection{Joint lines and axes}
+
+To measure a deformity, two kinds of lines are drawn:
+\begin{itemize}
+  \item a \textbf{joint orientation line} (JOL) goes through two landmarks of a joint, for example the lowest points of
+  the two condyles of the femur;
+  \item the \textbf{axis} of a bone or of a segment of bone. The \emph{mechanical axis} joins the centres of the two
+  joints; the \emph{anatomical axis} follows the middle of the shaft. For the tibia of the dog, the mechanical axis is
+  used; for the femur, the anatomical axis \cite{tomlinson2007,dismukes2007}.
+\end{itemize}
+
+The angle between a joint line and the axis is a \textbf{joint angle}. Its name is read letter by letter: \textbf{m} or
+\textbf{a} (mechanical or anatomical axis), \textbf{L} or \textbf{M} (angle measured on the lateral or medial side),
+\textbf{P} or \textbf{D} (proximal or distal joint), \textbf{F} or \textbf{T} (femur or tibia), \textbf{A} (angle). In
+the sagittal plane, \textbf{Cr} and \textbf{Ca} (or \textbf{Cd}) stand for cranial and caudal.
+
+\begin{table}[htbp]
+\centering\small
+\caption{The joint angles used by the project.}
+\label{tab:angles}
+\begin{tabularx}{\linewidth}{lL{1.6cm}Y}
+\toprule
+\titrecol{Angle} & \titrecol{View} & \titrecol{Definition} \\
+\midrule
+aLPFA & femur, front & between the anatomical axis and the line from the centre of the head to the tip of the greater trochanter (lateral side) \\
+aLDFA & femur, front & between the anatomical axis and the line of the distal points of the condyles (lateral side) \\
+aCdDFA & femur, side & between the anatomical axis and the line from the bottom of the trochlea to the middle of the caudal points of the condyles \\
+mMPTA & tibia, front & between the mechanical axis and the line of the centres of the plateaus (medial side) \\
+mMDTA & tibia, front & between the mechanical axis and the line of the grooves of the cochlea (medial side) \\
+mCaPTA & tibia, side & between the mechanical axis and the line of the cranial and caudal edges of the medial plateau (caudal side) \\
+mCrDTA & tibia, side & between the mechanical axis and the line of the cranial and caudal edges of the distal surface (cranial side) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+In a healthy dog, these angles have known values, published for several breeds (\cref{sec:normales}). An angle that is
+more than two standard deviations away from the normal value indicates a deformity. \Cref{fig:angles-reels} shows these
+angles measured by the software on the bones of the greyhound.
+
+\section{The corrective osteotomy}
+\label{sec:osteotomie}
+
+\subsection{Cutting and straightening}
+
+To straighten the bone, the surgeon cuts the bone with a saw, then rotates the lower piece (the distal fragment) until
+the bone is straight. Two ways of cutting are common (\cref{fig:coins}):
+\begin{itemize}
+  \item the \textbf{closing wedge}: two saw cuts remove a small wedge of bone on the bulging (convex) side; the bone is
+  closed again. The two bone surfaces stay in contact, which is stable, but the bone gets a little shorter;
+  \item the \textbf{opening wedge}: a single saw cut, on the hollow (concave) side; the bone is opened. It gets a
+  little longer, but an empty space remains and has to fill in (sometimes with a graft).
+\end{itemize}
+
+\fig[0.44]{coins_fermeture_ouverture.png}{Closing wedge and opening wedge, before and after the correction. The saw
+always enters on the side opposite the hinge: this is where the guide is placed.}{fig:coins}
+
+In both cases, a small bridge of bone can be left intact on the other side: the \textbf{hinge}. The two fragments
+rotate around it, as around the hinge of a door. The hinge brings stability and prevents the fragments from sliding on
+each other. A cut that goes through the whole bone is a \emph{complete osteotomy}: the fragments then have to be held
+in another way, for example with a reduction guide.
+
+\subsection{The tools}
+
+\begin{itemize}
+  \item The \textbf{oscillating saw} has a thin blade (about 0.6~mm); each cut removes the thickness of the blade.
+  \item \textbf{Kirschner pins} are thin metal rods (here 1.6~mm in diameter) drilled into the bone. They fix a guide,
+  mark a direction or hold a fragment.
+  \item The \textbf{plate with its screws} fixes the fragments permanently; each fragment must receive at least three
+  screws that go through both cortices.
+\end{itemize}
+
+\subsection{The approaches}
+
+To reach the bone, the surgeon opens the skin and moves the muscles aside through a \emph{surgical approach}. Not all
+the faces of the bone are accessible:
+\begin{itemize}
+  \item for the \textbf{femur}, the lateral approach is the most common; the medial approach is used for the distal
+  femur. The cranial side is occupied by the quadriceps and the patella, the caudal side by the sciatic nerve and the
+  vessels;
+  \item for the \textbf{tibia}, the medial face is under the skin, so it is easy to reach; the lateral face is covered
+  by the cranial muscles, and the fibula is behind.
+\end{itemize}
+The software takes these constraints into account to decide where to place the guide (\cref{sec:abord}).
+
+\need{8\baselineskip}
+\section{The CT scan and the DICOM images}
+\label{sec:scanner}
+
+\subsection{The principle of the CT scan}
+
+The scanner rotates an X-ray tube around the animal and measures, at hundreds of angles, how much each ray is
+attenuated. A reconstruction calculation derives from this, for each small cube of space (a \emph{voxel}), an
+attenuation coefficient $\mu$. It is expressed in \textbf{Hounsfield units} \cite{hounsfield1973}:
+\begin{equation}
+  \mathrm{HU} = 1000 \times \frac{\mu - \mu_{\text{water}}}{\mu_{\text{water}} - \mu_{\text{air}}}.
+  \label{eq:hu}
+\end{equation}
+Water is therefore 0~HU and air $-1000$~HU. The denser a tissue, the higher its value (\cref{tab:hu}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{Typical CT values (those used in \fichier{parametres.py}).}
+\label{tab:hu}
+\begin{tabular}{lr}
+\toprule
+\titrecol{Tissue} & \titrecol{HU} \\
+\midrule
+air & $-1000$ \\
+fat & about $-100$ \\
+water & 0 \\
+soft tissues (muscles) & 0 to 80 \\
+cancellous bone & 250 to 700 \\
+cortical bone & 1200 to 1500 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three defects of the image matter for what follows:
+\begin{itemize}
+  \item \textbf{noise}: two voxels of the same tissue do not have exactly the same value. In the soft tissues of the
+  greyhound, the measured standard deviation is about 49~HU (bone reconstruction kernel ``BONEPLUS'');
+  \item \textbf{blur}: the scanner does not see a sharp edge. An edge of bone appears as a gradual transition, over
+  about one millimetre. This blur roughly follows a bell curve (Gaussian);
+  \item the \textbf{partial volume effect}: a voxel that straddles the bone and the neighbouring tissue takes an
+  intermediate value. In a tight joint, a few voxels of medium value connect two bones.
+\end{itemize}
+
+\subsection{The DICOM format}
+
+A CT scan is delivered in the \textbf{DICOM} format \cite{dicom}. Each slice is a file that contains the image and a
+header of metadata. The software mainly uses:
+\begin{itemize}
+  \item \code{SeriesInstanceUID}: the identifier of the series (an examination can contain several series);
+  \item \code{ImagePositionPatient} (IPP): the position, in millimetres, of the centre of the first pixel of the slice;
+  \item \code{ImageOrientationPatient} (IOP): the directions of the rows and columns of the image;
+  \item \code{PixelSpacing}: the distance between two rows and between two columns (mm);
+  \item \code{SliceThickness}: the thickness of the slice;
+  \item \code{RescaleSlope} and \code{RescaleIntercept}: the rule that turns the stored values into HU.
+\end{itemize}
+
+The positions are given in the \textbf{LPS frame} of the patient: $x$ towards the left of the patient (\emph{Left}),
+$y$ towards the back (\emph{Posterior}), $z$ towards the head (\emph{Superior}). It is also the frame of the files
+produced by 3D Slicer \cite{fedorov2012}. The CT scans of the greyhound have from 442 to 748 slices of 0.625~mm.
+
+\subsection{Scout image or CT scan: what to ask for}
+\label{sec:topogramme}
+
+Before the examination, the scanner takes a localisation image, the \textbf{topogram} (or \emph{scout}): a single 2D
+image, like a radiograph, used to choose the zone to scan. It is not enough for the software, which needs the
+\textbf{volume}, that is, all the slices.
+
+\begin{attention}[title={A real case}]
+The first clinical file received (27/10/2026, angular deformity in a 12-month-old dog) contained only one image: the
+lateral topogram, 512 × 512 pixels of 2~mm. During the export, only the first series had been sent. No planning is
+possible with a single projection: the complete study has to be requested again.
+\end{attention}
+
+\begin{aretenir}[title={What to ask the veterinarian for}]
+\begin{itemize}
+  \item the \textbf{complete study} in DICOM, with all its series (not only the series selected on the screen);
+  \item the \textbf{axial slices with a bone reconstruction}, 1~mm thick or less;
+  \item if possible \textbf{both limbs}: the healthy limb serves as a reference for the correction;
+  \item \textbf{anonymised} files (without the name of the animal or the owner), and a folder named with a code.
+\end{itemize}
+\end{aretenir}

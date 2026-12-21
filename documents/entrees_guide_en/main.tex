@@ -1,0 +1,191 @@
+% Input data of the CT-CORA3D cutting guide, English version (PMD2 project, ECAM)
+% Overleaf compiler: pdfLaTeX.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage{newunicodechar} % Greek letters typed directly in the text
+\newunicodechar{α}{\ensuremath{\alpha}}
+\newunicodechar{δ}{\ensuremath{\delta}}
+\newunicodechar{Ø}{\O}
+\newunicodechar{θ}{\ensuremath{\theta}}
+\newunicodechar{−}{\ensuremath{-}}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage[labelsep=colon]{caption}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em
+
+\definecolor{ecam}{RGB}{30,60,140}
+\titleformat{\section}{\Large\bfseries\color{ecam}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{ecam}}{\thesubsection}{0.6em}{}
+\setlist{itemsep=2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em plus 0.2em}
+\renewcommand{\arraystretch}{1.2}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Input data of the cutting guide}
+\rhead{\small CT-CORA3D, PMD2 project, ECAM}
+\cfoot{\thepage}
+
+\newcommand{\champ}[1]{\texttt{\small #1}}
+
+\begin{document}
+
+\begin{center}
+  \includegraphics[width=0.22\textwidth]{images/logo_ecam.png}\par\vspace{0.4cm}
+  {\LARGE\bfseries\color{ecam} Input data of the cutting guide\par}\vspace{0.2cm}
+  {\large CT-CORA3D: what the planning passes on to the construction of the guide\par}\vspace{0.3cm}
+  {\normalsize Dorian Verstappen, Imane Bikass, Mohamed-Amine Ahmidouch\par}
+  {\normalsize Master in Health Engineering, ECAM Brussels Engineering School, \today\par}
+\end{center}
+
+\section{The question}
+
+The software has two parts. \textbf{Part 1} reads the CT scan, segments the bones, places the anatomical landmarks
+and plans the osteotomy with the CORA method. \textbf{Part 2} (step 7 of the program, file
+\champ{etape7\_guide.py}) builds the printable guides. This document lists the data that part 1 passes on to part 2,
+and what each item is used for when the cutting guide is created.
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[node distance=0.6cm and 0.5cm, every node/.style={font=\small},
+      bloc/.style={draw=ecam, thick, rounded corners, fill=ecam!8, align=center, minimum height=1.2cm, text width=3.4cm},
+      fich/.style={draw=gray!70, thick, rounded corners, fill=gray!10, align=center, minimum height=1.2cm, text width=3.6cm},
+      fl/.style={-{Stealth}, thick, ecam}]
+    \node[bloc] (p1) {\textbf{Part 1}\\ segmentation,\\ landmarks, planning};
+    \node[fich, right=of p1] (f) {\champ{prescription.json}\\ mesh of the bone\\ neighbouring bones, cartilage};
+    \node[bloc, right=of f] (p2) {\textbf{Part 2}\\ step 7: printable\\ guides};
+    \draw[fl] (p1) -- (f); \draw[fl] (f) -- (p2);
+  \end{tikzpicture}
+  \caption{The data go from one part to the other through files.}
+\end{figure}
+
+All coordinates are in millimetres, in the \textbf{bone frame}: X lateral, Y proximal, Z caudal. A left limb is
+mirrored and handled like a right limb. The names of the fields are in French in the file: they are kept as they are
+here, with their meaning next to them.
+
+\section{Short answer}
+
+Six items are needed to create the cutting guide:
+\begin{enumerate}
+  \item the \textbf{bone} to cut (its surface in 3D);
+  \item the \textbf{cutting plane} or planes;
+  \item the \textbf{hinge};
+  \item the \textbf{bearing face} of the guide;
+  \item the \textbf{four pins}, two per fragment (P1 and P2 proximal, D1 and D2 distal);
+  \item the \textbf{correction} (angle and derotation), which orients the distal pins.
+\end{enumerate}
+Everything else (slot towers, sleeves, bridges, thicknesses, clearances) follows from the parameters of the generic
+guide.
+
+\section{The prescription file}
+
+Part 1 writes a file \champ{prescription.json} (format v2.2). Step 7 reads the following fields from it.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{5.6cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Content} & \textbf{Used to} \\ \midrule \endhead
+\champ{plans\_coupe}: \champ{point}, \champ{normale}, \champ{profondeur}
+  & one plane (opening wedge) or two planes (closing wedge): point, normal, depth; the blade stops at the hinge or cuts through completely
+  & place and orient the slots, compute the depth of the blade \\ \midrule
+\champ{charniere}: \champ{point}, \champ{direction}
+  & hinge of the correction (ACA), 2~mm inside the cortex
+  & make each slot parallel to the hinge; depth of the blade \\ \midrule
+\champ{correction}: \champ{T\_4x4}, \champ{angle\_deg}, \champ{derotation\_deg}
+  & displacement of the distal fragment: correction angle and derotation
+  & corrected bone, reduction guide, orientation of the distal pins \\ \midrule
+\champ{deformite}: \champ{theta\_deg}
+  & true angle of the deformity in 3D
+  & checks \\ \midrule
+\champ{guide}: \champ{face\_appui}, \champ{axe\_os}, \champ{axe\_distal}, \champ{centre\_section}
+  & face on which the guide is placed, axes of the two fragments, centre of the cut section
+  & placement direction, bearing zone of the shell, sector of ±α around the bearing face \\ \midrule
+\champ{broches\_reduction}: \champ{fragment}, \champ{point\_axe}, \champ{direction}, \champ{diametre\_mm},
+  \champ{hauteur\_manchon\_mm}
+  & the four pins: P1 and P2 (proximal), D1 and D2 (distal)
+  & sleeves of the guide; each half is removed along its two pins \\ \midrule
+\champ{strategie}: \champ{type\_coin}, \champ{abord}, \champ{abord\_non\_usuel}, \champ{voisin\_sur\_lame},
+  \champ{osteotomie\_complete}, \champ{regle\_paley}
+  & surgical choices of the planning: type of wedge, approach, unusual approach, neighbour on the path of the blade,
+    complete osteotomy, Paley rule
+  & refuse the guide if a neighbouring bone (the fibula) is on the path of the blade; operating procedure \\ \midrule
+\champ{parametres\_guide} (optional)
+  & dimensions of the generic guide changed for this case
+  & replace the default values of \champ{parametres.py} \\ \midrule
+\champ{os\_segmente}: \champ{repere\_scanner} (optional)
+  & change from the bone frame to the scanner frame
+  & also write the guide in the scanner frame \\
+\bottomrule
+\end{longtable}
+
+\section{The meshes}
+
+On top of the prescription, step 7 receives surfaces in 3D (vertices and triangles), all in the frame of the planned
+bone.
+
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+\textbf{Item} & \textbf{Content} & \textbf{Used to} \\ \midrule
+\champ{os\_planifie.bin} & surface of the bone to cut & mould the shell on the bone, with the clearance j \\
+\champ{voisin\_<name>.bin} & neighbouring bones: fibula, patella, fabellae & keep the guide at least jv = 1~mm away from them \\
+articular cartilage & one value per vertex of the bone (articular or not) & stop the shell more than j + e + mc away from the cartilage \\
+\bottomrule
+\end{tabularx}
+
+\section{Example: femur of the synthetic bone}
+
+Values of the prescription of the demonstration guide\\ \champ{exemples/\_os\_fictif/guide\_femur\_fermeture/}
+(rounded to one decimal).
+
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Item} & \textbf{Value} \\ \midrule
+Type of wedge, approach & closing, lateral approach, Paley rule 2 \\
+True angle θ & 21.4° (no derotation) \\
+Cutting plane 1 & point (−7.2, 53.5, 4.4), normal (0, −1, 0), complete cut \\
+Hinge & point (−7.2, 53.5, 4.4), direction (−0.7, 0, −0.7) \\
+Bearing face & (0.9, 0, −0.5) \\
+Centre of the section & (0.5, 51.6, −2.9) \\
+Proximal pins P1 and P2 & points (−0.3, 76.6, −3.4) and (−0.2, 86.6, −3.2), direction (−1.0, 0, 0.3) \\
+Distal pins D1 and D2 & points (−5.9, 30.0, 0.7) and (−8.6, 20.7, 3.0), direction (−0.9, 0.3, 0.3) \\
+\bottomrule
+\end{tabularx}
+
+The two pins of the same fragment are parallel, 10~mm apart along the bone (the same spacing for the two pairs), and
+turned by 10° around the bone: this is the placement that is easiest to carry out while respecting all the rules. The
+distal pins are not parallel to the proximal ones: they are drilled with the inverse of the correction. After the
+correction of 21.4°, the four pins become parallel and the reduction guide slides over them.
+
+\section{What step 7 derives from them}
+
+\begin{itemize}
+  \item \textbf{Shell}: moulded on \champ{os\_planifie.bin}, around the bearing face, between the outermost pins
+        (P2 and D2) plus m = 8~mm on each side.
+  \item \textbf{Slots}: one per cutting plane, with a length equal to the width of the bone in this plane plus 2~mm,
+        parallel to the hinge.
+  \item \textbf{Depth of the blade}: distance from the top of the tower to the hinge, or to the opposite cortex for a
+        complete cut.
+  \item \textbf{Sleeves}: one per pin, coaxial with the pin.
+  \item \textbf{Two halves and bridges}: separated by the first slot, joined by two breakable bridges.
+  \item \textbf{Reduction guide}: built on the corrected bone (T applied), around the four pins that have become
+        parallel.
+\end{itemize}
+
+\end{document}

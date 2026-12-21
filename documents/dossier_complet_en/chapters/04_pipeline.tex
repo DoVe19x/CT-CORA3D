@@ -1,0 +1,160 @@
+\chapter{The calculation chain at a glance}
+\label{chap:chaine}
+
+\begin{chapeau}
+This chapter gives the map of Part II: the steps, the files that they exchange, the frames in which the calculations
+are done, the data of the project and the working assumptions.
+\end{chapeau}
+
+\section{The steps and the files}
+
+\Cref{fig:chaine-complete} shows the path of a case. Steps 1 to 6 are written in Python (folder
+\fichier{code_source/}). The CORA planning is written in JavaScript and runs in the window of the application; it
+produces a \emph{prescription}, a JSON file that says where to cut and how to correct. Step 7, in Python again, turns
+this prescription into printable guides.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\linewidth]{chaine_complete.pdf}
+\caption{The complete chain: steps, programs and exchanged files.}
+\label{fig:chaine-complete}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{The steps, their inputs, their outputs and their duration (Mac Apple M5, 16~GB of memory).}
+\label{tab:etapes}
+\begin{tabularx}{\linewidth}{L{2.5cm}L{3.1cm}Y L{1.9cm}}
+\toprule
+\titrecol{Step} & \titrecol{Code file} & \titrecol{What it produces} & \titrecol{Duration} \\
+\midrule
+1 · Reading & \fichier{etape1_lecture_dicom.py} & volume in HU and voxel → millimetre matrix & a few s \\
+2 · Segmentation & \fichier{etape2_segmentation.py} & one label (a number) per bone & 10 to 40 s \\
+3 · Identification & \fichier{etape3_identification.py} & one name per bone; head of the femur & a few s \\
+4 · Meshing & \fichier{etape4_maillage.py} & one watertight STL per bone, \fichier{segmentation.seg.nrrd} & 10 to 30 s \\
+5 · Check & \fichier{etape5_controle.py} & sensitivity to the threshold, previews, \fichier{rapport.md} and \fichier{.json} & 10 to 40 s \\
+6 · Landmarks & \fichier{etape6_reperes.py} & \fichier{cora_<bone>.json}: frame, side, landmarks, angles & 1.3 s per bone \\
+Planning & \fichier{cora/app/cora_simple.js} & \fichier{prescription.json} & immediate \\
+7 · Guides & \fichier{etape7_guide.py}, \fichier{dessin_guide.py} & STL to print, \fichier{guide.json}, 2D drawings & 11 to 31 s \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Steps 1 to 6 are run together (button \ui{Segment the series} of the application, or \fichier{lancer_tout.py} on the
+command line): from 25~s for the foot to 2~min for the hip-to-knee series of the greyhound. Everything that is produced
+for a CT scan goes into \fichier{resultats/<series>/}.
+
+\begin{pourquoi}
+\textbf{Why two languages?} The heavy calculations (images of 200 million voxels, meshes, Boolean operations) need the
+scientific libraries of Python. The planning, on the other hand, must react at once when a slider is moved and must be
+displayed in 3D: it therefore runs in the page, in JavaScript, with Three.js for the 3D. The two parts only share files
+(JSON and binary meshes): each one can be tested alone.
+\end{pourquoi}
+
+\section{The frames}
+\label{sec:repere-os}
+
+Three frames follow one another.
+
+\textbf{1. The voxel indices} $(i, j, k)$: column, row and slice number in the volume. This is the frame of the numpy
+array, which is stored in the order $(k, j, i)$.
+
+\textbf{2. The scanner frame}, LPS, in millimetres (\cref{sec:scanner}). A $4 \times 4$ matrix, written $\mt{A}$,
+converts the indices to millimetres (\cref{sec:affine}). The STL files of the bones are written in this frame: they lie
+exactly on the CT scan in 3D Slicer.
+
+\textbf{3. The bone frame}, specific to each femur or tibia: $X$ lateral, $Y$ proximal, $Z$ caudal; origin at the centre
+of the distal joint, at the level of the distal end of the bone. It is built by step 6
+(\cref{sec:repere-construction}). All the planning and the construction of the guides are done in this frame.
+
+The change from the scanner to the bone is a rigid transformation, with a mirror before it if needed:
+\begin{equation}
+  \vb{p}_{\text{bone}} = \mt{R}\,(\mt{S}\,\vb{p}_{\text{scanner}} - \vb{o}),
+  \qquad
+  \mt{S} = \begin{cases} \mt{I} & \text{right limb,} \\ \operatorname{diag}(-1, 1, 1) & \text{left limb,} \end{cases}
+  \label{eq:repere-os}
+\end{equation}
+where the rows of $\mt{R}$ are the directions $X$, $Y$, $Z$ of the bone (in the scanner frame, after the mirror) and
+$\vb{o}$ is its origin. The software writes it as a $4 \times 4$ matrix in \fichier{cora_<bone>.json} (key
+\code{scanner_vers_os}). Its determinant is $-1$ when the limb has been mirrored.
+
+\begin{attention}[title={The mirror turns the triangles over}]
+A mirror changes the orientation of space: a triangle $(a, b, c)$ whose normal pointed out of the bone would then have
+its normal pointing into it. After a mirror, the software therefore reverses the order of the vertices of each triangle,
+$(a, c, b)$, to keep outward normals (function \code{miroir_maillage()} of step 6, and
+\code{maillage_dans_repere()}).
+\end{attention}
+
+\section{The data of the project}
+\label{sec:donnees}
+
+\subsection{The CT scans of the greyhound}
+
+The project has three CT scans of a healthy greyhound, made on a GE LightSpeed Ultra (120~kV, ``BONEPLUS'' kernel): hip
+to knee (728 slices), knee to ankle (748 slices) and foot (442 slices), all of 0.625~mm, with images of
+$512 \times 512$ pixels of 0.27 to 0.56~mm. The three series are three separate examinations. The complete femur is in
+the hip-to-knee series, the complete tibia in the knee-to-ankle series; the other femurs and tibias are cut off by the
+edge of the field and are rejected for the CORA method (\cref{sec:completude}).
+
+\subsection{The synthetic bone}
+
+To test the planning on a perfectly known bone, the project also uses a \textbf{synthetic bone}: a femur, a tibia and a
+fibula of a dog of about 30~kg, made by computer (\fichier{code_source/cora/generate_bones.py}). Each bone is a smooth
+sum of simple shapes (spheres, ellipsoids, rounded cones) described by distance functions, then turned into a mesh by
+marching cubes. Its anatomical landmarks are known exactly, and its angles are set to the published values (aLPFA
+103\degre, aLDFA 97\degre, mMPTA 93.4\degre, mMDTA 96.3\degre, mCaPTA 63.8\degre, mCrDTA 81.7\degre, anteversion of
+about 31\degre).
+
+\subsection{The simulated deformities}
+
+A healthy bone needs no correction. To test the software, a \textbf{known deformity} is applied to it
+(\cref{sec:deformite-simulee}): the distal segment rotates by a chosen angle around an axis that goes through the apex,
+with a torsion if needed. As the answer is known, the error is measured exactly. This is level 1 of the validation
+(\cref{chap:validation}).
+
+\section{The working assumptions}
+\label{sec:hypotheses}
+
+These are the choices made to keep the project feasible. The results are only valid within this framework.
+\begin{enumerate}
+  \item A CT scan of the limb is available, with slices of 1~mm or less.
+  \item The bone surface found by the software is less than 0.5~mm from the real surface (checked in
+  \cref{chap:maillage}).
+  \item Each bone is made of two straight segments around \textbf{one single} bent zone (a single apex).
+  \item \textbf{Femur: only the distal deformities}, apex between 62 and 82\% of the length from the top. The
+  deformities of the neck (coxa vara or valga, anteversion) are corrected by another osteotomy and are outside the
+  project. For the tibia, the apex can be between 25 and 85\%.
+  \item The reference is the healthy opposite limb or, failing that, the published normal values.
+  \item The bone is rigid, and the correction is done in one go during the operation.
+  \item The muscles, the ligaments and the plate are not modelled.
+  \item Only flat cuts (no dome); the angle and the torsion are corrected by a wedge followed by a rotation.
+  \item The dog is an adult: its growth is finished.
+  \item The approaches and the safety margins are reasoned choices, to be validated with a surgeon.
+\end{enumerate}
+
+\section{The libraries used}
+
+The software only uses free and open-source tools (\cref{tab:bibliotheques}). They are installed once by the launchers
+(\cref{sec:lancer}) or copied into the standalone application.
+
+\begin{table}[htbp]
+\centering\small
+\caption{The libraries and their role.}
+\label{tab:bibliotheques}
+\begin{tabularx}{\linewidth}{L{3.1cm}YL{2.4cm}}
+\toprule
+\titrecol{Tool} & \titrecol{Role in the project} & \titrecol{Licence} \\
+\midrule
+Python 3.10 and later & language of the calculations & PSF \\
+numpy, scipy \cite{harris2020,virtanen2020} & arrays, linear algebra, morphology, k-d trees & BSD \\
+pydicom & reading of the DICOM files & MIT \\
+SimpleITK \cite{lowekamp2013} & smoothing, watershed, distance maps & Apache 2.0 \\
+VTK \cite{schroeder2006} & isosurfaces, smoothing and decimation of meshes & BSD \\
+trimesh & meshes: checks, sections, normals & MIT \\
+manifold3d \cite{manifold} & exact Boolean operations of the guides & Apache 2.0 \\
+matplotlib & figures, 2D drawings & PSF type \\
+pywebview & native window of the application & BSD \\
+Three.js & 3D display in the interface & MIT \\
+PyInstaller & making of the standalone application & GPL with exception \\
+\bottomrule
+\end{tabularx}
+\end{table}

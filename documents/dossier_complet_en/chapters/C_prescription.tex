@@ -1,0 +1,69 @@
+\chapter{The format of the prescription}
+\label{ann:prescription}
+
+\begin{chapeau}
+The prescription (\fichier{prescription.json}, format v2.2) is the file that links the planning (JavaScript) to the construction of the guides
+(Python). It is written by the function \code{prescription()} of \fichier{cora_simple.js}. All the coordinates are in millimetres, in the bone
+frame ($X$ lateral, $Y$ proximal, $Z$ caudal; a left limb is mirrored in it). The signs follow the convention of the previous prototype: frontal
+$+$ = varus, sagittal $+$ = procurvatum. The keys of the file are in French.
+\end{chapeau}
+
+\begin{table}[htbp]
+\centering\small
+\caption{The blocks of the prescription.}
+\label{tab:prescription}
+\begin{tabularx}{\linewidth}{L{3.6cm}Y}
+\toprule
+\titrecol{Key} & \titrecol{Content} \\
+\midrule
+\code{schema_version}, \code{os}, \code{cote}, \code{repere} & version of the format, bone, side treated (always right), description of the frame \\
+\code{deformite} & true angle, frontal and sagittal components, orientation $\varphi$, measured torsion, gap between the axes $\delta$, position of the CORA \\
+\code{reference} & the reference used: healthy bone, or normal values (with their values) \\
+\code{strategie} & type of wedge, Paley rule, torsion corrected or not, level of the cut, translation, approach, face of the wedge, unusual approach, neighbouring bone on the path of the blade, depth of the hinge, mixed wedge, pin configuration, recommendation and deciding criterion, complete osteotomy \\
+\code{charniere} & hinge: point, direction, distance to the CORA, depth, point of the ACA (rule 2) \\
+\code{plans_coupe} & for each cut: a point, the normal, the depth (\code{charniere} = hinge, or \code{complete}) \\
+\code{coin} & wedge: angle, base, cutting depth, change of length, convex and concave radii, angle between the cuts, orientation of the hinge \\
+\code{correction} & axis, angle, point, derotation and its axis, $4\times4$ matrices of the complete correction and of the angular correction alone \\
+\code{broches}, \code{broches_reduction} & for each pin: fragment, point of the axis, direction, diameter, height of the sleeve \\
+\code{placement_broches} & rotation $\beta$, tilt $\gamma$, distances to the cut, arrangement, spacings, constraints respected \\
+\code{guide_reduction} & position of the pins after the correction \\
+\code{torsion} & definition, values before, after angular correction, target, after, derotation, normal value and thresholds \\
+\code{guide} & bearing face, proximal and distal axes, centre of the section \\
+\code{contraintes_coupe}, \code{alertes} & surgical constraints at the level of the cut (level, text); warnings of the planning \\
+\code{prevision} & expected residual angle and translation (must be zero) \\
+\code{os_segmente} & segmented bone: series, STL file, anatomical side, mirror, bone → scanner matrix \\
+\code{verite_terrain} & test deformity: imposed apex, angle and torsion (for the validation) \\
+\code{parametres_guide} & dimensions of the guide changed for this case \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{An extract}
+
+Extract of the prescription of the guide of \cref{fig:guide-v3}, image d (synthetic bone, tibia, demonstration case of a large varus with
+recurvatum, with a forced closing wedge; rounded values, shortened lists):
+
+\begin{lstlisting}[language={}, basicstyle=\ttfamily\scriptsize]
+{ "schema_version": "v2.2", "os": "tibia", "cote": "droit",
+  "deformite":  { "theta_deg": 30.77, "frontal_deg": 28.02, "sagittal_deg": -15.04, "phi_deg": 26.79,
+                  "ecart_axes_mm": 0.0008, "cora": [-0.05, 71.65, 0.84] },
+  "strategie":  { "type_coin": "fermeture", "regle_paley": 1, "charniere_profondeur_mm": 2,
+                  "abord_non_usuel": true, "configuration_broches": "2+2", "osteotomie_complete": true,
+                  "recommandation": { "type_coin": "ouverture", "critere_decisif": "abord" } },
+  "charniere":  { "point": [-3.57, 72.99, -2.79], "direction": [0.451, 0.004, -0.893] },
+  "plans_coupe": [ { "point": [-3.57, 72.99, -2.79], "normale": [0.000, -1.000, -0.005], "profondeur": "complete" },
+                   { "point": [-3.57, 72.99, -2.79], "normale": [-0.457, -0.858, -0.235], "profondeur": "complete" } ],
+  "coin":       { "angle_deg": 30.77, "largeur_base_mm": 6.33, "profondeur_coupe_mm": 11.51, "delta_L_mm": -2.42 },
+  "correction": { "axe": [-0.451, -0.004, 0.893], "angle_deg": 30.77, "derotation_deg": 0,
+                  "T_4x4": [[0.888, -0.456, -0.059, 32.74], [0.457, 0.859, 0.230, 12.55],
+                            [-0.055, -0.231, 0.971, 16.60], [0, 0, 0, 1]] },
+  "broches_reduction": [ { "fragment": "proximal", "point_axe": [-0.94, 86.16, 2.69],
+                           "direction": [-0.860, 0.268, -0.434], "diametre_mm": 1.6, "hauteur_manchon_mm": 15 }, ... ],
+  "prevision":  { "angle_residuel_deg": 0, "translation_residuelle_mm": 0.0008 } }
+\end{lstlisting}
+
+\enlargethispage{3\baselineskip}%
+This extract verifies a few relations of \cref{chap:planification}: the two cut planes go through the hinge; their normals make the angle
+$\theta = 30.8\degre$; the direction of the hinge is the correction axis (except for the sign); the base is $2 D \tan(\theta/2)$ with
+$D = 11.5$~mm, that is, 6.3~mm; the planning advised the opening wedge (criterion: the access), and this closing wedge was forced to test the
+program.

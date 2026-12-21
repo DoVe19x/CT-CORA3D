@@ -1,0 +1,62 @@
+\chapter{Useful commands}
+\label{ann:commandes}
+
+\begin{chapeau}
+The commands are run in a terminal, from the folder \fichier{CT-CORA3D/code_source/}, with the Python of the project (written \code{python}
+here). On Mac, it is for example \texttt{\textasciitilde/Library/Application Support/\allowbreak CTCORA3D/venv/bin/python}.
+\end{chapeau}
+
+\section{The calculation without the interface}
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=bash]
+python lancer_tout.py --liste                  # inventory of the DICOM series
+python lancer_tout.py                          # all the series, steps 1 to 6
+python lancer_tout.py --serie hip_to_knee      # one series (a unique piece of its name is enough)
+python lancer_tout.py --dossier "D:/CT dog 12" --sortie "D:/results" --seuil 250
+python etape6_reperes.py ../exemples/greyhound_hindlimb_knee_to_ankle --os tibia
+python etape7_guide.py --prescription prescription.json --os os.bin --sortie folder \
+                       --voisin fibula=fibula.bin --cartilage cartilage.u8
+\end{lstlisting}
+\end{minipage}
+
+\section{The tests and the campaigns}
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=bash]
+python tests/tout_tester.py                    # the six test suites (about 1 min)
+python tests/test_chaine.py                    # fake CT scan (about 3 s)
+python tests/test_reperes.py                   # landmarks (about 13 s)
+python tests/test_guide.py                     # guides (about 30 s; --rapide)
+cd cora && node tests/test_cas.mjs && node tests/test_reel.mjs && cd ..
+node tests/campagne_strategie.mjs ../campagne_strategie 300 --exporter
+python tests/campagne_guides.py ../campagne_strategie/guides --processus 4
+node tests/campagne_export.mjs ../campagne tout 160 11
+python tests/campagne_guides.py ../campagne --processus 4
+\end{lstlisting}
+\end{minipage}
+
+For a long campaign, limiting the number of threads per process avoids overloading the processor:
+\code{OMP_NUM_THREADS=3 ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS=3} with \code{--processus 3}.
+
+\section{Rebuilding}
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=bash]
+cd cora && python3 build_app.py && cd ..       # CORA interface after a change of the JavaScript
+python refaire_exemples.py                     # demonstration cases of exemples/
+bash ../application/lanceurs/creer_app_autonome.sh       # macOS standalone application (about 3 min)
+\end{lstlisting}
+\end{minipage}
+On Windows, a double click on \texttt{application\textbackslash{}lanceurs\textbackslash{}creer\_app\_windows.bat} builds the standalone application
+(Python 3.10 or later and Internet needed).
+
+\section{Making this document again}
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=bash]
+cd documents/dossier_complet_en
+bash build.sh            # the PDF (three passes of XeLaTeX)
+bash build.sh figures    # first makes the figures and the draw.io diagrams again
+\end{lstlisting}
+\end{minipage}

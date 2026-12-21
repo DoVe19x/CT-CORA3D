@@ -1,0 +1,103 @@
+\chapter{Introduction}
+\label{chap:intro}
+
+\begin{chapeau}
+This chapter presents the medical problem, the idea of the project and what the software does, on one page. The
+details come in the following chapters.
+\end{chapeau}
+
+\section{The problem: a bone that grows crooked}
+
+In dogs, a bone of the hind leg sometimes grows crooked. The femur or the tibia then takes a curved or twisted shape:
+this is called an \emph{angular deformity}. The most frequent cases are the femur curved inwards that goes with
+patellar luxation, the femur curved outwards of large breeds, the twisted tibia of the dachshund (\emph{pes varus})
+and the tibia that is tilted too far forwards or backwards \cite{brower2017,vezzoni2022,petazzoni2012}. A deformity
+can make the dog limp, wear out its joints or make its patella come out of place.
+
+To correct it, the surgeon performs an \emph{osteotomy}: they cut the bone, put the lower piece back in the right
+direction, then fix it with a plate and screws. The whole challenge is to know \textbf{where to cut, how to cut and by
+how much to rotate}. An error of a few degrees can leave a deformity, and a torsion that is badly corrected can require
+a second operation \cite{worth2019}.
+
+\section{Why a CT scan, and why printed guides}
+
+The reference method for preparing an osteotomy is Paley's \emph{CORA} method \cite{paley2002}. The surgeon draws lines
+on a front radiograph and on a side radiograph, then derives the place and the angle of the cut from them. This method
+has two limits:
+\begin{itemize}
+  \item it is done by hand, view by view, whereas a real deformity is often \emph{oblique}, that is, visible both from
+  the front and from the side \cite{kim2017};
+  \item a radiograph shows the \emph{torsion} of the bone badly: a bone that is twisted on itself and a bone that is
+  simply badly placed on the table give almost the same image \cite{apelt2005,aper2005}.
+\end{itemize}
+
+The CT scan (\emph{computed tomography}) gives the bone in three dimensions. Its true shape is visible and its torsion
+can be measured \cite{dudley2006,alaiyan2021}. 3D printing also makes it possible to make \emph{patient-specific
+guides}: plastic parts moulded on the bone of the patient, which guide the saw and the pins during the operation.
+Several veterinary teams already use them, with an accuracy of about 2\degre{} \cite{hall2019,jeon2023,bright2024}. But
+these guides are still prepared by hand, in design software, by specialists.
+
+\section{What CT-CORA3D does}
+
+Our goal is to do \textbf{the whole chain automatically}, from the CT scan to the parts ready to print, while showing
+and explaining each step. The surgeon keeps the decision: the software suggests, measures and explains; it does not
+decide in their place.
+
+\fig{chaine_du_projet.pdf}{The main steps of the project, from the CT scan to surgery. Steps 1 to 5 are done by the
+software; the last one is done by hand.}{fig:chaine-projet}
+
+In practice, from a DICOM folder, the software:
+\begin{enumerate}
+  \item reconstructs the volume of the CT scan and isolates each bone in 3D (segmentation), then names it;
+  \item makes one watertight 3D file per bone (STL format, the one used for 3D printing);
+  \item finds the anatomical landmarks of the femur or tibia automatically and measures its joint angles and its
+  torsion;
+  \item computes the deformity in 3D (CORA, true angle, plane of the deformity) and the correction;
+  \item chooses a surgical strategy: opening or closing wedge, level of the cut, hinge, pins, approach; it explains
+  each choice and the surgeon can change everything;
+  \item builds two parts to print: a cutting guide, which guides the saw and the pins, and a reduction guide, which
+  holds the fragments in the planned corrected position;
+  \item checks everything with independent checks and writes the operating procedure and dimensioned 2D drawings.
+\end{enumerate}
+
+All of this fits in a desktop application with two tabs: \ui{CT segmentation} and \ui{CORA planning}.
+
+\section{What this project brings}
+
+The basic building blocks exist separately (segmentation software, CORA method, printed guides). The contribution of
+the project is to \textbf{link} them and to \textbf{automate the decisions} that are made by hand today:
+\begin{itemize}
+  \item anatomical landmarks found without help, with the definitions of the publications, and a correction of the
+  difference between 2D measurement (radiograph) and 3D measurement (\cref{sec:calibration});
+  \item a CORA method done in 3D, which directly gives the single oblique wedge instead of two successive corrections
+  (\cref{chap:planification});
+  \item a surgical strategy chosen by rules that are written down and tested on hundreds of cases
+  (\cref{sec:strategie});
+  \item a guide designed by implicit modelling, which respects placement constraints (no undercut, no material between
+  two bones), together with a reduction guide (\cref{chap:guides});
+  \item a systematic validation with simulated deformities whose answer is known (\cref{chap:validation}).
+\end{itemize}
+
+\section{The framework}
+
+\begin{itemize}
+  \item \textbf{Project}: PMD2, Master in Health Engineering at ECAM Brussels, 2026-2027.
+  \item \textbf{Data}: three CT scans of a healthy greyhound (hip to knee, knee to ankle, foot). The deformities are
+  therefore simulated on healthy bones. A first clinical case was received at the end of October 2026
+  (\cref{sec:topogramme}).
+  \item \textbf{Limb treated}: the hind limb (femur and tibia). For the femur, only the deformities close to the knee
+  (\cref{sec:hypotheses}).
+  \item \textbf{Status}: research prototype. It must not be used on an animal without validation by the surgeon.
+\end{itemize}
+
+\section{Plan of the document}
+
+\textbf{Part I} sets out the problem: the notions of anatomy, surgery and imaging (\cref{chap:notions}), then the state
+of the art (\cref{chap:etat}). \textbf{Part II} follows the path of a case, from the CT scan to the guide: overview
+(\cref{chap:chaine}), reading of the DICOM files (\cref{chap:lecture}), segmentation (\cref{chap:segmentation}),
+identification of the bones (\cref{chap:identification}), meshing and quality check (\cref{chap:maillage}), landmarks
+(\cref{chap:reperes}), CORA planning (\cref{chap:planification}) and guides (\cref{chap:guides}). Each chapter gives
+the principle, the calculations, then the file and the function of the code that do them. \textbf{Part III} describes
+the application (\cref{chap:application}), the validation (\cref{chap:validation}), the limits and what comes next
+(\cref{chap:limites}). The appendices detail the code file by file, all the parameters, the format of the prescription,
+a glossary and the useful commands.

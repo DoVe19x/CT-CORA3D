@@ -1,0 +1,188 @@
+\chapter{Steps 4 and 5: making the surfaces and checking them}
+\label{chap:maillage}
+
+\begin{chapeau}
+Step 4 turns each segmented bone into a closed 3D surface, an STL file. Step 5 measures how sensitive the result is to
+the chosen threshold and writes the reports.
+\end{chapeau}
+
+\section{Filling the bone}
+
+The STL must describe the outer surface of the bone, not the medullary canal. Each bone is therefore filled:
+\begin{enumerate}
+  \item a \textbf{morphological closing} of radius 1~mm (a dilation followed by an erosion) closes the small pores of
+  the cortex;
+  \item if the bone goes out of the field of the scanner, its section at the edge is first closed by a \textbf{cap} (the
+  section filled in 2D): otherwise the canal would stay open and would not be filled;
+  \item a 3D \textbf{hole filling} fills everything that is not connected to the outside: canal and cancellous bone.
+\end{enumerate}
+
+\section{Extracting the surface}
+
+\subsection{Marching cubes}
+
+The filled mask is 1 in the bone and 0 outside. It is slightly blurred ($\sigma = 0.3$~mm) to obtain a field $g$ that
+goes smoothly from 1 to 0, then the surface $g = 0.5$ is extracted with the \emph{marching cubes} algorithm
+\cite{lorensen1987}, in its fast version \emph{Flying Edges} \cite{schroeder2015}. The principle: the small cubes formed
+by 8 neighbouring voxels are visited one by one. For each cube, the corners above 0.5 are found; among the 256 possible
+cases, a table gives the triangles to place in the cube. The vertex of a triangle placed on the edge that connects two
+corners $a$ and $b$ is positioned by linear interpolation, at the point
+\begin{equation}
+  \vb{x} = \vb{x}_a + t\,(\vb{x}_b - \vb{x}_a), \qquad t = \frac{0.5 - g_a}{g_b - g_a}.
+\end{equation}
+The slight blur removes the staircase effect of the voxels. The vertices, computed in voxel indices, are then converted
+to millimetres with the matrix $\mt{A}$ (\cref{eq:affine}).
+
+\subsection{Smoothing without shrinking}
+
+A simple smoothing, which moves each vertex towards the mean of its neighbours, makes the mesh shrink. A ``windowed
+sinc'' smoothing is used instead \cite{taubin1995} (20 iterations, pass band 0.05): it is a low-pass filter on the
+position of the vertices, which removes the small bumps without changing the size of the object. This is also the choice
+of 3D Slicer.
+
+\subsection{Making the mesh lighter}
+
+Above 150\,000 triangles (about 7~MB of STL), the mesh is simplified with the \emph{quadric} method
+\cite{garland1997}. Each vertex accumulates a matrix $\mt{Q} = \sum_{p} \vb{p}\vb{p}^{\mathsf T}$, where
+$\vb{p} = (a, b, c, d)$ describes the plane $ax + by + cz + d = 0$ of each neighbouring triangle. The error
+$\vb{x}^{\mathsf T}\mt{Q}\,\vb{x}$ (in homogeneous coordinates) is the sum of the squared distances from $\vb{x}$ to
+these planes. The vertices whose merging costs the least are merged first. The simplification is kept only if the mesh
+stays watertight, and it never removes more than 75\% of the triangles.
+
+\section{Placing the surface on the true edge}
+\label{sec:demi-hauteur}
+
+\subsection{The bias of a low threshold}
+
+The scanner blurs the edges (\cref{sec:scanner}). Let us model an edge of bone by a blurred step: on the bone side
+(position $s < 0$ along the normal) the intensity is $C$ (cortex, about 1300~HU), outside it is $B$ (soft tissues, about
+40~HU), and in between
+\begin{equation}
+  I(s) = B + (C - B)\,\Phi\!\left(-\frac{s}{\sigma}\right),
+  \label{eq:bord}
+\end{equation}
+where $\Phi$ is the cumulative distribution function of the normal distribution and $\sigma$ the standard deviation of
+the blur. The true edge is at $s = 0$, where the intensity is halfway between $B$ and $C$. A threshold $T$ places the
+surface where $I(s) = T$, that is, at
+\begin{equation}
+  \tcbhighmath{s_T = -\sigma\,\Phi^{-1}\!\left(\frac{T - B}{C - B}\right).}
+  \label{eq:biais}
+\end{equation}
+
+\fig{profil_bord.pdf}{A low threshold (226~HU) places the surface too far outside by about one standard deviation of the
+blur; the half height finds the true edge again.}{fig:profil-bord}
+
+\begin{exemple}
+Phantom of the test \fichier{test_chaine.py}: blur of the scanner $\sigma_{\text{PSF}} = 0.5$~mm and smoothing of the
+software $0.35$~mm, that is, $\sigma = \sqrt{0.5^2 + 0.35^2} = 0.61$~mm. With $T = 226$, $B = 40$ and $C = 1300$~HU:
+$(T - B)/(C - B) = 0.148$, $\Phi^{-1}(0.148) = -1.05$, so $s_T = +0.64$~mm. The test measures $+0.60$~mm: the surface at
+the threshold is 0.6~mm too large, more than the tolerance of 0.5~mm of the project.
+\end{exemple}
+
+\subsection{The half-height refinement}
+
+To remove this bias, each vertex is moved along its normal to the point where the intensity is halfway between the peak
+of the cortex and the background:
+\begin{enumerate}
+  \item the intensity profile along the normal is read, from 2.5~mm inside to 2~mm outside, every 0.1~mm (trilinear
+  interpolation in the image);
+  \item the \emph{peak} is the maximum on the inner side, the \emph{background} the minimum after the peak;
+  \item the new edge is the first point, after the peak, where the profile goes below
+  $(\text{peak} + \text{background})/2$ (linear interpolation between two samples);
+  \item the displacement is ignored if the contrast is low (less than 300~HU) or if it exceeds 1.5~mm (tight joint,
+  doubtful profile);
+  \item the displacements are smoothed over the mesh (five passes of averaging with the neighbours), so as not to create
+  noise from one vertex to the next.
+\end{enumerate}
+
+\begin{exemple}
+On the phantom, the deviation goes from $+0.60$ to $+0.16$~mm; the rest comes from the very thin cortex of the phantom
+(1.5~mm), whose peak is lowered by the blur. On the greyhound, the vertices move inwards by 0.21 to 0.32~mm on average,
+depending on the bone.
+\end{exemple}
+
+\section{Checking that the surface is closed}
+
+A file to print must describe a closed solid. The software checks:
+\begin{itemize}
+  \item the \textbf{watertightness}: each edge is shared by exactly two triangles;
+  \item the \textbf{orientation}: neighbouring triangles are traversed in the same direction, and the normals point out
+  of the bone. The volume, computed with $V = \tfrac16 \sum_{\text{triangles}} \vb{a}\cdot(\vb{b}\times\vb{c})$, must be
+  positive; otherwise all the triangles are turned over;
+  \item the \textbf{Euler characteristic} $\chi = V - E + F$ (vertices, edges, faces) is 2 for a closed surface without
+  a hole, like a sphere. A single bone must give $\chi = 2$; a group of $n$ bones without holes gives $2n$.
+\end{itemize}
+
+The files are written in the \textbf{binary STL} format: 80 bytes of header, the number of triangles, then 50 bytes per
+triangle (its normal, its three vertices in 4-byte real numbers and 2 free bytes). The software also writes
+\fichier{segmentation.seg.nrrd}, which contains all the labels with their names and colours and opens in 3D Slicer on top
+of the DICOM series, to check or retouch.
+
+Finally, step 4 records the \textbf{edges of the field} touched by each bone (a plane and its normal): step 6 uses them
+to know whether a joint end is missing (\cref{sec:completude}).
+
+\section{Step 5: the sensitivity to the threshold}
+\label{sec:sensibilite}
+
+The framing document asked to check that the result does not depend too much on the chosen threshold (``variation of the
+threshold by ± 50~HU and measurement of the impact''). For each main bone, the software:
+\begin{enumerate}
+  \item segments the bone again at 176 then at 276~HU, in the same zone (the bone dilated by 3~mm, without the other
+  bones);
+  \item fills it in the same way and extracts its surface;
+  \item measures the distance from each vertex of this new surface to the reference surface.
+\end{enumerate}
+The distance is computed with an accuracy below one voxel. If $g$ is the blurred reference mask (the one of the STL) and
+$\vb{p}$ a point close to the surface $g = 0.5$, a first-order expansion gives
+\begin{equation}
+  g(\vb{p}) \approx 0.5 - d\,\norm{\nabla g(\vb{p})}
+  \quad\Longrightarrow\quad
+  d \approx \frac{0.5 - g(\vb{p})}{\norm{\nabla g(\vb{p})}},
+\end{equation}
+with $d > 0$ when the new surface is outside. Far from the surface ($g$ close to 0 or 1), a distance map that is exact to
+one voxel is used (Maurer transform \cite{maurer2003}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{Sensitivity to the threshold on the greyhound: mean deviation (absolute value) between the surface at 226~HU and
+the one at 176~HU, and 95th percentile of the deviation from the surface at 276~HU.}
+\label{tab:sensibilite}
+\begin{tabular}{lrr}
+\toprule
+\titrecol{Bone (series)} & \titrecol{mean deviation, 176 HU (mm)} & \titrecol{95th percentile, 276 HU (mm)} \\
+\midrule
+femur (hip to knee) & 0.10 & 0.38 \\
+tibia (knee to ankle) & 0.11 & 0.40 \\
+fibula (knee to ankle) & 0.17 & 0.40 \\
+patella (knee to ankle) & 0.20 & 0.46 \\
+talus (knee to ankle) & 0.21 & 0.39 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The large bones move by one tenth of a millimetre on average; 95\% of the points stay within 0.5~mm. The small thin bones
+(fibula, patella, talus) are a little more sensitive.
+
+\section{The reports}
+
+For each series, step 5 writes in \fichier{resultats/<series>/}:
+\begin{itemize}
+  \item \fichier{rapport.md} (readable) and \fichier{rapport.json} (all the values): the series, the exported bones
+  (volume, triangles, watertightness, Euler, refinement, sensitivity), the identification with its reasons, the
+  warnings;
+  \item \fichier{apercu_3d.png} and \fichier{apercu_coupes.png}, for a quick visual check;
+  \item \fichier{reperes_auto.mrk.json}: the head of the femur, in the format of 3D Slicer.
+\end{itemize}
+
+\begin{danslecode}
+\fichier{code_source/etape4_maillage.py}: \code{remplir()}, \code{mailler()} (blur, Flying Edges, smoothing, decimation,
+normals), \code{affiner_demi_hauteur()}, \code{controle()} (watertightness, Euler, volume), \code{bords_touches()},
+\code{ecrire_stl()}, \code{ecrire_seg_nrrd()} and \code{lire_seg_nrrd()}, \code{exporter()}.
+\fichier{code_source/etape5_controle.py}: \code{sensibilite_seuil()}, \code{apercu_3d()}, \code{apercu_coupes()},
+\code{rapport_md()}, \code{controler()}.
+\end{danslecode}
+
+\begin{aretenir}[title={The report does not contain the name of the patient}]
+The name and the identifier read in the DICOM header are only displayed in the list of series of the application. They
+are not written in \fichier{rapport.md}, in \fichier{rapport.json} or in the log (\cref{sec:securite}).
+\end{aretenir}

@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the cutting guide is built</title>
+<meta name="claude:search" content="Explanatory page and interactive 3D simulation of the construction of a surgical cutting guide by a Python program, step by step, on a dog femur: cutting planes, pins, distance field, shell, slot towers, constraints, booleans, checks, correction and reduction guide. An adjustable 2D section shows the principle of implicit modelling, then the computing time per phase and the role of each library (NumPy, SciPy, SimpleITK, VTK, manifold3d, trimesh). Midnight blue background, ivory bone, blue guide.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1828);--ink:light-dark(#17233a,#e8edf4);--mut:light-dark(#4a5a70,#a3b0c2);--line:light-dark(#dbe2ea,#26354d);--soft:light-dark(#eef2f6,#16223a);--acc:light-dark(#1f6fb5,#7ab8ee);--red:light-dark(#c8382e,#ff7d72);--nuit:#17233a;--carte:#22314d;--blanc:#e8edf4;--gris:#a3b0c2;--bleu:#3e92d6;--rouge:#e5574c;--vert:#43b57f;--os:#e8dcc4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Calibri,Carlito,"Segoe UI",system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cambria,"Iowan Old Style","Palatino Linotype",Georgia,serif;font-weight:700;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,3.4vw,46px);letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,36px);max-width:24em;text-wrap:balance}
+h3{font-size:21px}
+p{margin:0}
+code,pre{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
+code{overflow-wrap:anywhere}
+pre{overflow-x:auto;margin:0;padding:12px 14px;border-radius:8px;background:var(--soft);border:1px solid var(--line);white-space:pre}
+a{color:var(--acc)}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+/* top banner: simulation */
+.hero{background:var(--nuit);color:var(--blanc);padding-top:10px}
+.hero a{color:#9cc8ee}
+.liens{display:flex;gap:6px 20px;white-space:nowrap;margin-bottom:8px;font-size:15px}
+.liens a{flex:none;color:var(--gris);text-decoration:none;padding:10px 0}
+.liens a:hover,.liens a:focus-visible{color:var(--blanc);text-decoration:underline}
+.qui{color:var(--gris);font-size:15px;margin-bottom:6px}
+.lede{font-size:clamp(17px,1.4vw,18px);max-width:88ch;margin-top:10px;color:#d3dbe6}
+.sim{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;margin-top:clamp(16px,2vw,24px)}
+.vue{position:relative;height:clamp(380px,64vh,660px);border-radius:12px;overflow:hidden;background:#111b2e;border:1px solid #2b3b58;touch-action:none}
+.vue canvas{display:block;width:100%;height:100%}
+.etiq{position:absolute;inset:0;pointer-events:none}
+.lb{font:600 13px/1 Calibri,Carlito,system-ui,sans-serif;color:#fff;background:rgba(15,24,40,.78);padding:5px 9px;border-radius:6px;white-space:nowrap}
+.lb.r{color:#ffb3ac}.lb.b{color:#a9d3f5}.lb.v{color:#9fe0bf}
+.att{position:absolute;inset:0;display:grid;place-items:center;color:var(--gris);font-size:16px;padding:20px;text-align:center}
+.barre{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.barre>*{pointer-events:auto}
+button{font:inherit;cursor:pointer}
+.bt{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #3a4d6e;background:rgba(23,35,58,.9);color:var(--blanc);font-size:16px}
+.bt:hover{background:#2a3b5c}
+.bt.p{background:#1f6fb5;border-color:#1f6fb5;color:#fff;font-weight:600}
+.bt.p:hover{background:#195d98}
+.bt:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #9cc8ee;outline-offset:2px}
+.pan{background:var(--carte);border-radius:12px;padding:18px 20px 20px;display:flex;flex-direction:column;gap:12px;height:clamp(380px,64vh,660px);overflow:auto}
+.pan>*{flex:none}
+.puces{display:flex;flex-wrap:wrap;gap:6px}
+.puces button{width:44px;height:44px;border-radius:8px;border:1px solid #3a4d6e;background:transparent;color:var(--gris);font-size:16px}
+.puces button:hover{color:var(--blanc);border-color:#5b7299}
+.puces button[aria-current=step]{background:var(--blanc);color:var(--nuit);border-color:var(--blanc);font-weight:700}
+.num{color:var(--gris);font-size:15px}
+.pan h2{font-size:clamp(23px,2.2vw,28px);color:#fff}
+.chif{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.chif b{font:700 clamp(30px,3vw,40px)/1 Cambria,"Iowan Old Style",Georgia,serif;color:#9cc8ee}
+.chif span{color:var(--gris);font-size:15px}
+.pan p.tx{color:#dde4ee;font-size:16.5px}
+.pan i{font-family:Cambria,Georgia,serif}
+.fn{font-size:15px;color:var(--gris)}
+.fn code{color:var(--blanc);font-size:14px}
+.libs{display:flex;flex-wrap:wrap;gap:6px}
+.libs span{font-size:14px;padding:3px 10px;border-radius:99px;background:#33466b;color:#e8edf4}
+.pan pre{background:#14203a;border-color:#2e4063;color:#d7e3f2;font-size:13.5px}
+.aide{color:var(--gris);font-size:15px;margin-top:12px}
+/* sections */
+.tete{display:grid;gap:12px;max-width:70ch;margin-bottom:clamp(20px,3vw,32px)}
+.tete p{color:var(--mut)}
+.deux{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.plan2d{background:var(--nuit);border-radius:12px;padding:14px;color:var(--blanc)}
+.plan2d canvas{display:block;width:100%;height:auto;border-radius:6px;background:#17233a}
+.regl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px;margin-top:12px}
+.regl label{display:grid;gap:2px;font-size:15px;color:var(--gris)}
+.regl label b{color:var(--blanc);font-weight:600}
+.regl input[type=range]{width:100%;height:44px;accent-color:#3e92d6}
+.coches{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:4px}
+.coches label{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px;color:var(--blanc);cursor:pointer}
+.coches input{width:20px;height:20px;accent-color:#3e92d6}
+.coches .bt{margin-left:auto}
+.mes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.mes div{border-top:2px solid var(--line);padding-top:8px}
+.mes b{display:block;font:700 30px/1.1 Cambria,"Iowan Old Style",Georgia,serif}
+.mes .ret b{color:var(--red)}
+.mes .gui b{color:var(--acc)}
+.mes span{font-size:15px;color:var(--mut)}
+.ops{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:12px}
+.ops li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:12px;align-items:baseline;border-top:1px solid var(--line);padding-top:10px}
+.ops b{font:600 17px Cambria,Georgia,serif}
+.deux p+p{margin-top:12px}
+/* time */
+.lignes{display:grid;gap:10px}
+.lg{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr) 4.2em;gap:14px;align-items:center}
+.lg .n{font-size:16px;line-height:1.3}
+.lg .n small{display:block;color:var(--mut);font-size:14px}
+.lg .t{height:22px;background:var(--soft);border-radius:4px;overflow:hidden}
+.lg .t i{display:block;height:100%;background:color-mix(in srgb,var(--acc) 45%,var(--soft));border-radius:4px}
+.lg.fort .t i{background:var(--acc)}
+.lg .s{text-align:right;font-variant-numeric:tabular-nums}
+.note{color:var(--mut);font-size:15px;margin-top:16px;max-width:75ch}
+/* chain */
+.alt{background:var(--soft)}
+.chaine{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.chaine li{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:6px;align-content:start}
+.chaine .et{font-size:14px;color:var(--mut)}
+.chaine h3{font-size:19px}
+.chaine p{font-size:15.5px}
+.chaine .lb2{font-size:14px;color:var(--acc);font-weight:600}
+.chaine li.js{border-style:dashed}
+.chaine li.ici{border:2px solid var(--acc)}
+/* libraries */
+.libs2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lib{border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:10px;align-content:start}
+.lib header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lib header span{font-size:14px;color:var(--mut)}
+.lib .ou{font-size:15px;color:var(--mut)}
+.lib .ou b{color:var(--ink);font-weight:600}
+.autres{list-style:none;padding:0;margin:24px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 32px}
+.autres li{border-top:1px solid var(--line);padding-top:10px}
+.autres b{font-weight:700}
+footer.band{background:var(--nuit);color:var(--gris);font-size:15px}
+footer p+p{margin-top:6px}
+/* settings explorer */
+.ex{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,36px);align-items:start}
+.ex-g{position:sticky;top:8px;display:grid;gap:12px;max-height:calc(100vh - 16px);overflow-y:auto}
+.ex-vue{background:var(--nuit);border-radius:12px;padding:12px;color:var(--blanc)}
+.ex-vue canvas{display:block;width:100%;height:auto;border-radius:6px;background:#17233a}
+.onglets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.onglets button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #3a4d6e;background:transparent;color:var(--gris);font-size:15px}
+.onglets button:hover{color:var(--blanc);border-color:#5b7299}
+.onglets button[aria-pressed=true]{background:var(--blanc);color:var(--nuit);border-color:var(--blanc);font-weight:700}
+.leg{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:8px;font-size:14px;color:var(--gris);align-items:center}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{width:14px;height:14px;border-radius:3px;flex:none}
+.leg label{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--blanc);cursor:pointer;margin-left:auto}
+.leg input{width:20px;height:20px;accent-color:#3e92d6}
+.ex-fiche{display:grid;gap:6px;border-top:1px solid var(--line);padding:14px 0 4px}
+.ex-fiche h3{font-size:20px;line-height:1.25}
+.ex-fiche h3 i{font-weight:400}
+.ex-fiche h3 b{font-family:Calibri,Carlito,system-ui,sans-serif;font-weight:700;color:var(--acc);margin-left:6px;white-space:nowrap}
+.ex-fiche p{font-size:15.5px;color:var(--mut)}
+.ex-fiche .form{color:var(--ink);font-weight:600}
+.ex-mes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ex-mes div{border-top:2px solid var(--line);padding-top:6px}
+.ex-mes b{display:block;font:700 22px/1.15 Cambria,"Iowan Old Style",Georgia,serif;color:var(--acc)}
+.ex-mes span{font-size:14px;color:var(--mut)}
+.ex-bts{display:flex;flex-wrap:wrap;gap:8px}
+.bt2{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:15.5px}
+.bt2:hover{border-color:var(--acc)}
+.grp{margin-top:20px}
+.grp h3{font-size:19px;margin:0 0 4px 12px}
+.rg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:baseline;padding:8px 12px 2px;border-radius:8px;border:1px solid transparent}
+.rg .nm{font-size:15.5px;line-height:1.3}
+.rg .vl{font-size:15px;color:var(--mut);white-space:nowrap}
+.rg .vl b{color:var(--ink);font-weight:700}
+.rg .vl i{font-family:Cambria,Georgia,serif}
+.rg input[type=range]{grid-column:1/-1;width:100%;height:40px;accent-color:var(--acc);margin:0}
+.rg .choix{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 20px}
+.rg .choix label{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:15.5px}
+.rg .choix input{width:20px;height:20px;accent-color:var(--acc)}
+.rg .ai{display:none;grid-column:1/-1;font-size:14.5px;color:var(--mut);padding-bottom:8px}
+.rg.on{border-color:color-mix(in srgb,var(--acc) 60%,transparent);background:var(--bg)}
+@media (max-width:980px){.ex{grid-template-columns:minmax(0,1fr)}.ex-g{top:0;z-index:3;background:var(--soft);padding-block:6px;max-height:none;overflow:visible}.ex-fiche .aide2,.leg span,.ex-mes{display:none}.rg.on .ai{display:block}.sim,.deux{grid-template-columns:minmax(0,1fr)}.pan{height:auto}.chaine{grid-template-columns:repeat(2,minmax(0,1fr))}.libs2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.vue{height:420px}.chaine,.libs2,.autres,.mes{grid-template-columns:minmax(0,1fr)}.lg{grid-template-columns:minmax(0,1fr) 4em}.lg .t{grid-column:1/-1;grid-row:2}.ops li{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="hero band" id="simulation">
+ <div class="wrap">
+  <nav class="liens scroll" aria-label="Sections">
+   <a href="#simulation">3D simulation</a><a href="#principe">The principle</a>
+   <a href="#reglages">All the settings</a><a href="#temps">Computing time</a><a href="#chaine">From the CT scan to the guide</a><a href="#bibliotheques">Libraries</a>
+  </nav>
+  <p class="qui">CT-CORA3D, PMD2 project, ECAM 2026-2027 · Dorian Verstappen, Imane Bikass, Mohamed-Amine Ahmidouch</p>
+  <h1>How Python builds the cutting guide</h1>
+  <p class="lede">The guide is not drawn by hand. Python computes it in a grid of {{pas}} mm, as a field of distances to the bone, cuts it with exact booleans and checks it before writing the STL file. The thirteen steps below are those of the real construction of the demonstration kit: a greyhound femur (real CT scan) with a synthetic deformity of {{frontal}}° of valgus and {{sagittal}}° of procurvatum.</p>
+  <div class="sim">
+   <div class="vue" id="vue">
+    <div class="att" id="att">Loading the 3D view…</div>
+    <div class="barre">
+     <button class="bt" id="prec" type="button">Previous</button>
+     <button class="bt p" id="suiv" type="button">Next</button>
+     <button class="bt" id="rejouer" type="button">Replay</button>
+    </div>
+   </div>
+   <aside class="pan" aria-live="polite">
+    <div class="puces" id="puces" aria-label="Steps"></div>
+    <p class="num" id="e-num"></p>
+    <h2 id="e-titre"></h2>
+    <div class="chif"><b id="e-val"></b><span id="e-lab"></span></div>
+    <p class="tx" id="e-texte"></p>
+    <p class="fn">In the code: <span id="e-fn"></span></p>
+    <div class="libs" id="e-libs"></div>
+    <pre><code id="e-code"></code></pre>
+   </aside>
+  </div>
+  <p class="aide">Rotate the view with the mouse or a finger, zoom with the wheel or by pinching. The left and right arrow keys change the step.</p>
+ </div>
+</header>
+
+<section class="band" id="principe">
+ <div class="wrap deux">
+  <div class="plan2d">
+   <canvas id="c2d" width="560" height="504" aria-label="2D section of the femur at pin P2: bone, guide and material removed by the constraints"></canvas>
+   <div class="regl">
+    <label for="rj"><span>Clearance <i>J</i> <b id="vj"></b></span><input type="range" id="rj" min="0.1" max="1" step="0.05"></label>
+    <label for="re"><span>Thickness <i>e</i> <b id="ve"></b></span><input type="range" id="re" min="1.5" max="6" step="0.1"></label>
+    <label for="rk"><span>Fillet <i>k</i> <b id="vk"></b></span><input type="range" id="rk" min="0" max="3" step="0.1"></label>
+    <label for="ra"><span>Sector ± <i>α</i> <b id="va"></b></span><input type="range" id="ra" min="30" max="120" step="5"></label>
+   </div>
+   <div class="coches">
+    <label><input type="checkbox" id="cm" checked> Sleeve of P2</label>
+    <label><input type="checkbox" id="cj" checked> Clearance <i>d</i> ≥ <i>J</i></label>
+    <label><input type="checkbox" id="cd" checked> Undercut</label>
+    <button class="bt" id="kit" type="button">Values of the kit</button>
+   </div>
+  </div>
+  <div>
+   <h2>The guide is a field of numbers, not a drawing</h2>
+   <p style="margin-top:14px">In CAD, faces and edges are drawn. Here, Python works on a grid: at each node, a number <i>F</i>. The guide is the set of nodes where <i>F</i> &lt; 0. Combining two shapes therefore amounts to combining two arrays of numbers, all the nodes at the same time, with NumPy.</p>
+   <ul class="ops">
+    <li><b>Union</b><span>min(<i>F</i>₁, <i>F</i>₂): a point is in the union if it is in one of the two shapes.</span></li>
+    <li><b>Union with fillet</b><span>smin(<i>F</i>₁, <i>F</i>₂, <i>k</i>): a minimum smoothed over a width <i>k</i>, which rounds the junction between the shell and the sleeve.</span></li>
+    <li><b>Hard constraint</b><span>max(<i>F</i>, <i>G</i>): where <i>G</i> &gt; 0, material is forbidden, whatever the shape. <i>G</i> = <i>J</i> − <i>d</i> keeps the clearance; the height map forbids everything that goes under the bone.</span></li>
+    <li><b>Surface</b><span><i>F</i> = 0, extracted at the end by VTK, then converted into an exact solid.</span></li>
+   </ul>
+   <p style="margin-top:16px">Next to this text, the real section of the femur at pin P2: the distance <i>d</i> to the bone comes from the Python computation. The settings carry out the same operations in 2D: shell <i>J</i> ≤ <i>d</i> ≤ <i>J</i> + <i>e</i> in a sector of ±{{secteur}}°, sleeve, then constraints. Open the sector beyond 90°: the shell tries to go under the bone and the undercut rule cuts it. Untick it: the guide would surround the bone and could no longer be removed.</p>
+   <div class="mes">
+    <div class="gui"><b id="m-g"></b><span>area of the guide in this section</span></div>
+    <div class="ret"><b id="m-r"></b><span>material removed by the constraints</span></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="reglages">
+ <div class="wrap">
+  <div class="tete">
+   <h2>The 31 settings of the guide, one by one</h2>
+   <p>These are the settings of the application, here with the values of the printed kit. Touch a slider: the view it concerns is displayed and its dimension lights up in yellow. The three views are real sections of the femur of the kit, with the distance to the bone computed by Python; the browser carries out the field operations of step 7 on them. The pins follow the preferred placement rule: for a real case, the application runs the planning and Python again.</p>
+  </div>
+  <div class="ex">
+   <div class="ex-g">
+    <div class="ex-vue">
+     <div class="onglets" id="rg-onglets" role="group" aria-label="View">
+      <button type="button" data-v="A">Across, at pin P2</button>
+      <button type="button" data-v="B">From the side, cutting guide</button>
+      <button type="button" data-v="C">After correction, reduction guide</button>
+     </div>
+     <canvas id="cr" width="1080" height="640" aria-label="2D view of the femur of the kit and of the guide, recomputed with the settings"></canvas>
+     <div class="leg">
+      <span><i style="background:#e8dcc4"></i>bone</span>
+      <span><i style="background:#de96ba"></i>cartilage</span>
+      <span><i style="background:#3e92d6"></i>guide</span>
+      <span><i style="background:#e5574c"></i>removed by the constraints</span>
+      <span><i style="background:#f0a04b"></i>too thin</span>
+      <span><i style="background:#c3ccd8"></i>pin, blade</span>
+      <span><i style="background:#f5c451"></i>dimension of the setting</span>
+      <label><input type="checkbox" id="rg-vois"> example neighbouring bone</label>
+     </div>
+    </div>
+    <div class="ex-fiche">
+     <h3><span id="rg-nom"></span> <b id="rg-val"></b></h3>
+     <p id="rg-aide" class="aide2"></p>
+     <p id="rg-form" class="form"></p>
+    </div>
+    <div class="ex-mes" id="rg-mes"></div>
+   </div>
+   <div class="ex-d">
+    <div class="ex-bts"><button class="bt2" type="button" id="rg-kit">Values of the kit</button><button class="bt2" type="button" id="rg-app">Default values of the application</button></div>
+    <div id="rg-liste"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="temps">
+ <div class="wrap">
+  <div class="tete">
+   <h2>The distance to the bone takes {{part_distance}}% of the {{total}} seconds</h2>
+   <p>Time measured for a complete construction of the two guides and of their checks (function <code>generer</code> of step 7), on an Apple M5 laptop. It varies by a few percent from one run to the next.</p>
+  </div>
+  <div class="lignes" id="lignes"></div>
+  <p class="note">Before that, the CORA planning (JavaScript core of the application, run by Node.js) took {{t_plan}} s to measure the deformity, choose the cutting planes and place the four pins.</p>
+ </div>
+</section>
+
+<section class="band alt" id="chaine">
+ <div class="wrap">
+  <div class="tete">
+   <h2>From the CT scan to the guide: seven Python scripts and one planning</h2>
+   <p>The simulation above only shows the last step. Before it, the program reads the CT scan, separates and names the bones, turns them into meshes and places the anatomical landmarks. The application runs these steps in order (<code>lancer_tout.py</code>).</p>
+  </div>
+  <ol class="chaine">
+   <li><span class="et">Step 1</span><h3>DICOM reading</h3><p>Groups the files by series, sorts the slices, checks the spacing, converts to Hounsfield units.</p><span class="lb2">pydicom, SimpleITK</span></li>
+   <li><span class="et">Step 2</span><h3>Segmentation</h3><p>Bone threshold, seeds found by raising the threshold from 500 to 1500 HU, then competitive region growing (watershed).</p><span class="lb2">SimpleITK, SciPy</span></li>
+   <li><span class="et">Step 3</span><h3>Identification</h3><p>Names each bone from its shape and its neighbours: spherical femoral head, fibula along the tibia, patella, radius and ulna.</p><span class="lb2">NumPy, SciPy</span></li>
+   <li><span class="et">Step 4</span><h3>Meshing</h3><p>Fills the medullary canal, extracts the surface (Flying Edges), smooths it without shrinking it, checks that it is watertight, writes the STL file.</p><span class="lb2">VTK, trimesh</span></li>
+   <li><span class="et">Step 5</span><h3>Quality check</h3><p>Segments each bone again at ±50 HU to measure the sensitivity to the threshold, then writes previews and a report.</p><span class="lb2">SimpleITK, Matplotlib</span></li>
+   <li><span class="et">Step 6</span><h3>Landmarks</h3><p>Bone frame by principal component analysis, then anatomical landmarks: fitted spheres, common tangents.</p><span class="lb2">NumPy, SciPy</span></li>
+   <li class="js"><span class="et">CORA tab</span><h3>Planning</h3><p>Angles, cutting planes, correction <i>T</i>, placement of the four pins; the surgeon validates. Writes <code>prescription.json</code>.</p><span class="lb2">JavaScript, three.js</span></li>
+   <li class="ici"><span class="et">Step 7</span><h3>Guides</h3><p>Cutting guide and reduction guide, checked then written as STL files: the simulation of this page.</p><span class="lb2">NumPy, SciPy, SimpleITK, VTK, manifold3d, trimesh</span></li>
+  </ol>
+ </div>
+</section>
+
+<section class="band" id="bibliotheques">
+ <div class="wrap">
+  <div class="tete">
+   <h2>Six libraries do the heavy work</h2>
+   <p>Python alone would be far too slow for 5.6 million nodes: each library below does its computations in C or C++, and Python chains them. The extracts are copied from the code of the project (Python {{v_python}}).</p>
+  </div>
+  <div class="libs2">
+   <article class="lib">
+    <header><h3>NumPy</h3><span>{{v_numpy}}</span></header>
+    <p>Computation on arrays. A field of the grid is an array of millions of numbers; a single NumPy line processes all the nodes at once, without a Python loop.</p>
+    <p class="ou"><b>In the project:</b> distance fields, shell, constraints, smooth union, landmarks, 4 × 4 transformations.</p>
+    <pre><code>def smin(a, b, k):
+    """Smooth minimum (union with a fillet of radius ≈ k) of two fields."""
+    h = np.clip(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
+    return b + (a - b) * h - k * h * (1.0 - h)</code></pre>
+   </article>
+   <article class="lib">
+    <header><h3>SciPy</h3><span>{{v_scipy}}</span></header>
+    <p>The scientific tools. A k-d tree finds the triangles of the bone close to a point in a few microseconds; mathematical morphology dilates, opens and labels 2D and 3D images.</p>
+    <p class="ou"><b>In the project:</b> exact distance to the nearest triangle, draft cone, parts that are too thin, isolated pieces, convex hulls of the landmarks.</p>
+    <pre><code>_, idx = self.arbre.query(qq, k=k, workers=FILS)
+...
+return ndimage.grey_dilation(Hm, footprint=dd &lt;= rayon, structure=S) - np.float32(TOL_OMBRE_MM)</code></pre>
+   </article>
+   <article class="lib">
+    <header><h3>SimpleITK</h3><span>{{v_SimpleITK}}</span></header>
+    <p>Medical imaging (ITK, also used by 3D Slicer). It processes volumes with their real spacing in millimetres.</p>
+    <p class="ou"><b>In the project:</b> smoothing and watershed to separate the bones (step 2); Maurer signed distance map over the whole grid of the guide (step 7).</p>
+    <pre><code>dm = sitk.SignedMaurerDistanceMap(img, insideIsPositive=False, squaredDistance=False, useImageSpacing=True)
+...
+ws = sitk.MorphologicalWatershedFromMarkers(sitk.GetImageFromArray(relief), sitk.GetImageFromArray(m),
+                                            markWatershedLine=False, fullyConnected=True)</code></pre>
+   </article>
+   <article class="lib">
+    <header><h3>VTK</h3><span>{{v_vtk}}</span></header>
+    <p>3D geometry. VTK goes from a mesh to an image and from an image to a mesh, and casts rays against a surface.</p>
+    <p class="ou"><b>In the project:</b> voxelisation of the bone (inside or outside), Flying Edges isosurface, windowed sinc smoothing, removal test by ray casting.</p>
+    <pre><code>st = vtk.vtkPolyDataToImageStencil()
+...
+fe = vtk.vtkFlyingEdges3D()
+fe.SetInputData(img)
+fe.SetValue(0, 0.0)</code></pre>
+   </article>
+   <article class="lib">
+    <header><h3>manifold3d</h3><span>{{v_manifold3d}}</span></header>
+    <p>Exact booleans. It only works on closed solids and guarantees that the result is closed too: this is what makes the STL file printable.</p>
+    <p class="ou"><b>In the project:</b> slots, separation slab, pin holes, bone cut by the planes, separation of the parts, interpenetration volume.</p>
+    <pre><code>outils = m3d.Manifold.batch_boolean(coupes + [dalle - ponts_m] + trous, m3d.OpType.Add)
+pieces = volume_pieces(corps - outils)
+...
+prox = man_os.trim_by_plane(tuple(-n1), float(-n1 @ p1) + s2)</code></pre>
+   </article>
+   <article class="lib">
+    <header><h3>trimesh</h3><span>{{v_trimesh}}</span></header>
+    <p>Reading and checking the meshes. It reads each STL file again as a printing program would, which merges coincident vertices.</p>
+    <p class="ou"><b>In the project:</b> watertightness and orientation of the STL files of the bones (step 4) and guides (step 7), reading of the meshes.</p>
+    <pre><code>m = trimesh.load(chemin, force="mesh", process=True)
+return bool(m.is_watertight), bool(m.is_winding_consistent)</code></pre>
+   </article>
+  </div>
+  <ul class="autres">
+   <li><b>pydicom</b> {{v_pydicom}}: reads the DICOM headers (series, position and orientation of each slice) at step 1.</li>
+   <li><b>Matplotlib</b> {{v_matplotlib}}: draws the dimensioned 2D drawings of the guide (PDF) and the previews of steps 5 and 6.</li>
+   <li><b>Pillow</b> {{v_Pillow}}: writes the PNG images that the server of the application sends to the interface.</li>
+   <li><b>Node.js and the JavaScript core</b> (<code>cora_simple.js</code>): the CORA planning, also called by Python for the examples and the kit.</li>
+   <li><b>three.js</b>: the 3D view of the application, and that of this page.</li>
+  </ul>
+ </div>
+</section>
+
+<footer class="band">
+ <div class="wrap">
+  <p>English version of the page <code>documents/explication_guide/</code>. Construction data of {{date}}: <code>etapes_guide.py</code> runs the real construction again and keeps its intermediate steps, <code>construire.py</code> assembles this single file, which works offline.</p>
+  <p>Code of the project: <a href="https://github.com/DoVe19x/CT-CORA3D">github.com/DoVe19x/CT-CORA3D</a>. Research tool, not validated for clinical use.</p>
+ </div>
+</footer>
+
+<script>/*__THREE__*/</script>
+<script type="application/json" id="meta">__META__</script>
+<script type="text/plain" id="scene">__SCENE__</script>
+<script>
+{
+const ETAPES = [
+ {t: "The inputs: the planned bone and the prescription", val: "{{os_tri}}", lab: "triangles in the mesh of the bone",
+  tx: "The CORA tab of the application has already measured the deformity and chosen the correction. It passes on to Python the mesh of the bone, in its frame (X lateral, Y proximal, Z caudal), and <code>prescription.json</code>: cutting planes, axis and angle of the correction, position of the pins.",
+  fn: ["generer()", "lire_maillage()"], libs: ["NumPy", "json"],
+  code: `pr = json.loads(Path(prescription).read_text(encoding="utf-8")) if not isinstance(prescription, dict) else prescription
+with parametres_du_cas(pr) as pc:
+    return _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)`,
+  v: {os: 1, coin: 1}, coul: {coin: "os"}, cam: ["os", "coin"], dir: "loin"},
+ {t: "Two cutting planes and a closing wedge", val: "{{theta}}°", lab: "angle between the two planes: the 3D correction",
+  tx: "Closing wedge, medial approach. The two planes meet on the hinge, left intact over 2 mm. For each plane, Python measures the section of the bone and derives the slot from it: its length, its direction (parallel to the hinge) and the depth of the blade, {{prof_lame}} mm from the top of the tower to the hinge.",
+  fn: ["guide_coupe()", "section_os()"], libs: ["NumPy", "VTK"],
+  code: `plans = [(np.array(p["point"], float), unitaire(p["normale"])) for p in pr["plans_coupe"]]
+...
+sec = section_os(poly, p, n, hh, ll, K)`,
+  v: {os: 1, coin: 1, plans: 1, charniere: 1}, l: ["plans", "charniere", "coin"], cam: ["coin"], marge: 2.6},
+ {t: "Four pins, two per fragment", val: "{{angle_broches}}°", lab: "between the proximal and distal pins",
+  tx: "The planning has placed the pins at the minimum ergonomic cost, with the same spacing ({{entraxe}} mm) for the two pairs. The distal pins are drilled with the inverse of the correction: they are not parallel to the proximal ones now, they will be once the bone is corrected. Python measures the height of the bone under each sleeve.",
+  fn: ["lire_broches()", "guide_coupe()"], libs: ["NumPy"],
+  code: `o = -x["d"]
+rel = ech - x["a"]
+t = rel @ o
+rho = np.linalg.norm(rel - np.outer(t, o), axis=1)
+pres = rho < Rs
+x["t_os"] = float(t[pres].max()) if pres.any() else 0.0`,
+  v: {os: 1, coin: 1, broches: 1}, l: ["broches"], cam: ["coin", "broches"]},
+ {t: "A grid and the signed distance to the bone", val: "{{noeuds}} M", lab: "nodes ({{grille}}, spacing of {{pas}} mm)",
+  tx: "At each node of the grid, Python computes the distance <i>d</i> to the bone, negative inside. The sign comes from a voxelisation by rays (VTK), an approximate value from a distance map (SimpleITK), then the exact value close to the bone, on {{exact}} M nodes: distance to the nearest triangle, found by a k-d tree (SciPy). On the section: one line per millimetre, in white <i>d</i> = <i>J</i> and <i>d</i> = <i>J</i> + <i>e</i>.",
+  fn: ["Grille", "distance_signee()", "DistanceSurface"], libs: ["VTK", "SimpleITK", "SciPy", "NumPy"],
+  code: `gr = Grille(K, R, lo - 2 * h, hi + 2 * h, h)
+...
+d, n_exact = distance_signee(gr, v, f, J + E + 1.0)`,
+  v: {os: .25, coin: .25, coupe: 1, broches: .5}, l: ["coupe"], cam: ["coupe"], dir: "haut", marge: 1.25},
+ {t: "The shell: a band around the bone", val: "<i>J</i> ≤ <i>d</i> ≤ <i>J</i> + <i>e</i>", lab: "clearance {{J}} mm, thickness {{E}} mm",
+  tx: "The field of the shell is <i>d</i> − (<i>J</i> + <i>e</i>): negative up to {{E}} mm above the clearance. Python limits it to a sector of ±{{secteur}}° around the bearing face, and to {{marge}} mm beyond the outermost pins. The proximal half follows the axis of the proximal fragment, the distal half that of the distal fragment. The inner edge, <i>d</i> ≥ <i>J</i>, will come with the constraints.",
+  fn: ["champ_secteur()", "guide_coupe()"], libs: ["NumPy"],
+  code: `coque = d - np.float32(J + E)
+...
+F = np.minimum(np.maximum(np.maximum(coque, lim_p), champ_secteur(gr, gr.vers(a_p), gr.vec(u), gr.vec(c_p), A)),
+               np.maximum(np.maximum(coque, lim_d), champ_secteur(gr, gr.vers(a_d), gr.vec(vd), gr.vec(c_d), A)))`,
+  v: {os: 1, coin: 1, coque: 1, broches: 1}, cam: ["coque"]},
+ {t: "Slot towers and sleeves, joined with a fillet", val: "{{conge}} mm", lab: "radius of the junction fillet",
+  tx: "Each slot gets a tower (walls of {{paroi}} mm, {{guidage}} mm of guiding above the shell), each pin a sleeve of {{manchon_ext}} mm in diameter. These are simple fields: rounded box, cylinder. The smooth minimum adds them to the shell with a fillet, less fragile when printed than a sharp corner. The sleeves still go down into the bone: the constraints will trim them.",
+  fn: ["champ_boite_arrondie()", "champ_cylindre()", "smin()"], libs: ["NumPy"],
+  code: `Ft = champ_boite_arrondie(gr, gr.vers(t["c"]), [gr.vec(a) for a in t["axes"]], t["demi"], r_tour, sl)
+F[sl] = smin(F[sl], Ft, k)
+...
+Fm = champ_cylindre(gr, gr.vers(x["a"]), gr.vec(-x["d"]), Rs, x["t_os"] - 4, x["t_haut"], sl)
+F[sl] = smin(F[sl], Fm, k)`,
+  v: {os: 1, coin: 1, primitives: 1, broches: 1}, cam: ["primitives"]},
+ {t: "Hard constraints: clearance and undercut", val: "max(<i>F</i>, <i>G</i>)", lab: "what <i>G</i> forbids is forbidden everywhere",
+  tx: "Two rules come before the shape. The material stays at least <i>J</i> away from the bone: <i>G</i> = <i>J</i> − <i>d</i>. And nothing goes under the bone as seen from the placement direction, otherwise the guide would stay caught: Python makes a height map of the bone, dilates it with a cone of {{depouille}}° and forbids everything below it. The distal half also respects its removal along its pins. Finally, the parts thinner than {{epmin}} mm disappear. Seen from the inside, bone hidden: the inner face is the imprint of the bone, at {{J}} mm; the sleeves that went into the bone stop there. In red, the {{retire}} mm³ also removed by the undercut rule and the minimum thickness.",
+  fn: ["ombre()", "depouille()", "sans_parties_fines()"], libs: ["NumPy", "SciPy", "SimpleITK"],
+  code: `G = np.float32(J + COMPENSATION_MM) - d
+...
+G = np.maximum(G, ombre(gr, ech_q, np.array([1.0, 0, 0]), J, alpha))
+...
+F_dur, n_fins = sans_parties_fines(gr, np.maximum(F, G), P.GUIDE_EPAISSEUR_MIN_MM)`,
+  v: {corps: 1, retire: 1}, cam: ["corps"], dir: "dedans"},
+ {t: "Isosurface, then exact booleans", val: "{{fente}} mm", lab: "width of the slots: blade {{lame}} + clearance {{jfente}} mm",
+  tx: "Python extracts the surface <i>F</i> = 0 with Flying Edges (VTK), a fast version of marching cubes, and converts it into a manifold3d solid. The tools in red are then removed by exact booleans: the slots, the slab that separates the two halves (except at the two bridges) and the holes of the pins ({{trou}} mm). Planes and cylinders are exact: the width of the slots does not depend on the spacing of the grid.",
+  fn: ["isosurface()", "boite_m()", "cylindre_m()"], libs: ["VTK", "manifold3d"],
+  code: `corps = isosurface(gr, F)
+...
+trous = [cylindre_m(x["a"], -x["d"], -60.0, x["t_haut"] + 2.0, rh) for x in broches]
+...
+dalle = boite_m(t0_["p"] + (t0_["h_stop"] + 190.0) * t0_["hh"], t0_["axes"], (ws / 2, 200.0, 400.0))`,
+  v: {os: 1, coin: 1, corps: .4, outils: .9}, l: ["outils"], cam: ["corps"]},
+ {t: "The cutting guide", val: "{{vol}} cm³", lab: "{{masse}} g, {{dims}} mm",
+  tx: "A single part to print, made of two halves joined by two breakable bridges of {{pont}} mm, at the ends of the first slot. After the cut, the bridges are cut and each half slides along its two pins, parallel to each other.",
+  fn: ["volume_pieces()", "cote_plan()"], libs: ["manifold3d"],
+  code: `morceaux = [m_ for m_ in volume_pieces(guide - dalle) if m_.volume() > 1.0]
+m_p = min(morceaux, key=lambda m_: cote_plan(m_, Hs, nsep)) if morceaux else None
+m_d = max(morceaux, key=lambda m_: cote_plan(m_, Hs, nsep)) if morceaux else None`,
+  v: {os: 1, coin: 1, moities: 1, ponts: 1, broches: 1}, l: ["moities", "ponts"], cam: ["moities"]},
+ {t: "The checks, then the removal of the two halves", val: "{{jeu_min}} mm", lab: "minimum clearance measured between the guide and the bone ({{J}} required)",
+  tx: "Before writing the STL file, Python checks the guide with methods that are independent of its construction: exact distance between guide and bone, interpenetration volume ({{interp}} mm³), ray casting in the removal direction of each half ({{pts_bloques}} blocked points out of 2 × {{pts_testes}}), STL file read again and watertight. In theatre, after the cut: the distal half comes out first, then the proximal one.",
+  fn: ["controles_coupe()", "retrait_libre()", "etanche_stl()"], libs: ["VTK", "manifold3d", "trimesh", "SciPy"],
+  code: `touches, n = retrait_libre(poly, mv, r)
+...
+loc.IntersectWithLine(x + 0.01 * r, x + longueur * r, P_, ids)
+touches += ids.GetNumberOfIds() > 0`,
+  v: {os: 1, coin: 1, moities: 1, broches: 1}, l: ["moities"], cam: ["moities"], marge: 1.5,
+  anim: [{p: "retrait", de: 0, a: 1, duree: 2600, delai: 400}]},
+ {t: "The correction: the bone closed again, the pins parallel", val: "{{para}}°", lab: "parallelism deviation of the 4 pins after the correction",
+  tx: "The wedge is removed. Python applies the real correction <i>T</i> to the distal fragment: the rotation of {{theta}}° around the hinge, plus {{lame_comp}} mm along the normal to the first plane to compensate for the saw cut (without it, the cut surfaces would not touch). The distal pins follow the fragment: the four pins become parallel.",
+  fn: ["transformation_reelle()", "os_corrige()", "broches_apres()"], libs: ["NumPy", "manifold3d"],
+  code: `T = np.asarray(pr["correction"]["T_4x4"], float).copy()
+if pr["strategie"]["type_coin"] == "fermeture" and len(plans) == 2:
+    T[:3, 3] -= P.GUIDE_LAME_MM * unitaire(plans[0][1])`,
+  v: {os: 1, coin: 0, broches: 1, charniere: 1}, l: ["broches", "charniere"], cam: ["coin", "broches"], dir: "axe",
+  P: {retrait: 1}, anim: [{p: "corr", de: 0, a: 1, duree: 2400, delai: 500}]},
+ {t: "The reduction guide", val: "{{barre}} mm", lab: "between the bar and the bone ({{ecart_red}} mm required)",
+  tx: "It is built on the corrected bone, with the same tools: grid, distance, isosurface, booleans. A bar, convex hull of the four pins seen along the pins, and four parallel sleeves. It slides over the pins down to the bone and holds the correction. The plate is then applied directly, with the guide in place: its screws pass between the pins.",
+  fn: ["guide_reduction()", "enveloppe_2d()"], libs: ["NumPy", "SciPy", "SimpleITK", "VTK", "manifold3d"],
+  code: `poly2 = enveloppe_2d(aq[:, 1:])                                        # bar: convex hull of the pins
+...
+F = np.maximum(ds[None, :, :] - np.float32(Rs), np.maximum(np.float32(t_b) - t, t - np.float32(t_hb)))`,
+  v: {os: 1, broches: 1, reduction: 1}, l: ["reduction"], cam: ["reduction", "broches"],
+  P: {retrait: 1, corr: 1}, anim: [{p: "red", de: 40, a: 0, duree: 1800, delai: 300}]},
+ {t: "The files to print", val: "{{tri_guide}}", lab: "triangles in guide_coupe.stl ({{tri_red}} for the reduction guide)",
+  tx: "Python writes guide_coupe.stl (cutting guide), guide_reduction.stl, os_corrige.stl (corrected bone) and guide.json, which keeps all the checks, the dimensions and the operating procedure, then the dimensioned 2D drawings. Each STL file is read again as by a printing program; if it is not watertight, the solid is rebuilt before being written again.",
+  fn: ["exporter()", "ecrire_stl()"], libs: ["manifold3d", "trimesh", "Matplotlib"],
+  code: `guide, gv, gf, etat = exporter(guide, dossier / "guide_coupe.stl", "cutting guide")
+...
+red, rv, rf, etat = exporter(red, dossier / "guide_reduction.stl", "reduction guide")`,
+  v: {moities: 1, ponts: 1, reduction: 1}, cam: ["moities", "reduction"], P: {red: 34, corr: 1}, tourne: true}
+];
+
+const LIBS_PHASE = ["VTK, SimpleITK, SciPy", "SciPy", "NumPy", "SciPy, SimpleITK", "VTK", "manifold3d", "NumPy", "SciPy, manifold3d, trimesh", "VTK, manifold3d, trimesh", "the same tools", "json, struct"];
+const M = JSON.parse(document.getElementById("meta").textContent);
+const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fr = (x, n = 1) => x.toLocaleString("en-US", {minimumFractionDigits: n, maximumFractionDigits: n});
+
+/* ---------- time per phase ---------- */
+{
+ const ph = M.temps_s.phases, max = Math.max(...ph.map((p) => p[1]));
+ document.getElementById("lignes").innerHTML = ph.map(([n, t], i) =>
+  `<div class="lg${i === 0 ? " fort" : ""}"><span class="n">${n}<small>${LIBS_PHASE[i] || ""}</small></span><span class="t"><i style="width:${(100 * t / max).toFixed(1)}%"></i></span><span class="s">${fr(t, 2)} s</span></div>`).join("");
+}
+
+/* ---------- panel of the steps ---------- */
+const puces = document.getElementById("puces");
+puces.innerHTML = ETAPES.map((e, i) => `<button type="button" title="${e.t.replace(/"/g, "&quot;")}" aria-label="Step ${i + 1}: ${e.t.replace(/"/g, "&quot;")}">${i + 1}</button>`).join("");
+const $ = (id) => document.getElementById(id);
+let courante = 0;
+function panneau(i) {
+ const e = ETAPES[i];
+ [...puces.children].forEach((b, j) => j === i ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current"));
+ $("e-num").textContent = `Step ${i + 1} of ${ETAPES.length}`;
+ $("e-titre").textContent = e.t;
+ $("e-val").innerHTML = e.val;
+ $("e-lab").innerHTML = e.lab;
+ $("e-texte").innerHTML = e.tx;
+ $("e-fn").innerHTML = e.fn.map((f) => `<code>${f}</code>`).join(", ");
+ $("e-libs").innerHTML = e.libs.map((l) => `<span>${l}</span>`).join("");
+ $("e-code").textContent = e.code;
+ $("prec").disabled = i === 0;
+ $("suiv").disabled = i === ETAPES.length - 1;
+}
+panneau(0);
+
+/* ---------- 2D section (real distance field) ---------- */
+let BUF = null;
+const c2d = $("c2d"), g2 = c2d.getContext("2d");
+const W2 = c2d.width, H2 = c2d.height;
+let D2 = null, BAS = null, cb = null;
+function ech(arr, n0, n1, a, b) {          /* a: (real) index along q0, b: along q1; bilinear interpolation */
+ const i = Math.min(Math.max(Math.floor(a), 0), n0 - 2), j = Math.min(Math.max(Math.floor(b), 0), n1 - 2);
+ const u = Math.min(Math.max(a - i, 0), 1), v = Math.min(Math.max(b - j, 0), 1);
+ const k = i * n1 + j;
+ return ((arr[k] * (1 - v) + arr[k + 1] * v) * (1 - u) + (arr[k + n1] * (1 - v) + arr[k + n1 + 1] * v) * u) / 100;
+}
+function prep2d() {
+ const C = M.coupe, [n0, n1] = C.n, N = n0 * n1;
+ const d = new Int16Array(BUF, C.o, N);
+ D2 = new Float32Array(W2 * H2);
+ let sx = 0, sy = 0, nb = 0;
+ BAS = {mmx: (C.q1[1] - C.q1[0]) / W2, mmy: (C.q0[1] - C.q0[0]) / H2};
+ for (let y = 0; y < H2; y++) {
+  const a = (H2 - 1 - y + 0.5) / H2 * (n0 - 1);
+  for (let x = 0; x < W2; x++) {
+   const v = ech(d, n0, n1, a, (x + 0.5) / W2 * (n1 - 1));
+   D2[y * W2 + x] = v;
+   if (v < 0) { sx += x; sy += y; nb++; }
+  }
+ }
+ cb = {x: sx / nb, y: sy / nb};
+}
+const pxq1 = (x) => M.coupe.q1[0] + (x + 0.5) * BAS.mmx;
+const pxq0 = (y) => M.coupe.q0[1] - (y + 0.5) * BAS.mmy;
+function smin(a, b, k) {
+ if (k < 1e-6) return Math.min(a, b);
+ const h = Math.min(Math.max(0.5 + 0.5 * (b - a) / k, 0), 1);
+ return b + (a - b) * h - k * h * (1 - h);
+}
+function dessin2d() {
+ if (!D2) return;
+ const J = +$("rj").value, E = +$("re").value, K = +$("rk").value;
+ $("vj").textContent = fr(J, 2) + " mm"; $("ve").textContent = fr(E, 1) + " mm"; $("vk").textContent = fr(K, 1) + " mm";
+ $("va").textContent = fr(+$("ra").value, 0) + "°";
+ const man = $("cm").checked, jeu = $("cj").checked, dep = $("cd").checked;
+ const A = +$("ra").value * Math.PI / 180, al = M.parametres.depouille_deg * Math.PI / 180;
+ const ca = Math.cos(A), sa = Math.sin(A);
+ const xc = pxq1(cb.x), yc = pxq0(cb.y);
+ /* height map of the bone (towards the bearing face), dilated: cap of radius J then draft cone */
+ const haut = new Float32Array(W2).fill(-1e9);
+ for (let x = 0; x < W2; x++) for (let y = 0; y < H2; y++) if (D2[y * W2 + x] < 0) { haut[x] = pxq0(y); break; }
+ const r = Math.ceil(2 / BAS.mmx), Hd = new Float32Array(W2).fill(-1e9);
+ for (let x = 0; x < W2; x++) for (let dx = -r; dx <= r; dx++) {
+  const xx = x + dx; if (xx < 0 || xx >= W2 || haut[xx] < -1e8) continue;
+  const dd = Math.abs(dx) * BAS.mmx;
+  const s = dd <= J ? Math.sqrt(J * J - dd * dd) : -(dd - J) / Math.tan(al);
+  Hd[x] = Math.max(Hd[x], haut[xx] + s);
+ }
+ const mc = M.coupe.manchon, o0 = mc.o[0], o1 = mc.o[1];
+ const img = g2.createImageData(W2, H2), px = img.data;
+ let ng = 0, nr = 0;
+ for (let y = 0; y < H2; y++) {
+  const q0 = pxq0(y);
+  for (let x = 0; x < W2; x++) {
+   const q1 = pxq1(x), i = y * W2 + x, d = D2[i];
+   const rx = q1 - xc, ry = q0 - yc;
+   /* sector ±A around the bearing face: intersection of two half-planes up to 90°, union beyond */
+   const s1 = rx * -ca + ry * sa, s2 = rx * ca + ry * sa;
+   const sect = A <= Math.PI / 2 ? -Math.min(s1, s2) : -Math.max(s1, s2);
+   let F = Math.max(d - (J + E), sect);
+   if (man) {
+    const ra = q0 - mc.p[0], rb = q1 - mc.p[1];
+    const le = ra * o0 + rb * o1, tr = Math.abs(-ra * o1 + rb * o0);
+    F = smin(F, Math.max(tr - mc.rs, Math.max(mc.t0 - le, le - mc.t1)), K);
+   }
+   let Fc = F;
+   if (jeu) Fc = Math.max(Fc, J - d);
+   if (dep && Hd[x] > -1e8) Fc = Math.max(Fc, Hd[x] - q0);
+   let c;
+   if (Fc < 0) { c = [62, 146, 214]; if (d >= 0) ng++; }
+   else if (d < 0) c = [232, 220, 196];
+   else if (F < 0) { c = [229, 87, 76]; nr++; }
+   else {
+    const f = d - Math.floor(d);
+    c = f < 0.07 ? [52, 70, 102] : [23, 35, 58];
+   }
+   const k = 4 * i; px[k] = c[0]; px[k + 1] = c[1]; px[k + 2] = c[2]; px[k + 3] = 255;
+  }
+ }
+ g2.putImageData(img, 0, 0);
+ /* labels in place */
+ g2.font = "600 17px Calibri, Carlito, system-ui, sans-serif";
+ g2.textAlign = "center";
+ g2.fillStyle = "#17233a"; g2.fillText("bone", cb.x, cb.y + 6);
+ g2.fillStyle = "#e8edf4";
+ const xm = (mc.p[1] - M.coupe.q1[0]) / BAS.mmx, ym = (M.coupe.q0[1] - (mc.p[0] + mc.t1)) / BAS.mmy;
+ if (man) g2.fillText("sleeve of P2", xm, Math.max(ym - 10, 20));
+ g2.textAlign = "left";
+ const xf = W2 - 34;
+ g2.strokeStyle = "#e8edf4"; g2.lineWidth = 2;
+ g2.beginPath(); g2.moveTo(xf, 150); g2.lineTo(xf, 60); g2.moveTo(xf - 7, 72); g2.lineTo(xf, 60); g2.lineTo(xf + 7, 72); g2.stroke();
+ g2.save(); g2.translate(xf - 12, 160); g2.rotate(-Math.PI / 2); g2.fillText("placement, removal", 0, 0); g2.restore();
+ const a = BAS.mmx * BAS.mmy;
+ $("m-g").textContent = fr(ng * a, 1) + " mm²";
+ $("m-r").textContent = fr(nr * a, 1) + " mm²";
+}
+function kit2d() { $("rj").value = M.jeu_mm; $("re").value = M.epaisseur_mm; $("rk").value = M.coupe.conge_mm; $("ra").value = M.parametres.secteur_deg; $("cm").checked = $("cj").checked = $("cd").checked = true; dessin2d(); }
+for (const id of ["rj", "re", "rk", "ra", "cm", "cj", "cd"]) $(id).addEventListener("input", dessin2d);
+$("kit").addEventListener("click", kit2d);
+
+/*__REGLAGES__*/
+
+/* ---------- 3D ---------- */
+async function charger() {
+ const b64 = $("scene").textContent.trim();
+ const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+ const flux = new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"));
+ return new Response(flux).arrayBuffer();
+}
+
+async function demarrer() {
+ BUF = await charger();
+ prep2d(); kit2d();
+ try { initReglages(); } catch (err) { console.error(err); }
+ if (typeof __THREE__ === "undefined") throw new Error("three.js missing");
+ const {THREE, OrbitControls, CSS2DRenderer, CSS2DObject} = __THREE__;
+ const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+ const vue = $("vue");
+ const rendu = new THREE.WebGLRenderer({antialias: true});
+ rendu.setPixelRatio(Math.min(devicePixelRatio, 2));
+ vue.prepend(rendu.domElement);
+ const lab = new CSS2DRenderer(); lab.domElement.className = "etiq"; vue.insertBefore(lab.domElement, vue.querySelector(".barre"));
+ const scene = new THREE.Scene(); scene.background = new THREE.Color("#111b2e");
+ const cam = new THREE.PerspectiveCamera(30, 1, 1, 4000); cam.up.set(0, 1, 0); scene.add(cam);
+ scene.add(new THREE.HemisphereLight(0xffffff, 0x2a3550, 1.5));
+ const lampe = new THREE.DirectionalLight(0xffffff, 2.3), cib = new THREE.Object3D();
+ lampe.position.set(0.35, 0.6, 0.2); cib.position.set(0, 0, -1); cam.add(lampe, cib); lampe.target = cib;
+ const ctl = new OrbitControls(cam, rendu.domElement); ctl.enableDamping = true; ctl.autoRotateSpeed = 1.4;
+
+ const COUL = {os: "#e8dcc4", rouge: "#e5574c", guide: "#3e92d6", guide2: "#2c75b8", pont: "#9cc8ee", vert: "#43b57f", broche: "#c9d2dc", blanc: "#f2f5f9"};
+ const matiere = (c, o = {}) => new THREE.MeshStandardMaterial({color: COUL[c] || c, roughness: o.r ?? 0.6, metalness: o.m ?? 0, side: o.side ?? THREE.FrontSide});
+ function geom(n) {
+  const m = M.maillages[n], q = new Uint16Array(BUF, m.ov, m.nv * 3), pos = new Float32Array(m.nv * 3);
+  for (let i = 0; i < m.nv; i++) for (let j = 0; j < 3; j++) pos[3 * i + j] = m.lo[j] + q[3 * i + j] / 65535 * (m.hi[j] - m.lo[j]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(m.u32 ? new Uint32Array(BUF, m.of, m.nf * 3) : new Uint16Array(BUF, m.of, m.nf * 3), 1));
+  g.computeVertexNormals();
+  return g;
+ }
+ const OBJ = {};
+ function objet(nom, liste, couleur) {
+  const mats = [];
+  for (const o of liste) o.traverse((x) => { if (x.material) mats.push(x.material); });
+  OBJ[nom] = {liste, mats, op: 0, base: couleur};
+  for (const o of liste) o.visible = false;
+ }
+ const maille = (n, c, o) => new THREE.Mesh(geom(n), matiere(c, o));
+
+ /* moving groups: distal fragment (correction), two halves (removal), reduction guide (sliding over the pins) */
+ const distal = new THREE.Group(), gP = new THREE.Group(), gD = new THREE.Group(), gR = new THREE.Group();
+ scene.add(distal, gP, gD, gR);
+ const osP = maille("os_prox", "os", {r: 0.78}), osD = maille("os_dist", "os", {r: 0.78}), coin = maille("os_coin", "rouge", {r: 0.7});
+ scene.add(osP, coin); distal.add(osD);
+ objet("os", [osP, osD], "os"); objet("coin", [coin], "rouge");
+ for (const [n, c] of [["coque", "guide"], ["primitives", "guide"], ["corps", "guide"], ["retire", "rouge"], ["outils", "rouge"]]) {
+  const m = maille(n, c, {side: THREE.DoubleSide}); scene.add(m); objet(n, [m], c);
+ }
+ const mP = maille("guide_coupe_proximal", "guide"), mD = maille("guide_coupe_distal", "guide2"), po = maille("guide_coupe_ponts", "pont");
+ gP.add(mP); gD.add(mD); scene.add(po);
+ objet("moities", [mP, mD], null); objet("ponts", [po], "pont");
+ const red = maille("guide_reduction", "vert"); gR.add(red); objet("reduction", [red], "vert");
+
+ /* pins: Ø and 60 mm, tip 3 mm beyond the opposite cortex */
+ const bP = new THREE.Group(), bD = new THREE.Group(); scene.add(bP); distal.add(bD);
+ const rb = M.parametres.broche_mm / 2, matB = matiere("broche", {m: 0.55, r: 0.32});
+ const ETQ = {};
+ function etiquette(cle, texte, pos, parent = scene, cls = "") {
+  const d = document.createElement("div"); d.className = "lb " + cls; d.textContent = texte;
+  const o = new CSS2DObject(d); o.position.copy(pos); o.visible = false; parent.add(o);
+  (ETQ[cle] ||= []).push(o);
+  return o;
+ }
+ for (const b of M.broches) {
+  const d = V(b.direction).normalize(), pointe = V(b.sortie_os).addScaledVector(d, 3);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rb, rb, 60, 28), matB);
+  m.position.copy(pointe).addScaledVector(d, -30);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+  const g = b.fragment === "distal" ? bD : bP;
+  g.add(m);
+  etiquette("broches", b.nom, pointe.clone().addScaledVector(d, -62), g);
+ }
+ objet("broches", [bP, bD], "broche");
+
+ /* cutting planes, hinge */
+ const k = V(M.charniere.direction).normalize(), Hp = V(M.charniere.point);
+ const cc = new THREE.Box3().setFromObject(coin).getCenter(new THREE.Vector3());
+ const plans = new THREE.Group(); scene.add(plans);
+ M.plans.forEach((p, i) => {
+  const n = V(p.normale).normalize(), w = new THREE.Vector3().crossVectors(n, k).normalize();
+  const c = cc.clone().addScaledVector(n, -cc.clone().sub(V(p.point)).dot(n));
+  const g = new THREE.PlaneGeometry(46, 46);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: "#ffffff", side: THREE.DoubleSide}));
+  m.material.userData.base = 0.2;
+  m.matrixAutoUpdate = false;
+  m.matrix.makeBasis(k, w, n).setPosition(c);
+  const bord = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({color: "#ffffff"}));
+  bord.material.userData.base = 0.7;
+  m.add(bord);
+  plans.add(m);
+  etiquette("plans", `plane ${i + 1}`, c.clone().addScaledVector(k, 23).addScaledVector(w, (i ? -1 : 1) * 18));
+ });
+ objet("plans", [plans], null);
+ const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 50, 16), matiere("blanc", {r: 0.4}));
+ ch.position.copy(Hp); ch.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), k);
+ scene.add(ch); objet("charniere", [ch], "blanc");
+ etiquette("charniere", "hinge", Hp.clone().addScaledVector(k, 27));
+ etiquette("coin", `wedge of ${fr(M.correction.angle_deg, 1)}°`, cc.clone().addScaledVector(V(M.face_appui), 14), scene, "r");
+
+ /* section of the distance field, at P2 */
+ {
+  const C = M.coupe, [n0, n1] = C.n, N = n0 * n1, S = 4;
+  const d = new Int16Array(BUF, C.o, N), Fc = new Int16Array(BUF, C.o + 4 * N, N), Fp = new Int16Array(BUF, C.o + 2 * N, N);
+  const cv = document.createElement("canvas"); cv.width = n1 * S; cv.height = n0 * S;
+  const cx = cv.getContext("2d"), im = cx.createImageData(cv.width, cv.height), px = im.data;
+  const J = M.jeu_mm, JE = M.jeu_mm + M.epaisseur_mm, tol = 0.06;
+  for (let y = 0; y < cv.height; y++) {
+   const a = (cv.height - 1 - y + 0.5) / cv.height * (n0 - 1);
+   for (let x = 0; x < cv.width; x++) {
+    const b = (x + 0.5) / cv.width * (n1 - 1);
+    const dv = ech(d, n0, n1, a, b), fc = ech(Fc, n0, n1, a, b), fp = ech(Fp, n0, n1, a, b);
+    let c;
+    if (dv < 0) c = [232, 220, 196];
+    else if (Math.abs(dv - J) < tol || Math.abs(dv - JE) < tol) c = [255, 255, 255];
+    else if (fc < 0) c = [62, 146, 214];
+    else if (fp < 0) c = [229, 87, 76];
+    else { const f = dv - Math.floor(dv); c = f < 0.08 ? [84, 108, 148] : [30, 45, 72]; }
+    const kk = 4 * (y * cv.width + x); px[kk] = c[0]; px[kk + 1] = c[1]; px[kk + 2] = c[2]; px[kk + 3] = 235;
+   }
+  }
+  cx.putImageData(im, 0, 0);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(C.coins.flat(), 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 0, 1, 1, 1, 1, 0], 2));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({map: tex, side: THREE.DoubleSide}));
+  scene.add(m); objet("coupe", [m], null);
+  etiquette("coupe", "section at P2", V(C.coins[1]).lerp(V(C.coins[2]), 0.5));
+ }
+
+ const ctrP = new THREE.Box3().setFromObject(mP).getCenter(new THREE.Vector3()), ctrD = new THREE.Box3().setFromObject(mD).getCenter(new THREE.Vector3());
+ const fp = V(M.retrait.proximale).normalize(), fd = V(M.retrait.distale).normalize();
+ etiquette("moities", "proximal half", ctrP.clone().addScaledVector(fp, 10).add(new THREE.Vector3(0, 14, 0)), gP, "b");
+ etiquette("moities", "distal half", ctrD.clone().addScaledVector(fd, 10).add(new THREE.Vector3(0, -2, 0)), gD, "b");
+ etiquette("ponts", "breakable bridges", new THREE.Box3().setFromObject(po).getCenter(new THREE.Vector3()).addScaledVector(V(M.face_appui), 6), scene, "b");
+ etiquette("outils", "slots, slab and holes removed", new THREE.Box3().setFromObject(OBJ.outils.liste[0]).getCenter(new THREE.Vector3()).addScaledVector(V(M.face_appui), 22), scene, "r");
+ const oR = M.broches_apres.reduce((s, b) => s.add(V(b.direction)), new THREE.Vector3()).normalize().negate();
+ etiquette("reduction", "reduction guide", new THREE.Box3().setFromObject(red).getCenter(new THREE.Vector3()).addScaledVector(oR, 12), gR, "v");
+
+ /* correction: x' = c + sδ + R_s (x − c) */
+ const Tm = M.correction.T_reel, m4 = new THREE.Matrix4().set(...Tm[0], ...Tm[1], ...Tm[2], 0, 0, 0, 1);
+ const qT = new THREE.Quaternion().setFromRotationMatrix(m4), q0 = new THREE.Quaternion();
+ const cC = V(M.correction.point), dC = cC.clone().applyMatrix4(m4).sub(cC);
+ const PAR = {corr: 0, retrait: 0, red: 0};
+ const premiere = (M.controles.ordre_retrait[0] || "distal").startsWith("distal");
+ function poser() {
+  const q = new THREE.Quaternion().slerpQuaternions(q0, qT, PAR.corr);
+  distal.quaternion.copy(q);
+  distal.position.copy(cC).addScaledVector(dC, PAR.corr).sub(cC.clone().applyQuaternion(q));
+  const s1 = Math.min(Math.max(PAR.retrait * 2, 0), 1), s2 = Math.min(Math.max(PAR.retrait * 2 - 1, 0), 1);
+  gD.position.copy(fd).multiplyScalar(32 * (premiere ? s1 : s2));
+  gP.position.copy(fp).multiplyScalar(32 * (premiere ? s2 : s1));
+  gR.position.copy(oR).multiplyScalar(PAR.red);
+ }
+
+ /* opacities, colours, labels, camera */
+ function opacite(nom, a) {
+  const o = OBJ[nom]; o.op = a;
+  for (const x of o.liste) x.visible = a > 0.01;
+  for (const m of o.mats) {
+   m.opacity = a * (m.userData.base ?? 1);
+   const tr = m.opacity < 0.999;
+   if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
+   m.depthWrite = !tr || nom === "coupe";
+  }
+ }
+ const DIRS = (() => {
+  const f = V(M.face_appui).normalize(), h = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3().crossVectors(h, f).normalize();
+  const kk = k.clone(); if (kk.dot(s) < 0) kk.negate();
+  return {
+   face: f.clone().addScaledVector(s, 0.6).addScaledVector(h, 0.22).normalize(),
+   loin: f.clone().addScaledVector(s, 0.8).addScaledVector(h, 0.1).normalize(),
+   haut: h.clone().multiplyScalar(1.1).add(f).addScaledVector(s, 0.3).normalize(),
+   axe: kk.clone().addScaledVector(f, 0.35).normalize(),
+   dedans: f.clone().negate().addScaledVector(s, 0.7).addScaledVector(h, 0.15).normalize()
+  };
+ })();
+ let tw = null, anims = [], fondu = [], besoin = true;
+ function cadrer(e, instant) {
+  const b = new THREE.Box3();
+  scene.updateMatrixWorld(true);
+  for (const n of e.cam) for (const o of OBJ[n].liste) b.expandByObject(o);
+  const sph = b.getBoundingSphere(new THREE.Sphere());
+  const fov = cam.fov * Math.PI / 180, fh = 2 * Math.atan(Math.tan(fov / 2) * cam.aspect);
+  const dist = sph.radius * (e.marge || 1.08) / Math.sin(Math.min(fov, fh) / 2);
+  const p1 = sph.center.clone().addScaledVector(DIRS[e.dir || "face"], dist);
+  if (instant || reduit) { cam.position.copy(p1); ctl.target.copy(sph.center); tw = null; }
+  else tw = {t0: performance.now(), d: 900, p0: cam.position.clone(), c0: ctl.target.clone(), p1, c1: sph.center.clone()};
+  cam.near = Math.max(dist / 50, 0.5); cam.far = dist * 20; cam.updateProjectionMatrix();
+ }
+ function lancerAnims(e) {
+  const t = performance.now();
+  anims = (e.anim || []).map((a) => ({...a, t0: t + (reduit ? 0 : a.delai || 0)}));
+  for (const a of anims) PAR[a.p] = reduit ? a.a : a.de;
+  if (reduit) anims = [];
+  poser(); besoin = true;
+ }
+ function aller(i, instant = false) {
+  courante = Math.max(0, Math.min(ETAPES.length - 1, i));
+  const e = ETAPES[courante];
+  panneau(courante);
+  Object.assign(PAR, {corr: 0, retrait: 0, red: 0}, e.P || {});
+  const t = performance.now();
+  fondu = Object.keys(OBJ).map((n) => ({n, de: OBJ[n].op, a: (e.v || {})[n] || 0, t0: t}));
+  if (instant || reduit) { for (const f of fondu) opacite(f.n, f.a); fondu = []; }
+  for (const [n, o] of Object.entries(OBJ)) if (o.base) for (const m of o.mats) m.color.set(COUL[(e.coul || {})[n] || o.base]);
+  for (const [cle, l] of Object.entries(ETQ)) for (const o of l) o.visible = (e.l || []).includes(cle);
+  ctl.autoRotate = !!e.tourne && !reduit;
+  lancerAnims(e);
+  cadrer(e, instant);
+ }
+ const ease = (s) => s < 0.5 ? 2 * s * s : 1 - ((-2 * s + 2) ** 2) / 2;
+ function taille() {
+  const w = vue.clientWidth, h = vue.clientHeight;
+  rendu.setSize(w, h, false); lab.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); besoin = true;
+ }
+ const ro = new ResizeObserver(taille); ro.observe(vue); taille();
+ ctl.addEventListener("change", () => { besoin = true; });
+ ctl.addEventListener("start", () => { tw = null; });
+ function boucle(t) {
+  requestAnimationFrame(boucle);
+  let actif = false;
+  if (tw) {
+   const s = ease(Math.min(1, (t - tw.t0) / tw.d));
+   cam.position.lerpVectors(tw.p0, tw.p1, s); ctl.target.lerpVectors(tw.c0, tw.c1, s);
+   if (s >= 1) tw = null; actif = true;
+  }
+  if (fondu.length) {
+   for (const f of fondu) opacite(f.n, f.de + (f.a - f.de) * Math.min(1, (t - f.t0) / 450));
+   if (t - fondu[0].t0 > 450) fondu = [];
+   actif = true;
+  }
+  if (anims.length) {
+   for (const a of anims) { const s = ease(Math.min(1, Math.max(0, (t - a.t0) / a.duree))); PAR[a.p] = a.de + (a.a - a.de) * s; }
+   anims = anims.filter((a) => t - a.t0 < a.duree);
+   poser(); actif = true;
+  }
+  if (ctl.update()) actif = true;
+  if (actif || besoin) { rendu.render(scene, cam); lab.render(scene, cam); besoin = false; }
+ }
+ $("att").remove();
+ $("prec").onclick = () => aller(courante - 1);
+ $("suiv").onclick = () => aller(courante + 1);
+ $("rejouer").onclick = () => lancerAnims(ETAPES[courante]);
+ [...puces.children].forEach((b, i) => b.addEventListener("click", () => aller(i)));
+ document.addEventListener("keydown", (ev) => {
+  if (ev.target.closest && ev.target.closest("input, textarea, select")) return;
+  if (ev.key === "ArrowRight") aller(courante + 1);
+  else if (ev.key === "ArrowLeft") aller(courante - 1);
+ });
+ aller(0, true);
+ requestAnimationFrame(boucle);
+}
+demarrer().catch((err) => {
+ const a = $("att"); if (a) a.textContent = "The 3D view could not start in this browser (" + err.message + "). The text of the steps can still be read on the right.";
+ $("prec").onclick = () => { courante = Math.max(0, courante - 1); panneau(courante); };
+ $("suiv").onclick = () => { courante = Math.min(ETAPES.length - 1, courante + 1); panneau(courante); };
+ [...puces.children].forEach((b, i) => b.addEventListener("click", () => { courante = i; panneau(i); }));
+});
+}
+</script>
+</body>
+</html>

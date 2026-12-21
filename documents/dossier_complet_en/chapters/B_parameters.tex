@@ -1,0 +1,125 @@
+\chapter{All the parameters}
+\label{ann:parametres}
+
+\begin{chapeau}
+The settings of the program are all in \fichier{code_source/parametres.py}, each with its origin. The dimensions of the guide can also be
+changed for a case in the application (panel \ui{Generic guide: dimensions}), within the limits given; a changed value is reported in \fichier{guide.json}.
+\end{chapeau}
+
+\section{Segmentation and meshing (steps 1 to 5)}
+
+{\footnotesize\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{L{6.5cm}rL{6.1cm}}
+\toprule
+\titrecol{Parameter} & \titrecol{Value} & \titrecol{Meaning and origin} \\
+\midrule
+\endhead
+\code{EPAISSEUR_MAX_MM} & 1.0~mm & thicker slices: warning (framing document) \\
+\code{TOLERANCE_ESPACEMENT} & 5\% & tolerated difference between two slice intervals \\
+\code{TOLERANCE_ORIENTATION} & $10^{-3}$ & orientations identical to within $10^{-3}$ \\
+\code{SIGMA_LISSAGE_MM} & 0.35~mm & Gaussian blur before thresholding (noise divided by two) \\
+\code{SEUIL_OS_HU} & 226~HU & bone mask (``Bone (CT)'' threshold of Mimics) \\
+\code{MARGE_RECADRAGE_MM} & 6~mm & margin around the dense bones \\
+\code{SEUIL_GRAINE_DEPART_HU} & 500~HU & first step of the rising threshold \\
+\code{SEUIL_GRAINE_MAX_HU} & 1500~HU & last step \\
+\code{PAS_SEUIL_HU} & 100~HU & interval between two steps \\
+\code{VOLUME_MIN_MORCEAU_MM3} & 300~mm³ & minimum size of a piece to become a seed \\
+\code{PERSISTANCE_HU} & 200~HU & the piece must still exist 200~HU higher\ldots \\
+\code{VOLUME_PERSISTANCE_MM3} & 50~mm³ & \ldots with at least this volume \\
+\code{VOLUME_MIN_GRAINE_MM3} & 30~mm³ & smaller dense block: no seed \\
+\code{VOLUME_MIN_SEGMENT_MM3} & 50~mm³ & smaller segment: attached to its neighbour \\
+\code{RAPPORT_CONTACT_FUSION} & 3 & threshold of the criterion $c^*$ (cut ≈ 5, joint ≤ 2.1) \\
+\code{LONGUEUR_OS_LONG_MM}, \code{ALLONGEMENT_OS_LONG} & 50~mm, 3 & definition of a long bone \\
+\code{ALLONGEMENT_COMPACT} & 3.5 & compact bone (patella, tarsus) \\
+\code{VOLUME_MIN_NOMME_MM3} & 200~mm³ & below, never named automatically \\
+\code{CV_MAX_OBJET}, \code{FRACTION_SPONGIEUX_MAX_OBJET} & 0.2, 8\% & object that is not bone: homogeneous, without cancellous bone \\
+\code{CAVITE_MAX_OBJET} & 5\% & \ldots and without a cavity \\
+\code{RAYON_VALLEE_MM}, \code{PROFONDEUR_VALLEE_HU} & 1~mm, 250~HU & top-hat of the hip \\
+\code{HU_MIN_VALLEE} & 150~HU & discards the layers of fat \\
+\code{RAYON_RECHERCHE_TETE_MM} & 35~mm & search around the contact between femur and pelvis \\
+\code{RAYON_TETE_MM} & 4 to 20~mm & plausible radius of a femoral head \\
+\code{TOLERANCE_SPHERE_MM} & 0.6~mm & distance from an inlier to the sphere \\
+\code{COUVERTURE_MIN_SPHERE}, \code{INLIERS_MIN_SPHERE} & 40\%, 150 & validation of the sphere (greyhound: 68\%, 2055) \\
+\code{MARGE_SPHERE_MM} & 1~mm & femur and pelvis seeds on either side of the sphere \\
+\code{FRACTION_MAX_SESAMOIDE}, \code{CSTAR_MAX_SESAMOIDE} & 5\%, 1.5 & fabellae detached from the femur \\
+\code{PAS_TRANCHES_MM} & 2~mm & slices used to find the fibula \\
+\code{AIRE_MIN_FIBULA_MM2}, \code{RAPPORT_AIRE_FIBULA_MAX} & 3~mm², 0.2 & small patch of the fibula \\
+\code{SERIE_MIN_FIBULA}, \code{SAUT_MAX_FIBULA_MM} & 15\%, 3~mm & tracking of the patch from one slice to the next \\
+\code{RAYON_GRAINE_MM} & 2.5~mm & ball around a point of the user \\
+\code{RAYON_FERMETURE_MM} & 1~mm & closing before the filling \\
+\code{SIGMA_MAILLAGE_MM} & 0.3~mm & blur of the mask before marching cubes \\
+\code{ITERATIONS_LISSAGE}, \code{BANDE_PASSANTE_LISSAGE} & 20, 0.05 & windowed sinc smoothing \\
+\code{TRIANGLES_MAX}, \code{REDUCTION_MAX} & 150\,000, 75\% & decimation \\
+\code{AFFINAGE_DEMI_HAUTEUR} & yes & half-height refinement of the edge \\
+\code{PROFIL_INTERIEUR_MM}, \code{PROFIL_EXTERIEUR_MM} & 2.5, 2~mm & extent of the profile along the normal \\
+\code{CONTRASTE_MIN_HU}, \code{DEPLACEMENT_MAX_MM} & 300~HU, 1.5~mm & validity of the refinement \\
+\code{LISSAGE_DEPLACEMENT} & 5 & smoothing passes of the displacements \\
+\code{SYSTEME_COORDONNEES} & LPS & frame of the STL files (like 3D Slicer) \\
+\code{VARIATION_SEUIL_HU}, \code{ECART_SURFACE_CIBLE_MM} & 50~HU, 0.5~mm & check of the sensitivity to the threshold \\
+\code{CORA_COUVERCLE_MIN_MM2} & 80~mm² & flat cap: end cut off by the field \\
+\bottomrule
+\end{longtable}
+}
+
+\section{The generic guide (step 7)}
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{lL{8.4cm}rr}
+\toprule
+\titrecol{Symbol} & \titrecol{Setting} & \titrecol{Default} & \titrecol{Limits} \\
+\midrule
+\endhead
+$j$ & clearance between the bone and the shell & 0.3~mm & 0.1 to 1 \\
+$e$ & shell thickness & 3~mm & 1.5 to 6 \\
+$\alpha$ & half-opening of the shell around the bearing face & 75\degre & 30 to 120 \\
+$m$ & shell beyond the outermost pins & 8~mm & 3 to 25 \\
+$\delta$ & draft (fitting and removal without undercut) & 5\degre & 1 to 15 \\
+$r$ & fillet radius & 0.8~mm & 0 to 2 \\
+$e_{\min}$ & minimum printable thickness & 1.2~mm & 0.6 to 3 \\
+$g$ & minimum guiding height above the shell (towers, sleeves) & 10~mm & 4 to 25 \\
+$p$ & wall of the towers and sleeves & 2~mm & 1.2 to 4 \\
+$s$ & saw blade thickness & 0.6~mm & 0.3 to 1.5 \\
+$j_{s}$ & slot clearance & 0.2~mm & 0.05 to 0.6 \\
+$\varnothing_b$ & pin diameter & 1.6~mm & 1 to 3.2 \\
+$j_{b}$ & sleeve clearance & 0.2~mm & 0.05 to 0.6 \\
+$h_{p}$ & height of the breakable bridges & 5~mm & 2 to 10 \\
+$c$ & entry chamfers (slots, sleeves) & 0.5~mm & 0 to 1.5 \\
+$m_{e}$ & pin spacing: automatic (optimised, plate screws included) or imposed (value $e_b$ below) & automatic & 0 or 1 \\
+$e_{b}$ & spacing of the two pins of a fragment (imposed, or preferred in automatic mode; the same for both pairs) & 10~mm & 6.5 to 20 \\
+$k_{d}$ & preferred pin-to-cut distance ($\times$ bone width) & 1.2 & 0.5 to 3 \\
+$j_{v}$ & minimum distance to the neighbouring bones & 1~mm & 0.5 to 4 \\
+$m_{c}$ & extra distance between the shell and the cartilage & 1~mm & 0.5 to 5 \\
+$e_{r}$ & reduction guide: distance from the bar to the bone & 4~mm & 2 to 15 \\
+$l_{r}$ & reduction guide: sleeve length & 12~mm & 6 to 25 \\
+$t_{b}$ & reduction guide: bar thickness & 6~mm & 3 to 12 \\
+$L_{p}$ & plate zone: length (0 = no zone reserved) & 0~mm & 0 to 160 \\
+$l_{p}$ & plate zone: width & 8~mm & 4 to 16 \\
+$n_{v}$ & plate screws: number on each side of the cut (0 = not taken into account) & 0 & 0 to 8 \\
+$p_{v}$ & plate screws: distance between two neighbouring screws (hole spacing) & 12~mm & 4 to 40 \\
+$c_{v}$ & plate screws: distance between the two screws on either side of the cut & 12~mm & 4 to 80 \\
+$\varnothing_v$ & plate screws: diameter & 2.7~mm & 1.5 to 5 \\
+$m_{v}$ & minimum bone between a pin and a screw & 1.5~mm & 0.5 to 5 \\
+$e_{p}$ & plate zone: thickness reserved above the bone & 4~mm & 1.5 to 8 \\
+\bottomrule
+\end{longtable}
+}
+
+\section{Other settings of step 7}
+
+\begin{itemize}
+  \item \code{GUIDE_PAS_MM} = 0.3~mm: step of the grid; \code{GRILLE_MAX_NOEUDS} = 12 million (beyond, the step increases);
+  \item \code{DISTANCE_MIN_ARTICULATION_MM} = 10~mm: the shell and the pins stay away from the ends of the bone;
+  \item \code{DENSITE_IMPRESSION_G_CM3} = 1.01: PA12 polyamide, to estimate the mass of the parts;
+  \item in \fichier{etape7_guide.py}: \code{COMPENSATION_MM} = 0.04~mm, \code{FROTTEMENT_MM3} = 0.5~mm³, \code{TOL_OMBRE_MM} = 0.5~mm.
+\end{itemize}
+
+\section{Settings of the planning (\texorpdfstring{\fichier{cora_simple.js}}{cora\_simple.js})}
+
+\begin{itemize}[itemsep=0pt]
+  \item \code{CHARNIERE_RETRAIT} = 2~mm, \code{PONT_MAX} = 3~mm, \code{CHARNIERE_OUVERTURE_MAX} = 3~mm;
+  \item \code{THETA_MIN} = 0.5\degre{} (below, no CORA); \code{DEROTATION_MIN} = 1\degre;
+  \item \code{MARGE_COUPE_CARTILAGE} = 5~mm, \code{MARGE_BROCHE_CARTILAGE} = 3~mm, \code{MARGE_BROCHE_VOISIN} = 2~mm;
+  \item \code{ANGLE_ENTREE_MAX} = 50\degre{} (entry of a pin), \code{ANGLE_ENTREE_COIN_MAX} = 60\degre{} (bearing face);
+  \item \code{FRAGMENT_MIN_MM} = 25~mm, \code{MARGE_TUBEROSITE_MM} = 8~mm, \code{MARGE_EPICONDYLE_MM} = 6~mm; \code{OUVERTURE_MAX_FRAC} =
+  40\% of the width of the bone; \code{RETRAIT_DERIVE_MAX} = 0.03.
+\end{itemize}

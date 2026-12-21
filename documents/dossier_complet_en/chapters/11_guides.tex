@@ -1,0 +1,401 @@
+\chapter{Step 7: building the printable guides}
+\label{chap:guides}
+
+\begin{chapeau}
+This step turns the prescription into two parts to print: a \textbf{cutting guide}, which guides the saw and the pins, and a
+\textbf{reduction guide}, which holds the fragments in the corrected position during the fixation. Each part is then checked
+with checks that are independent of its construction.
+\end{chapeau}
+
+\begin{figure}[htbp]
+\centering
+\tikz\node[fill=grisfond, rounded corners=6pt, inner xsep=10pt, inner ysep=10pt]{%
+  \panneau{8.3cm}{rendu_face.png}{a}{bearing face}\hspace{12pt}%
+  \panneau{8.3cm}{rendu_profil.png}{b}{side view}\hspace{12pt}%
+  \panneau{8.3cm}{rendu_reduction.png}{c}{reduction guide}\hspace{12pt}%
+  \panneau{8.3cm}{rendu_fermeture.png}{d}{closing wedge}};
+\caption{The guides built by the software on a tibia (synthetic bone). (a) to (c): opening wedge placed on the medial face.
+(a) The cutting guide seen from its bearing face (blue: proximal half; green: distal half; orange: breakable bridges). (b) The
+side view, with the pins. (c) After the cut and the correction: the pins are parallel and the reduction guide (purple) slides
+onto them down to the corrected bone. (d) The cutting guide of a closing wedge: two halves, the part above the bone wedge
+belongs to the distal half; the fibula, which would be in front of the guide in this view, is not drawn.}
+\label{fig:guide-v3}
+\end{figure}
+
+\section{What is built}
+
+The \textbf{cutting guide} is a \textbf{shell} moulded on the bone, which fits in one position only. It carries:
+\begin{itemize}
+  \item one \textbf{tower} per cut, with a \textbf{slot} of 0.8~mm (blade of 0.6~mm and clearance of 0.2~mm) exactly in the
+  prescribed plane: one slot for an opening wedge, two for a closing wedge;
+  \item four \textbf{sleeves}, one per pin (two per fragment), drilled at 1.8~mm for pins of 1.6~mm;
+  \item two \textbf{breakable bridges}, small pieces of 2 × 5~mm at both ends of the first slot, which link the two halves and
+  are cut with pliers after the bone has been cut.
+\end{itemize}
+
+The distal pins are not parallel to the proximal pins before the correction (\cref{sec:broches}). The cutting guide is
+therefore made of two halves: each one comes out by sliding along \emph{its own} two pins. After the correction, the four pins
+are parallel: the \textbf{reduction guide}, a bar with four parallel sleeves, then slides onto them (\cref{sec:reduction}).
+
+\begin{pourquoi}
+\textbf{Why two simple parts?} The previous version of the guide (October 2026) also set the depth of the cut with the height
+of the towers (a blade scale engraved on the towers) and turned its two halves into a reduction lock (ears with a hole that is
+common only in the corrected position). These functions added parts, settings and steps in the operating room, for a gain that
+remained to be proved on a real bone. On 06/11/2026, we chose to go back to a simple cutting guide and a simple reduction
+guide, the system most used in the publications (\cref{chap:etat}): fewer parts to print, an operating procedure of 9 or 10
+steps instead of 12 to 15, and shorter code (2\,032 lines instead of 2\,827).
+\end{pourquoi}
+
+\section{The principle: implicit modelling}
+\label{sec:implicite}
+
+A solid can be described by a function $F$ defined in the whole space: $F(\vb{x}) < 0$ inside, $F(\vb{x}) > 0$ outside, and the
+surface is $F = 0$. If $F$ is a signed distance, the construction operations become simple calculations:
+\begin{equation}
+  \text{union}: \min(F_1, F_2), \qquad
+  \text{intersection}: \max(F_1, F_2), \qquad
+  \text{difference}: \max(F_1, -F_2).
+\end{equation}
+This approach has two advantages: it never breaks (no surfaces that cross badly), and it makes it possible to impose
+constraints everywhere in space, for example ``no material less than 0.3~mm from the bone''. The fields are computed on a
+regular grid with a step of 0.3~mm, aligned with the fitting direction of the guide (at most 12 million nodes; beyond, the
+step increases). \Cref{fig:construction} summarises the construction.
+
+\fig{construction_guide.pdf}{The steps of the construction of the guides.}{fig:construction}
+
+\subsection{The basic shapes}
+
+Each part is a simple shape whose signed distance is known:
+\begin{itemize}
+  \item a \textbf{box} of centre $\vb{c}$, axes $\vb{a}_i$ and half-sides $h_i$:
+  $F = \max_i \bigl(\abs{(\vb{x} - \vb{c})\cdot\vb{a}_i} - h_i\bigr)$; a box with edges rounded at radius $r$: with
+  $q_i = \abs{(\vb{x} - \vb{c})\cdot\vb{a}_i} - (h_i - r)$,
+  \begin{equation}
+    F = \norm{\max(\vb{q}, \vb{0})} + \min\bigl(\max_i q_i,\ 0\bigr) - r ;
+  \end{equation}
+  \item a \textbf{cylinder} of axis $(\vb{a}, \vb{o})$, radius $R$, between the positions $t_0$ and $t_1$: with
+  $t = (\vb{x} - \vb{a})\cdot\vb{o}$ and $\rho$ the distance to the axis, $F = \max\bigl(\rho - R,\ t_0 - t,\ t - t_1\bigr)$;
+  \item a \textbf{capsule} (an ``arm'') around the segment $[\vb{a}, \vb{b}]$: the distance to the segment minus the radius;
+  \item a \textbf{sector}: the dihedral of angle $\pm A$ around a direction, which limits the shell around the bearing face.
+\end{itemize}
+
+\subsection{The smooth union}
+
+A union with $\min$ leaves sharp angles between the shell and the towers, which concentrate the stresses and favour cracks. A
+\textbf{smooth minimum} is used \cite{quilez2013}:
+\begin{equation}
+  \tcbhighmath{h = \clamp\!\left(\frac12 + \frac{b - a}{2k},\ 0,\ 1\right), \qquad
+  \smin(a, b, k) = b + (a - b)\,h - k\,h\,(1 - h).}
+\end{equation}
+Far from the junction ($\abs{a - b} > k$), $\smin = \min(a, b)$; near the junction, the function is rounded and creates a
+fillet with a radius close to $k$ (0.8~mm by default, \cref{fig:smin}).
+
+\fig{union_lisse.pdf}{Sharp union and smooth union of a disc and a box; on the right, the smooth minimum along a
+line.}{fig:smin}
+
+\section{The distance to the bone}
+\label{sec:distance}
+
+The basic field is the signed distance $d(\vb{x})$ from the node $\vb{x}$ to the surface of the bone, negative in the bone
+(\cref{fig:champ-distance}). It is computed in three parts:
+\begin{itemize}
+  \item \textbf{the sign}: is each node inside the bone? This is known from a voxelisation with rays (parity rule: a ray that
+  starts from an inner point crosses the surface an odd number of times);
+  \item \textbf{the exact value near the bone}, where the guide can exist: the distance to the nearest triangle. For each node,
+  a k-d tree finds the six nearest surface samples, their triangles are read, and the exact point-to-triangle distance is
+  computed with the Voronoi regions of the triangle (vertices, edges, face) \cite{ericson2005};
+  \item \textbf{an approximate value far from the bone}, with Maurer's distance transform \cite{maurer2003}, exact to one voxel
+  and fast.
+\end{itemize}
+
+\fig{champ_distance.pdf}{On a transverse section of the tibia of the greyhound: the signed distance to the bone, the shell
+placed on the medial face (usual approach), then on the lateral face, where the space between the tibia and the fibula is
+forbidden.}{fig:champ-distance}
+
+\section{The shell}
+
+The shell is the layer of thickness $e = 3$~mm placed at $j = 0.3$~mm from the bone:
+\begin{equation}
+  \tcbhighmath{j \;\leq\; d(\vb{x}) \;\leq\; j + e.}
+\end{equation}
+It is limited:
+\begin{itemize}
+  \item to a sector of $\pm 75\degre$ around the bearing face, for each half around its own axis;
+  \item in length, to 8~mm beyond the outermost pins, but never less than 10~mm from the joint ends;
+  \item near the cartilage: it stops at $j + e + 1$~mm from its vertices; it never rests on a joint surface.
+\end{itemize}
+
+\begin{attention}[title={An exact clearance, to one hundredth of a millimetre}]
+The final surface is interpolated linearly between the nodes of the grid. On a convex bone, it can be up to 0.03~mm too close
+to the bone. The software therefore aims for $d \geq j + 0.04$~mm. After the construction, each vertex that is still too close
+is pushed back along the normal to the bone to $j + 0.005$~mm (at most 0.15~mm), without any change of topology. The clearance
+measured on the guides is 0.30 to 0.33~mm.
+\end{attention}
+
+\section{The slots, the towers and the cutting depth}
+\label{sec:butee}
+
+\subsection{The towers}
+
+Each tower is a box with rounded edges, centred on a cut plane, with three axes: $\vb{n}$ (the normal of the plane), $\vb{h}$
+(towards the bearing face, where the blade enters) and $\vb{l}$ (along the slot). Its length is the width of the bone in the cut
+plane, plus 1~mm and a wall of 2~mm on each side. The slot is cut exactly in the prescribed plane. The top of the tower is at
+the guiding height $g = 10$~mm above the shell, at the highest point of the bone in the plane of the slot:
+\begin{equation}
+  h_{\text{top}} = h_{\max} + j + e + g.
+\end{equation}
+
+\begin{exemple}
+The blade has 0.2~mm of clearance in its slot and is guided over at least 13~mm above the bone: its tilt is at most
+$\arctan(0.2/13) \approx 0.9\degre$. The entries of the slots and sleeves are chamfered (0.5~mm at 45\degre) so that the blade
+and the pins enter without catching.
+\end{exemple}
+
+\subsection{The cutting depth}
+
+The danger of a guided cut is to go too far and break the hinge. Each slot has a \textbf{stop}: the hinge (incomplete cut), or
+the opposite cortex (complete cut, which the blade goes through). $h_{\text{stop}}$ denotes its height along $\vb{h}$. When the
+hinge is almost in the cut plane (less than 30\degre), the slot is made \textbf{parallel} to it: the blade, pushed
+perpendicular to the top of the tower, reaches the hinge at the same depth over the whole length of the slot. The software
+computes this \textbf{blade depth} (\cref{fig:profondeur}):
+\begin{equation}
+  D = h_{\text{top}} - h_{\text{stop}},
+\end{equation}
+and gives it to the surgeon in the operating procedure, on the dimensioned drawing and in the application, to one tenth of a
+millimetre: they mark it on their blade. For the opening wedge of \cref{fig:guide-v3}, $D = 24.5$~mm.
+
+\fig{profondeur_lame.pdf}{The blade depth $D$: from the top of the tower to the hinge (a), or to the opposite cortex for a
+complete cut (b).}{fig:profondeur}
+
+\section{The sleeves}
+
+Each sleeve is a cylinder of radius $0.9 + 2 = 2.9$~mm around the axis of its pin, from the bone to $j + e + g = 13.3$~mm above
+it (or less if the planning shortened it, never less than $j + e + 4$~mm). The hole of 1.8~mm is drilled with an exact Boolean
+operation, coaxial with the prescribed pin. If the cartilage or a neighbouring bone cuts the shell and isolates a sleeve, an
+\textbf{arm} (a capsule with the radius of the sleeve) links it to the top of the tower of its half, above the bone and outside
+the path of the blade.
+
+\section{The hard constraints}
+\label{sec:contraintes-dures}
+
+The constraints form a field $G$, and the final solid is $\{\max(F, G) < 0\}$: where $G > 0$, no material is possible.
+
+\textbf{The clearance.} $G \geq (j + 0.04) - d$: never any material closer to the bone than the clearance; in the same way, at
+least 1~mm from any neighbouring bone (fibula, patella, fabellae), whose distance is computed on a small grid around each one.
+
+\textbf{No undercut.} The guide is fitted in translation, through the bearing face, and each half comes out by sliding along its
+pins. No material must therefore be ``under'' the bone, seen from these directions (\cref{fig:depouille}). For a direction
+$\vb{g}$, the \emph{height map} of the bone is computed: for each column parallel to $\vb{g}$, the maximum height of the bone,
+\begin{equation}
+  H(\vb{x}_\perp) = \max_{\vb{p}\,\in\,\text{bone},\ \vb{p}_\perp = \vb{x}_\perp} \vb{p}\cdot\vb{g}.
+\end{equation}
+It is then ``dilated'' with a function that adds the clearance (caps of radius $j$) and a \textbf{draft cone} of half-angle
+$\alpha = 5\degre$:
+\begin{equation}
+  H'(\vb{x}_\perp) = \max_{\vb{y}_\perp}\Bigl[H(\vb{y}_\perp) + S\bigl(\norm{\vb{x}_\perp - \vb{y}_\perp}\bigr)\Bigr],
+  \qquad
+  S(\rho) = \begin{cases} \sqrt{j^2 - \rho^2} & \rho \leq j, \\ -(\rho - j)/\tan\alpha & \rho > j. \end{cases}
+\end{equation}
+A point is forbidden if it is under this envelope: $\vb{x}\cdot\vb{g} < H'(\vb{x}_\perp) - 0.5$~mm (the tolerance of 0.5~mm lets
+the exact clearance rule on the visible face). The constraint is applied to the fitting of the whole guide, then to the removal
+of each half. The neighbouring bones are also included in the height maps.
+
+\fig{depouille.pdf}{A shell that wraps the bone beyond its silhouette can be neither fitted nor removed; the draft constraint
+stops it at the silhouette.}{fig:depouille}
+
+\textbf{The space between the bones.} Between the tibia and the fibula, there are the interosseous membrane and muscles: it is not
+possible to slide a part in, to drill or to let the blade come out there. Slice by slice along the bone, the forbidden space is
+what the convex hull of the bone \emph{and} its neighbour adds to the convex hull of the bone alone (\cref{fig:champ-distance},
+on the right). The hollows of the bone itself stay covered by the shell.
+
+\begin{attention}[title={An error corrected thanks to the surgeon's view}]
+Until 22/10/2026, a tibia guide could be placed on the side of the fibula: it passed all the geometrical checks (clearance,
+draft, removal), but it was impossible to fit. Since then, this space is forbidden, and a wedge whose blade would have to go
+through it is rejected with an explanation. For any new part, one must ask how the surgeon fits it, fixes it and cuts through it.
+\end{attention}
+
+\textbf{The cartilage.} No part of the guide (towers and sleeves included) is less than 1.5~mm from the vertices of the
+cartilage.
+
+\textbf{The parts that are too thin.} A lip of less than 1.2~mm would break during printing. A \emph{morphological opening}
+(erosion then dilation) with a ball of 0.6~mm in radius removes these parts, without touching the exact surfaces.
+
+\section{From the grid to the exact solid}
+
+The final field is converted into a surface with Flying Edges (as in \cref{chap:maillage}), then into a \emph{manifold} solid:
+each edge belongs to exactly two triangles. All the fine cuts are then made with \textbf{exact Boolean operations} (manifold3d
+library \cite{manifold}), which do not depend on the grid:
+\begin{itemize}
+  \item the slots (exact boxes), the holes of the pins (cylinders) and their chamfers (truncated cones);
+  \item the \textbf{separation} of the halves: a slab with the thickness of the first slot, minus the two bridges.
+\end{itemize}
+The STL is finally read again as a printing program would do, to check that it is watertight; two coincident vertices of the same
+solid are moved apart by 2~µm if needed.
+
+\section{The two halves and the bridges}
+
+The first slot separates the guide into \textbf{two halves} over its whole height, except at the two bridges. For a closing
+wedge, the second slot is a closed slot in the distal half: the part of the guide placed on the bone wedge belongs to this half.
+After the cut, the two bridges are cut; the half that moves away from the other when it slides on its pins comes out first (the
+distal one for a closing wedge, the proximal one for an opening wedge), then the other; for a closing wedge, the wedge of bone is
+then removed.
+
+\section{The reduction guide}
+\label{sec:reduction}
+
+\subsection{The principle}
+
+After the cut and the correction, all the pins are parallel. The reduction guide is a \textbf{bar} (the convex hull of the pins
+seen along the pins, thickened by the radius of the sleeves), at least 4~mm above the corrected bone and the corrected
+neighbouring bones, with four \textbf{parallel sleeves} of 12~mm that rest on the corrected bone (\cref{fig:guide-v3}, image c).
+It slides onto the pins only if they are parallel, until it touches the bone; it then locks all the movements of the fragments,
+except the sliding along the pins: towards the guide, the contact of the sleeves with the bone stops it; in the other direction,
+the surgeon keeps the guide pressed against the two fragments until they are fixed. No guide that slides onto parallel pins can
+lock this movement.
+
+\subsection{The compensated saw cut}
+
+The reduction guide is built on the \emph{corrected} bone. For a closing wedge, each saw cut removes the thickness of the blade
+$s$ (0.6~mm). When the surgeon closes the wedge until the bone surfaces touch, the distal fragment moves forward by another $s$
+along the normal $\vb{n}_1$ of the first plane. The real position is therefore
+\begin{equation}
+  \mt{T} = (\mt{R}, \vb{t})
+  \quad\longrightarrow\quad
+  \mt{T}_{\text{real}} = (\mt{R},\ \vb{t} - s\,\vb{n}_1).
+\end{equation}
+Without this compensation, a guide adjusted to one tenth of a millimetre would not slide onto the pins.
+
+\section{The opening wedge}
+
+For an opening wedge, the surgeon must move the two fragments apart by a precise value. The operating procedure gives this gap in
+millimetres, measured on the cortex where the blade enters (gauge or calliper). They open up to this gap, then until the four pins
+are parallel; the opening is then filled (graft) according to their usual practice.
+
+\section{The plate}
+\label{sec:plaque}
+
+The reduction guide holds the correction; the plate must then be applied. There are two ways to do it:
+\begin{itemize}
+  \item \textbf{by default}, the operating procedure has one or two provisional pins (Ø 1.2 to 1.6~mm) placed across the cut, away
+  from the future plate, or pointed reduction forceps; the reduction guide is removed, then the plate is applied and screwed;
+  \item \textbf{if the length of the plate is given} (parameter \code{plaque_longueur_mm}; width 8~mm and thickness 4~mm by
+  default), the software reserves a box for it on the approach face: the pins and the sleeves stay outside this box, and the bar
+  of the reduction guide goes over it. The plate then slides under the bar, with the reduction guide in place. The check
+  \code{plaque.libre} of \fichier{guide.json} verifies that no material is left in the zone.
+\end{itemize}
+
+\section{The guide of the ulna}
+
+For the radius, the ulna is a second bone. Its guide is simpler: a single slot (a section, without a wedge), two halves and two
+pins per fragment. It has no reduction guide, because the ulna follows the radius: after correction, its distal end is moved with
+the distal fragment of the radius. Its pins stay at least 3~mm from those of the radius.
+
+\section{The independent checks}
+
+Each guide is checked with measurements that do not use the calculations of its construction (\cref{tab:controles}). A warning
+\ui{DO NOT PRINT} is given if an essential check fails.
+
+\begin{table}[htbp]
+\centering\small
+\caption{The checks made on each guide (file \fichier{guide.json}).}
+\label{tab:controles}
+\begin{tabularx}{\linewidth}{L{4.2cm}Y}
+\toprule
+\titrecol{Check} & \titrecol{Method} \\
+\midrule
+minimum guide-to-bone clearance & exact distance from each vertex of the guide to the triangles of the bone \\
+no interpenetration & volume of the exact intersection guide $\cap$ bone (must be zero) \\
+bearing & surface of the guide less than $j + 0.15$~mm from the bone, for the guide and for each half \\
+number of pieces & two halves after the bridges are cut, no useful piece detached \\
+removal without hitting the bone & ray casting along the pins, from 4000 points of each half \\
+removal without hitting the other half & the half slid by 0.25 to 30~mm; less than 0.5~mm³ of overlap = friction \\
+sleeves & material present in the ring of each sleeve; pins outside the path of the blade \\
+neighbours and cartilage & distances from the guide, the pins and the sleeves to the neighbouring bones and the cartilage \\
+blade depth & computed for each slot, from the top of the tower to the hinge or to the opposite cortex \\
+reduction guide & bar at least 4~mm from the corrected bone, parallel sleeves, clearance with the corrected bone and the neighbours \\
+files & STL files read again: watertight and oriented \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{The 2D drawings}
+
+The software also draws two drawings, presented as \textbf{industrial part drawings} (like those of AutoCAD), in SVG, PDF and PNG:
+\begin{itemize}
+  \item the \textbf{generic drawing}: the guide as a principle diagram, its dimensions as symbols ($j$, $e$, $g$, $p$,
+  $s$\ldots) and the table of parameters, with the formulas of the dimensions that follow from the bone
+  (\cref{fig:plan-generique});
+  \item the \textbf{dimensioned drawing of the case}: the guide built for this bone (\cref{fig:plan-guide}). The front view A is
+  taken from the bearing face; the left view B is on its right and the top view C below it (first-angle projection: the views are
+  aligned and keep the same dimensions). The section E-E goes through the sleeves: it shows the holes of the pins, the slots and
+  the blade depth of each slot, from the top of the tower to the stop of the blade. View D shows the reduction guide along the
+  pins, with the pin spacing. An isometric view helps to picture the part.
+\end{itemize}
+Both drawings follow the rules of technical drawing (ISO standards): A3 sheet with frame and zone marks, title block with the logo
+of ECAM, the number of the drawing, the scale and the first-angle projection symbol, parts list (the two halves, the bridges, the
+reduction guide, the pins) linked to the views by numbered marks; thick lines for the edges, thin lines for the dimensions,
+dash-dotted lines for the axes of the pins and the cut planes of the bone; dimensions with filled arrows; hatched cut surfaces.
+The bone is shown in grey, as a neighbouring part. The scale (2:1, 1:1 or 1:2) is the largest one that makes everything fit on the
+sheet; a check dimension of 50~mm makes it possible to check the scale once printed.
+
+The hidden parts are removed with a \textbf{depth buffer} (\emph{z-buffer}) written in numpy: each pixel keeps the nearest
+triangle; only the visible silhouette edges and sharp edges are drawn as vectors. Section E-E is exact: the parts are cut by the
+plane with manifold3d (\code{trim_by_plane}, \code{slice}).
+
+\section{The operating procedure}
+\label{sec:protocole}
+
+The software writes the operating procedure of each case in \fichier{guide.json}, on the dimensioned drawing, and displays it in
+step 14 (\cref{fig:deroule}):
+\begin{enumerate}
+  \item approach: expose the bearing face of the bone over the whole length of the guide;
+  \item fit the cutting guide (it fits in one position only), then drill each pin through its sleeve, marked at the drilling depth
+  given (its tip must just go past the opposite cortex);
+  \item cut through each slot down to the blade depth given (hinge, or opposite cortex); for a complete cut, protect the tissues on
+  the other side (Hohmann retractor);
+  \item cut the two bridges with a pin cutter;
+  \item remove the half named first, then the other one, and the wedge of bone for a closing wedge;
+  \item if the fibula crosses the tibial cut plane, osteotomise it: left intact, it would prevent the correction;
+  \item close (or open) the wedge and, if needed, rotate the distal fragment, until all the pins are parallel; for an opening
+  wedge, the gap to obtain on the entry cortex of the blade is given in millimetres;
+  \item slide the reduction guide onto the four pins until it touches the bone, and keep it pressed against the two fragments;
+  \item fix: provisional pins then plate, or plate slid under the bar if its zone was reserved (\cref{sec:plaque}); finally remove
+  the reduction guide and the pins.
+\end{enumerate}
+
+\fig{deroule_operation.pdf}{The planned sequence of an operation with the two guides. This sequence has not been tried
+yet.}{fig:deroule}
+
+\section{A parametric guide}
+
+The guide is a \textbf{parametric model}, like a CAD part driven by a table: 31 design settings (clearance, thickness, blade, pins,
+bridges, reduction guide, plate\ldots) can be changed in the application, within safety limits; their default values are in
+\fichier{parametres.py} (\cref{ann:parametres}). All the other dimensions follow from the bone: length of the slots, height of the
+towers, extent of the shell, position of the pins. A new CT scan therefore gives a new guide, built with the same rules.
+
+\begin{danslecode}
+\fichier{code_source/etape7_guide.py}: \code{generer()} (entry point), \code{verifier_abord()} (rejection with a reason),
+\code{guide_coupe()} (grid, fields, constraints, isosurface, Booleans, halves), \code{Grille}, \code{distance_signee()},
+\code{DistanceSurface} and \code{dist2_point_triangle()} (exact distance), \code{smin()}, \code{champ_boite_arrondie()},
+\code{champ_cylindre()}, \code{champ_capsule()}, \code{champ_secteur()}, \code{carte_hauteur()}, \code{depouille()},
+\code{ombre()}, \code{EntreOs}, \code{sans_parties_fines()}, \code{isosurface()}, \code{transformation_reelle()},
+\code{os_corrige()}, \code{guide_reduction()}, \code{controles_coupe()}, \code{controles_reduction()}, \code{protocole()},
+\code{assurer_jeu()}, \code{boite_plaque()}. The 2D drawings are made by \fichier{code_source/dessin_guide.py}.
+\end{danslecode}
+
+\begin{landscape}
+\pagestyle{paysage}
+\begin{figure}[p]
+\centering\includegraphics[width=\linewidth, height=0.9\textheight, keepaspectratio]{plan_generique.pdf}
+\caption{The generic drawing of the guide: the parametric model, with its dimensions as symbols, the table of parameters and the
+title block (reduced A3 sheet; the PDF is vector-based, so it is possible to zoom in).}
+\label{fig:plan-generique}
+\end{figure}
+\begin{figure}[p]
+\centering\includegraphics[width=\linewidth, height=0.9\textheight, keepaspectratio]{plan_guide.pdf}
+\caption{The dimensioned drawing produced automatically for a closing wedge guide of the tibia: views A, B and C, section E-E,
+reduction guide D, isometric view, parts list and title block (reduced A3 sheet).}
+\label{fig:plan-guide}
+\end{figure}
+\end{landscape}
+\pagestyle{fancy}

@@ -1,0 +1,171 @@
+\chapter{Step 3: giving each bone a name}
+\label{chap:identification}
+
+\begin{chapeau}
+After the segmentation, each bone has a number. This step gives it a name (femur, tibia, fibula, patella\ldots) with
+simple anatomical rules, and corrects three typical errors of the segmentation: the head of the femur stuck to the
+pelvis, the fibula stuck to the tibia and the fabellae stuck to the femur.
+\end{chapeau}
+
+\section{Describing each segment}
+
+For each segment, the software computes descriptors: its volume, its mean density, its contacts with its neighbours,
+whether it touches the edge of the field of the scanner, and above all its \textbf{shape}, with a principal component
+analysis.
+
+\subsection{Principal component analysis}
+\label{sec:acp}
+
+Let $\vb{p}_1, \ldots, \vb{p}_N$ be the centres of the voxels of the segment (in mm) and $\vb{c}$ their mean. The matrix
+$\mt{X}$ ($N \times 3$) of the centred points, with rows $\vb{p}_i - \vb{c}$, is formed and decomposed into singular
+values:
+\begin{equation}
+  \mt{X} = \mt{U}\,\boldsymbol{\Sigma}\,\mt{V}^{\mathsf T}.
+\end{equation}
+The columns $\vb{v}_1, \vb{v}_2, \vb{v}_3$ of $\mt{V}$ are the principal directions: $\vb{v}_1$ is the direction in
+which the object is the longest. They are also the eigenvectors of the covariance matrix
+$\mt{X}^{\mathsf T}\mt{X}/N$. The points are projected on each direction,
+$t_{ik} = (\vb{p}_i - \vb{c})\cdot\vb{v}_k$, and the length $L_k$ is taken as the distance between the 1st and the 99th
+percentiles (which ignores a few isolated voxels). The \textbf{elongation} is $L_1 / L_2$: a long bone has an elongation
+above 3, a compact bone (patella, bones of the tarsus) below 3.5.
+
+\subsection{Density and objects that are not bone}
+
+A calibration phantom or a rod placed on the table can look like a bone. It is recognised by its inside: measured on the
+inner voxels (the segment eroded by two voxels, to ignore the blurred edges), it is homogeneous (coefficient of
+variation of the HU below 0.2), almost without cancellous bone (less than 8\% of voxels below 600~HU) and \emph{without
+any cavity} to fill. A bone always has a medullary canal or cancellous bone: filling the femur of the greyhound
+increases its volume by 29\%.
+
+\section{The rules, from the safest to the least safe}
+
+\begin{table}[htbp]
+\centering\small
+\caption{The identification rules, in the order in which they are applied.}
+\label{tab:regles-os}
+\begin{tabularx}{\linewidth}{rL{2.6cm}Y}
+\toprule
+& \titrecol{Bone} & \titrecol{Rule} \\
+\midrule
+1 & object that is not bone & homogeneous and dense inside, and no cavity to fill \\
+2 & tibia, fibula & a thin long bone (elongation $\geq 6$), parallel (less than 20\degre) and overlapping at least half of the length, touches a large long bone \\
+3 & femur, pelvis & a sphere (the head of the femur) is found in contact with a large neighbour (\cref{sec:tete}) \\
+4 & knee & the large bone in contact with the widest end of the tibia (the plateau) is the femur, and vice versa \\
+5 & fibula stuck to the tibia & on slices of the tibia, a small separate patch is followed over at least 15\% of the length (\cref{sec:fibula}) \\
+6 & metatarsals & at least three long, thin, parallel and neighbouring bones \\
+7 & tibia (foot alone) & the large bone above the tarsus, if no other rule has found it \\
+8 & talus, calcaneus, tarsus & compact bones linked to the end of the tibia: the talus has the largest contact with the tibia, the calcaneus is the longest \\
+9 & phalanges & beyond the metatarsals \\
+10 & patella, fabellae & small compact bones in contact with the femur; the largest one is the patella \\
+11 & pelvis & large bones linked to the acetabulum by wide contacts \\
+12 & points of the user & rename a segment, or separate it if it contains points with several names \\
+13 & sides & two femurs or two tibias: suffix \code{_gauche} (left) or \code{_droit} (right) depending on $x$ (LPS) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Each name comes with its \textbf{reason}, written in full in the report, for example ``long bone with a thin parallel
+long bone alongside (fibula, segment 7)''. The user can thus check why the software made its decision.
+
+\section{The head of the femur}
+\label{sec:tete}
+
+The hip is the tightest joint: on this CT scan, the head of the femur touches the acetabulum up to 1100~HU, whereas it
+already comes away from the neck near 900~HU. No threshold gives it back to the femur. But the joint space stays
+visible: it is a dark line of 1 to 2 voxels between two dense zones.
+
+\subsection{Revealing the joint space}
+
+A grey-level \emph{morphological closing}, with a ball of radius $\rho = 1$~mm, replaces each value by the minimum of the
+neighbouring maxima: it ``fills'' the narrow valleys. The difference between the closed image and the original image,
+called the \emph{black top-hat},
+\begin{equation}
+  V(\vb{x}) = (I \bullet B_\rho)(\vb{x}) - I(\vb{x}),
+\end{equation}
+is large exactly in the valleys that are narrower than the ball. The voxels that are kept are those where $V > 250$~HU
+and where the image exceeds 150~HU (to discard the layers of fat between the muscles), near the contact between femur
+and pelvis.
+
+\subsection{Fitting a sphere with RANSAC}
+
+These points draw a portion of a sphere, mixed with other valleys. The sphere is searched for with the \textbf{RANSAC}
+method \cite{fischler1981} (\cref{fig:ransac}):
+\begin{enumerate}
+  \item draw 4 points at random and compute the sphere that goes through them;
+  \item keep this sphere only if its radius is plausible (4 to 20~mm, from a miniature dog to a giant dog);
+  \item count the points less than 0.6~mm from the sphere (the \emph{inliers});
+  \item repeat 4000 times and keep the sphere that has the most inliers;
+  \item refine it by least squares on its inliers (three times).
+\end{enumerate}
+
+\fig[0.9]{ransac_cercle.pdf}{The principle of RANSAC, shown in 2D with a circle: a random trial is supported by few
+points; the best trial, once refined, finds the curve again despite the stray points.}{fig:ransac}
+
+\textbf{The sphere by least squares.} A point $\vb{p}$ is on the sphere of centre $\vb{c}$ and radius $r$ if
+$\norm{\vb{p} - \vb{c}}^2 = r^2$. Expanding gives:
+\begin{equation}
+  \tcbhighmath{\norm{\vb{p}}^2 = 2\,\vb{c}\cdot\vb{p} + s, \qquad s = r^2 - \norm{\vb{c}}^2.}
+  \label{eq:sphere}
+\end{equation}
+This equation is \emph{linear} in $(\vb{c}, s)$. With 4 points, it is a $4 \times 4$ system; with $N$ points, the system
+$[\,2\vb{p}_i^{\mathsf T}\ \ 1\,]\,(\vb{c}, s)^{\mathsf T} = \norm{\vb{p}_i}^2$ is solved in the least squares sense,
+then $r = \sqrt{s + \norm{\vb{c}}^2}$.
+
+\begin{exemple}[title={Worked example: how many trials?}]
+If a fraction $w$ of the candidate points is on the sphere, the probability that a draw of 4 points contains only good
+points is $w^4$. To find at least one good draw with a probability $P$, the number of trials needed is
+$n = \ln(1 - P) / \ln(1 - w^4)$. With $w = 0.3$ and $P = 0.999$: $n \approx 850$. The 4000 trials of the software leave a
+wide margin.
+\end{exemple}
+
+\subsection{Checking the sphere, then separating}
+
+A real femoral head is covered with points in many directions. The \textbf{coverage} is measured: the fraction of 200
+directions evenly spread over the sphere (Fibonacci directions, $\phi_g = \arccos(1 - 2g/200)$,
+$\lambda_g = \pi(1 + \sqrt5)\,g$) that have an inlier within 25\degre. The sphere is accepted if it has at least 150
+inliers and a coverage of at least 40\%.
+
+The femur + pelvis zone is then redistributed by a new region growing: ``femur'' seed inside the sphere (radius
+$- 1$~mm), ``pelvis'' seed beyond it (radius $+ 1$~mm). The boundary falls in the joint space. The centre and the radius
+are written in \fichier{reperes_auto.mrk.json}, in the Markups format of 3D Slicer.
+
+\begin{exemple}
+Greyhound: sphere of radius 12.6~mm, supported by 2055 points, coverage 68\%.
+\end{exemple}
+
+\section{The fibula stuck to the tibia}
+\label{sec:fibula}
+
+At both ends of the lower leg, the fibula touches the tibia; in the middle, it is separate from it. The software cuts the
+``tibia'' segment into 2~mm slices perpendicular to its main axis. On each filled slice, it looks for a small separate
+patch: at least 3~mm² and less than 20\% of the area of the tibia (on the greyhound: 17~mm² against 300~mm²). It keeps
+the longest run of slices where the patch exists and moves by less than 3~mm from one slice to the next. If this run
+covers at least 15\% of the length (45\% on the greyhound), the patches are used as the ``fibula'' seed, the large areas
+as the ``tibia'' seed, and a region growing redistributes the segment. A safeguard cancels the separation if the fibula
+obtained is implausible (less than 2\% or more than 25\% of the volume of the tibia, or less than 40\% of its length).
+
+\section{The fabellae and the other corrections}
+
+\begin{itemize}
+  \item \textbf{Fabellae.} Too small to have their own seed, they stay stuck to the femur. The femur is segmented again
+  with seeds three times finer; only the small compact pieces with little contact ($c^* < 1.5$, less than 5\% of the
+  femur) become fabellae. On the greyhound: 0.43~cm³.
+  \item \textbf{Talus fused with a ray of the foot.} An elongated segment that touches the leg is not a pure metatarsal
+  (a metatarsal never touches the tibia): it is cut again more finely.
+  \item \textbf{Detached pieces.} A named bone must be in one piece: a detached piece is given back to the bone it was
+  cut from if it touches it over a whole section ($c^* \geq 3$), otherwise it becomes a separate segment.
+\end{itemize}
+
+\section{The corrections of the user}
+
+In the \ui{CT segmentation} tab, the user can \ui{Rename} a segment or \ui{Separate} it by clicking points on the slices.
+Each point has a name; it is saved in \fichier{resultats/<series>/graines.json} and applied again at each calculation.
+If a segment contains points with several names, a region growing starts from balls of 2.5~mm around the points and
+redistributes the segment, one label per name.
+
+\begin{danslecode}
+\fichier{code_source/etape3_identification.py}: \code{decrire()} (descriptors, PCA), \code{identifier()} (the 13 rules,
+in order), \code{tete_femorale()} and \code{ajuster_sphere()} (top-hat, RANSAC, coverage), \code{separer_fibula()},
+\code{points_par_etiquette()} and \code{separer_par_points()} (points of the user), \code{nettoyer_morceaux()},
+\code{nommer_cotes()}.
+\end{danslecode}

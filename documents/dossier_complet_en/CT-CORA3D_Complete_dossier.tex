@@ -1,0 +1,216 @@
+% =====================================================================================================================
+% CT-CORA3D: complete project dossier (from the state of the art to the code), English version
+% Compilation: bash build.sh   (or: xelatex three times on this file)
+% To add the members of the team or the supervisors: change the commands below.
+% =====================================================================================================================
+\documentclass[11pt, a4paper, oneside, openany]{report}
+\input{preamble}
+
+\newcommand{\auteurs}{Dorian Verstappen}
+\newcommand{\formation}{Master in Health Engineering · ECAM Brussels}
+\newcommand{\equipe}{PMD2 project}
+\newcommand{\referent}{Clinical reference: Anas, veterinary surgeon}
+\newcommand{\dateversion}{November 2026}
+
+\begin{document}
+
+% --------------------------------------------------------------------------------------------------- cover
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[nuit] (current page.south west) rectangle (current page.north east);
+  % light halo behind the guide, then the 3D render over the whole height of the page
+  \shade[inner color=halo, outer color=nuit] ([xshift=-4.7cm, yshift=-13.4cm]current page.north east) circle (9.6cm);
+  \node[anchor=north west, inner sep=0pt] at ([xshift=6.2cm]current page.north west)
+    {\includegraphics[height=\paperheight]{rendu_couverture.png}};
+  % title
+  \node[anchor=north west, inner sep=0pt, text width=8.7cm]      % (align=left would force hyphenation)
+    at ([xshift=2.1cm, yshift=-2.7cm]current page.north west)
+    {\raggedright{\fontsize{8.8}{11}\selectfont\color{accentclair}\etiquette{Complete project dossier}}\par\vspace{16pt}
+     {\policegrasse\fontsize{40}{44}\selectfont\color{white}CT-CORA3D}\par\vspace{14pt}
+     {\color{accent}\rule{2.6cm}{2.6pt}}\par\vspace{16pt}
+     {\sffamily\bfseries\fontsize{17}{22}\selectfont\color{white}From the CT scan to the printable cutting guide}\par
+     \vspace{9pt}
+     {\sffamily\fontsize{12.5}{17}\selectfont\color{white!78!nuit}Planning the correction of a deformed\\bone in 3D
+      in the dog}\par};
+  % the chain in four stages
+  \foreach \k in {1,...,4} \coordinate (e\k) at ([xshift=2.45cm, yshift=-12.6cm-(\k-1)*1.5cm]current page.north west);
+  \draw[white!30!nuit, line width=1pt] (e1) -- (e4);
+  \foreach \k/\t in {1/DICOM CT scan of the leg, 2/3D bones and anatomical landmarks, 3/CORA planning in 3D,
+                     4/Cutting and reduction guides} {
+    \node[circle, draw=accentclair, line width=1pt, fill=nuit, text=white, minimum size=21pt, inner sep=0pt,
+          font=\policegrasse\fontsize{9}{9}\selectfont] (n\k) at (e\k) {\k};
+    \node[anchor=west, inner sep=0pt, text=white!88!nuit, font=\policemoyenne\fontsize{11.5}{14}\selectfont]
+      at ([xshift=11pt]n\k.east) {\t};
+  }
+  % author
+  \node[anchor=south west, inner sep=0pt, text width=10.5cm]
+    at ([xshift=2.1cm, yshift=2.3cm]current page.south west)
+    {\raggedright{\sffamily\bfseries\fontsize{15}{19}\selectfont\color{white}\auteurs}\par\vspace{6pt}
+     {\sffamily\fontsize{10}{14.5}\selectfont\color{white!78!nuit}\formation\\\equipe{} · \referent}\par
+     \vspace{12pt}
+     {\color{white!25!nuit}\rule{10.5cm}{0.5pt}}\par\vspace{7pt}
+     {\sffamily\fontsize{8.6}{11}\selectfont\color{white!58!nuit}Research prototype, not clinically validated ·
+      \dateversion}\par};
+\end{tikzpicture}
+\end{titlepage}
+
+\pagenumbering{roman}
+\setcounter{page}{2}
+
+% --------------------------------------------------------------------------------------------------- abstract
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\markboth{Abstract}{}
+
+When the femur or the tibia of a dog grows crooked, the surgeon can cut the bone, straighten it and fix it: this is a
+\emph{corrective osteotomy}. To know where to cut and by how much to straighten, they apply Paley's CORA method, today
+by drawing lines by hand on two radiographs. This preparation takes a long time, and a radiograph shows the torsion of
+the bone badly.
+
+CT-CORA3D does this whole chain with a software program, from the CT scan of the leg. It reads the DICOM images,
+isolates each bone in 3D, names it, makes a watertight 3D file from it, then finds about thirty anatomical landmarks
+on the femur and tibia on its own. It measures the joint angles and computes in 3D the CORA, the true angle of the
+deformity and the correction, torsion included. It then chooses a surgical strategy (opening or closing wedge, level
+of the cut, hinge, pins) and explains each choice. Finally, it builds two parts ready to print: a cutting guide moulded
+on the bone, whose slots guide the saw and whose sleeves guide the pins, and a reduction guide that holds the fragments
+in the planned corrected position during the fixation. All of this fits in a desktop application with two tabs, for Mac
+and Windows.
+
+We tested the software on simulated deformities whose answer we knew: the angle of the deformity is recovered to within
+one hundredth of a degree, and several simulation campaigns (606 strategies, then almost 1,800 guides) pass all the
+automatic checks. The guides still have to be printed and tried on printed bones, and our plans have to be compared
+with those of a surgeon on real patients.
+
+This document explains the whole project, from A to Z: the medical notions, the state of the art, each calculation,
+each file of the code, the tests and the limits.
+
+% --------------------------------------------------------------------------------------------------- reading guide
+\chapter*{How to read this document}
+\addcontentsline{toc}{chapter}{How to read this document}
+\markboth{How to read this document}{}
+
+\begin{chapeau}
+This dossier is long, because it aims to explain everything. It is not necessary to read it all. Each chapter starts
+with a short paragraph like this one, which says what it contains, and often ends with a \emph{Key point} box.
+\end{chapeau}
+
+\section*{Where to start}
+
+\begin{tcbraster}[raster columns=2, raster equal height, raster column skip=10pt, raster row skip=10pt,
+  raster before skip=0.5em, raster after skip=0.7em]
+\begin{carte}{\faUserMd}{Veterinary surgeon}
+\Cref{chap:notions,chap:etat} (notions, state of the art), \cref{sec:strategie} (surgical strategy),
+\cref{sec:protocole} (operating procedure) and \cref{chap:limites} (limits).
+\end{carte}
+\begin{carte}{\faChalkboardTeacher}{Teacher, member of the jury}
+The abstract, \cref{chap:intro,chap:etat}, \cref{chap:validation} (results) and \cref{chap:limites}.
+\end{carte}
+\begin{carte}{\faUserGraduate}{Student taking over the project}
+Everything, in order; then \cref{ann:code}, which describes the code file by file.
+\end{carte}
+\begin{carte}{\faLaptopCode}{Developer in a hurry}
+\Cref{chap:chaine} (overview), \cref{chap:application} (application), \cref{ann:code} and \cref{ann:commandes}
+(commands).
+\end{carte}
+\end{tcbraster}
+
+On the right edge of the pages, a tab gives the number of the chapter (in blue) or the letter of the appendix (in
+orange). In the PDF version, each reference (chapter, figure, equation, publication) is a clickable link.
+
+\section*{The boxes}
+
+\begin{aretenir}
+The main idea of a section, in a few lines.
+\end{aretenir}
+\begin{danslecode}
+The file and the function that do what has just been explained, for example \fichier{etape2_segmentation.py}, function
+\code{croissance()}. The paths are relative to the folder \fichier{CT-CORA3D/}. The names of the files, functions and
+variables are in French in the code: they are kept as they are, and \fichier{code_source/README.md} gives a glossary.
+\end{danslecode}
+\begin{exemple}
+A calculation done with numbers, often those of the greyhound of the project.
+\end{exemple}
+\begin{attention}
+A pitfall, a limit, or a mistake that we made and then corrected.
+\end{attention}
+\begin{pourquoi}
+The reason for a design choice, when several solutions were possible.
+\end{pourquoi}
+The most important formulas are framed in orange, like this one:
+\begin{equation*}
+  \tcbhighmath{\tan^2\theta = \tan^2 F + \tan^2 S.}
+\end{equation*}
+
+\section*{Notations}
+
+Vectors are in bold ($\vb{u}$, $\vb{v}$), points in capital letters ($C$, $H$), matrices in bold capitals ($\mt{R}$).
+Lengths are in millimetres and angles in degrees, except in the rotation formulas (radians). The dot product is written
+$\vb{a}\cdot\vb{b}$ and the cross product $\vb{a}\times\vb{b}$. The names of files are written
+\fichier{like_this.py}, the names of functions \code{like_this()} and the labels of the interface \ui{in quotation
+marks}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{2.6cm}Y}
+\toprule
+\titrecol{Symbol} & \titrecol{Meaning} \\
+\midrule
+$X$, $Y$, $Z$ & frame of the bone: $X$ lateral, $Y$ proximal (towards the top of the bone), $Z$ caudal (backwards) \\
+$\vb{u}$, $\vb{v}$ & directions of the axes of the proximal and distal segments, pointing distally \\
+$C$ & the CORA (centre of rotation of angulation) \\
+$\theta$ & true angle of the deformity (in 3D) \\
+$F$, $S$ & frontal (front view) and sagittal (side view) components of the deformity \\
+$\vb{k}$ & axis of correction (ACA); $\vb{b}$: normal of the bisector plane; $\vb{c}$: transverse bisector \\
+$H$ & the hinge; $h$: its depth in the cortex; $D$: distance from the hinge to the entry cortex \\
+$\mt{R}$, $\mt{T}$ & $3\times3$ rotation, $4\times4$ rigid transformation (rotation and translation) \\
+$d(\vb{x})$ & signed distance from a point to the surface of the bone (negative inside the bone) \\
+$j$, $e$, $g$ & clearance between the bone and the guide, thickness of the shell, guiding height of the slots \\
+HU & Hounsfield unit (density seen by the scanner) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\tabledesmatieres
+
+\clearpage
+\pagenumbering{arabic}
+
+% =================================================================================================================
+\partie{The problem and what is known}{Why the bone of a dog grows crooked, how the surgeon corrects it today, and
+what the publications that are useful to the project say.}
+\input{chapters/01_introduction}
+\input{chapters/02_notions}
+\input{chapters/03_state_of_the_art}
+
+\partie{From the CT scan to the guide: the methods and the calculations}{Each step of the software, in order: reading
+the CT scan, separating and naming the bones, making the surfaces, finding the landmarks, planning the correction in 3D,
+then building the cutting guide. Each calculation is explained and proved.}
+\input{chapters/04_pipeline}
+\input{chapters/05_reading}
+\input{chapters/06_segmentation}
+\input{chapters/07_identification}
+\input{chapters/08_meshing}
+\input{chapters/09_landmarks}
+\input{chapters/10_planning}
+\input{chapters/11_guides}
+
+\partie{The software, the tests and what comes next}{How the calculations become a desktop application, how we checked
+the results, and what remains to be done before any clinical use.}
+\input{chapters/12_application}
+\input{chapters/13_validation}
+\input{chapters/14_limits}
+
+\clearpage                       % the last page of chapter 14 keeps its tab
+\appendix
+\annexetrue
+\partieannexes{The code file by file, all the parameters, the format of the prescription, a glossary, the useful
+commands and the bibliography.}
+\input{chapters/A_code}
+\input{chapters/B_parameters}
+\input{chapters/C_prescription}
+\input{chapters/D_glossary}
+\input{chapters/E_commands}
+\renewcommand{\etiquettesansnumero}{References}
+\input{chapters/bibliography}
+
+\end{document}

@@ -1,0 +1,207 @@
+\chapter{The application}
+\label{chap:application}
+
+\begin{chapeau}
+This chapter explains how the calculation steps become a desktop application: the layers of the software, the local server, the
+interface, the window, the standalone application, how to run it on Mac and on Windows, and the files that it produces.
+\end{chapeau}
+
+\section{From calculation steps to an application}
+
+The files \fichier{etape1} to \fichier{etape7} remain ordinary Python modules, which can be used on the command line. The
+application adds three layers around them, without rewriting them (\cref{fig:architecture}):
+\begin{enumerate}
+  \item a \textbf{local server} (\fichier{application/serveur.py}) that imports the modules and calls them on request;
+  \item a \textbf{web interface} (HTML and JavaScript) that sends the clicks of the user to the server and displays the results;
+  \item a \textbf{native window} (\fichier{application/fenetre.py}) that displays this interface as a real application, with its
+  name and icon.
+\end{enumerate}
+Finally, \textbf{PyInstaller} can pack everything into a single program, with Python and all the libraries.
+
+\fig{architecture_application.pdf}{The organisation of the software: everything stays on the computer.}{fig:architecture}
+
+\section{The local server}
+\label{sec:serveur}
+
+\subsection{The principle}
+
+The server is a small web server, built with the \code{http.server} module of Python. It only listens to the address
+\code{127.0.0.1}: it can only be reached from the computer itself, and nothing goes through the Internet. It chooses a free port
+when it starts. Each button of the interface corresponds to an address (\cref{tab:api}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{The main addresses of the server.}
+\label{tab:api}
+\begin{tabularx}{\linewidth}{L{4.2cm}Y}
+\toprule
+\titrecol{Address} & \titrecol{Role} \\
+\midrule
+\code{/api/action} & starts a calculation: \code{inventaire}, \code{ouvrir}, \code{segmenter}, \code{nommer},
+\code{separer}, \code{oublier}, \code{guide} \\
+\code{/api/etat} & gives the progress of the current calculation (step, log, error, result) \\
+\code{/api/serie}, \code{/api/coupe} & describes the open series; returns a slice of the CT scan as an image, with coloured bones \\
+\code{/api/point}, \code{/api/maillage} & value under the cursor; 3D mesh of a bone \\
+\code{/api/cora/cas}, \code{/api/cora/os}, \code{/api/cora/maillage} & the bone to plan, its landmarks and its mesh in the bone frame \\
+\code{/api/cora/guide}, \code{/api/cora/guide/fichier} & the result of step 7 and its files (display, download) \\
+\code{/api/choisir_dossier}, \code{/api/montrer} & choose a folder of CT scans; open the folder of the results \\
+\code{/api/quitter} & stop the server \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{One calculation at a time, in the main thread}
+
+On macOS, the VTK library must run in the main thread of the program. The calculations are therefore run there, one at a time; the
+HTTP server runs next to it and only reads (slices, meshes, files). When the user clicks on \ui{Segment the series}, the request is
+put in a queue, the server answers at once, and the interface queries \code{/api/etat} several times per second to display the
+progress (\cref{fig:parcours}). During a calculation, the server prevents the computer from going to sleep.
+
+\fig[0.72]{parcours_requete.pdf}{The path of a request, from the click to the result.}{fig:parcours}
+
+For example, the function \code{segmenter()} of the server applies the settings chosen in the interface (threshold, smoothing) to the
+parameters of \fichier{parametres.py}, calls \code{lancer_tout.traiter()}, that is, \textbf{the same steps 1 to 6 as on the command
+line}, then restores the original parameters and keeps the result in memory.
+
+\section{The interface}
+
+\subsection{Tab 1 · CT segmentation}
+
+The list of the series found, the slices of the CT scan (axial, coronal, sagittal) with the bones in colour, the bones in 3D and the
+list of the bones with their name, their volume and the reason for this name (\cref{fig:capture-segmentation}). A bone can be renamed
+(\ui{Rename}) or separated by clicking points (\ui{Separate…}). The card \ui{Bone to plan (CORA)} suggests the complete bone of the
+series, with a button that opens it in the second tab.
+
+\fig{capture_segmentation.png}{The \ui{CT segmentation} tab with a segmented series: slices of the CT scan, bones in 3D and list of
+the bones found.}{fig:capture-segmentation}
+
+\subsection{Tab 2 · CORA planning}
+
+Two sources: the \textbf{segmented bone} (the one of the open series) or the \textbf{synthetic bone}. A panel on the left is used to
+choose the reference (normal values or bone before the deformity), a test deformity, one of the 27 clinical presets, the strategy
+(type of wedge, level of the cut, depth of the hinge, pins) and the 31 settings of the guide. In the centre, the 3D view (Three.js);
+on the right, the text of the current step, among the 14 steps (\cref{tab:13etapes}). In step 14, the button \ui{Build the 3D guides}
+sends the prescription to the server, which starts step 7.
+
+\begin{pourquoi}
+\textbf{Why a single HTML file?} The JavaScript modules of \fichier{code_source/cora/app/} are assembled by
+\fichier{code_source/cora/build_app.py} into a single file, \fichier{application/interface/cora/index.html}, with Three.js, the fonts
+and the data of the synthetic bone. It opens without Internet and without installation. In return, \fichier{build_app.py} has to be
+run again after each change of the JavaScript.
+\end{pourquoi}
+
+\subsection{3D on demand}
+
+The 3D views are redrawn only when something changes (rotation, slider, step). At rest, the application computes no image: the
+processor stays free and the computer does not heat up.
+
+\section{The native window}
+
+\fichier{application/fenetre.py} uses the \textbf{pywebview} library, which displays a web page in a window of the system: the WebKit
+engine (the one of Safari) on macOS, WebView2 (the one of Edge) on Windows. The application thus has its name and icon in the Dock or
+the taskbar, its own menus and ``Save as'' dialogs for the exports. If pywebview cannot be installed, the application opens in a
+window of Chrome or Edge.
+
+\section{The standalone application}
+
+So that a user has nothing to install, PyInstaller copies Python, all the libraries and the code into an application of about 500~MB
+(800~MB before 01/12/2026: the 3D previews in PNG now use the numpy rendering engine of the 2D drawings, and no longer pyvista, which
+brought in the whole VTK library). At start-up, a single executable starts \textbf{two processes}: the window, and the calculation
+server (the same executable, run with the option \code{--serveur}). On macOS, the window (Cocoa) and the calculations (VTK) both
+require the main thread: two processes separate them. Closing the window stops the server, after the current calculation.
+
+\begin{attention}
+The standalone application contains a \textbf{frozen copy} of the code: it has to be rebuilt after each change
+(\fichier{application/lanceurs/creer_app_autonome.sh} on Mac, about 3 minutes; \fichier{creer_app_windows.bat} on Windows, about 10
+minutes the first time).
+\end{attention}
+
+\section{Running the software}
+\label{sec:lancer}
+
+\begin{table}[htbp]
+\centering\small
+\caption{The ways to run CT-CORA3D.}
+\label{tab:lancer}
+\begin{tabularx}{\linewidth}{L{3.2cm}Y}
+\toprule
+\titrecol{System} & \titrecol{How} \\
+\midrule
+macOS (recommended) & \fichier{~/Applications/CT-CORA3D.app}: standalone application \\
+macOS (development) & \fichier{CT-CORA3D.app} in the project folder: small launcher that uses the Python of the computer \\
+Windows (development) & \texttt{Run on Windows.bat}: a first version was tried successfully on a Windows PC on 04/11/2026; the current one (21/12/2026) remains to be tried \\
+Windows (standalone) & shortcut created by \fichier{application/lanceurs/creer_app_windows.bat} (recipe written, not built yet) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The first time, the development launchers create a Python environment specific to the computer, outside OneDrive
+(\texttt{\textasciitilde/Library/Application Support/\allowbreak CTCORA3D/venv} on Mac,
+\texttt{\%LOCALAPPDATA\%\textbackslash{}CTCORA3D\textbackslash{}venv} on Windows), install the libraries in it (a few minutes,
+Internet needed), then pywebview. The next times, it takes a few seconds: the launcher only checks that the libraries are present,
+without loading them (0.02~s).
+
+\subsection{From GitHub}
+
+The code is versioned in a \textbf{public} GitHub repository: anyone can get it (\code{git clone}), install Python 3.12 and run the
+application as above. The DICOM CT scans are not in the repository (they are too heavy): they have to be placed in the folder
+\fichier{dicom/} of \fichier{CT-CORA3D/}, or chosen with the button \ui{Change folder…}. A file \fichier{.gitattributes} imposes the
+Windows line endings on the \fichier{.bat} files: without it, a \fichier{.bat} obtained from GitHub can fail on Windows.
+
+\section{The files produced}
+
+\begin{table}[htbp]
+\centering\small
+\caption{The content of \fichier{resultats/<series>/}.}
+\label{tab:fichiers}
+\begin{tabularx}{\linewidth}{L{4.6cm}Y}
+\toprule
+\titrecol{File} & \titrecol{Content} \\
+\midrule
+\fichier{femur.stl}, \fichier{tibia.stl}\ldots & one watertight mesh per bone, in millimetres, scanner frame \\
+\fichier{segmentation.seg.nrrd} & all the labels, with names and colours (opens in 3D Slicer) \\
+\fichier{rapport.md}, \fichier{rapport.json} & the report of the segmentation \\
+\fichier{apercu_3d.png}, \fichier{apercu_coupes.png} & check images \\
+\fichier{reperes_auto.mrk.json} & the head of the femur, in the format of 3D Slicer \\
+\fichier{cora_<bone>.json}, \fichier{.bin}, \fichier{.png} & frame, side, landmarks, angles, torsion; mesh in the bone frame \\
+\fichier{cora_cas.json} & the bone to plan and the reason for the choice \\
+\fichier{guide_<bone>_<wedge>/} & \fichier{guide_coupe.stl} (cutting guide) and \fichier{guide_reduction.stl} (reduction guide), to print; \fichier{guide_coupe_scanner.stl}, \fichier{os_corrige.stl} (corrected bone), \fichier{prescription.json}, \fichier{guide.json} (checks, operating procedure), 2D drawings \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+There is no database: to save a case, it is enough to copy its folder. The log of the application is in
+\fichier{~/Library/Logs/CTCORA3D.log} (Mac) or \texttt{\%LOCALAPPDATA\%\textbackslash{}CTCORA3D\textbackslash{}CTCORA3D.log}
+(Windows).
+
+\section{Performance}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Measurements on the development Mac, before and after the work on the fluidity of the application (22/10/2026). The results of
+the guides are identical bit for bit.}
+\label{tab:perf}
+\begin{tabularx}{\linewidth}{Yrr}
+\toprule
+\titrecol{Measurement} & \titrecol{Before} & \titrecol{After} \\
+\midrule
+complete guide (tibia, closing wedge, guide v3 with lock, 2D drawings) & 86.5~s & 23.5~s \\
+\quad including 2D drawings & 49.8~s & 6.2~s \\
+loading of the libraries of the server & 2.1~s & 0.9~s \\
+check of the environment by the launchers & 1.5 to 2.6~s & 0.02~s \\
+3D view at rest (images computed per second) & 60 & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The gains come from simple choices: 2D drawings made with a depth buffer in numpy, neighbour searches on all the cores of the
+processor, and loading of only the VTK classes that are used (\fichier{vtk_leger.py}). Since the simplification of the guide
+(06/11/2026), a complete guide with its drawings takes 5 to 11~s. The complete segmentation of the largest series of the greyhound (728
+slices) takes 48~s; its longest part is the region growing of SimpleITK (10~s).
+
+\begin{danslecode}
+\fichier{application/serveur.py} (server, actions, addresses), \fichier{application/fenetre.py} (native window),
+\fichier{application/ct_cora3d_app.py} (entry point of the standalone application), \fichier{application/interface/} (tabs),
+\fichier{application/lanceurs/} (making of the applications), \fichier{application/lancer_mac.sh} and
+\texttt{Run on Windows.bat} (development launchers).
+\end{danslecode}

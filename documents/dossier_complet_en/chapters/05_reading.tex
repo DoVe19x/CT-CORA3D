@@ -1,0 +1,114 @@
+\chapter{Step 1: reading the CT scan}
+\label{chap:lecture}
+
+\begin{chapeau}
+This step turns a folder of DICOM files into a 3D volume in Hounsfield units, and computes the matrix that gives the
+position of each voxel in millimetres. It makes the same checks as the DICOM module of 3D Slicer.
+\end{chapeau}
+
+\section{Finding the series}
+
+A folder brought by the surgeon can contain several examinations, several series, subfolders, files without an
+extension and files that are not images (reports, \fichier{DICOMDIR}). The software:
+\begin{enumerate}
+  \item goes through the whole folder, subfolders included, and keeps the files whose header is DICOM;
+  \item reads only the header (not the pixels), which is fast;
+  \item discards what is not a slice image (no position or no orientation);
+  \item groups the files by series (\code{SeriesInstanceUID}) and gives each series a safe folder name (lower case,
+  digits, hyphens), taken from the name of the folder.
+\end{enumerate}
+
+\section{Putting the slices in the right order}
+
+The files of a series are not always named in order, and the field \code{InstanceNumber}, which gives the number of the
+image, is not reliable. The software therefore sorts the slices \textbf{by their position in space}. Let $\vb{r}$ and
+$\vb{c}$ be the directions of the rows and columns of the image (the two triplets of \code{ImageOrientationPatient}).
+The normal to the slices is
+\begin{equation}
+  \vb{n} = \vb{r} \times \vb{c}.
+\end{equation}
+Slice $k$, whose first pixel is at $\vb{P}_k$ (\code{ImagePositionPatient}), is at the distance
+$d_k = \vb{P}_k \cdot \vb{n}$ along this normal. Sorting the slices means sorting the $d_k$.
+
+\section{Checking the geometry}
+
+Before the pixels are read, several checks prevent a wrong volume:
+\begin{itemize}
+  \item \textbf{a single orientation}: the slices whose orientation differs from the most frequent one (within
+  $10^{-3}$) are discarded. They are usually the localisation images, such as the topogram (\cref{sec:topogramme});
+  \item \textbf{no duplicate}: if two slices are at the same position, the second one is discarded;
+  \item \textbf{regular spacing}: the step is $\Delta = \operatorname{median}(d_{k+1} - d_k)$; if a gap differs from it
+  by more than 5\%, slices are probably missing;
+  \item \textbf{thickness}: above 1~mm, a warning is given, because the accuracy of the surfaces suffers.
+\end{itemize}
+
+If the spacing is irregular, the volume is resampled on a regular grid of step $\Delta$, by linear interpolation
+between the two neighbouring slices:
+\begin{equation}
+  I(d) = (1 - w)\, I_k + w\, I_{k+1},
+  \qquad
+  w = \frac{d - d_k}{d_{k+1} - d_k},
+  \qquad d_k \le d \le d_{k+1}.
+\end{equation}
+
+\section{Converting to Hounsfield units}
+
+Each stored pixel (\emph{stored value}, SV) becomes a value in HU with the rule given in the header:
+\begin{equation}
+  \tcbhighmath{\mathrm{HU} = \mathrm{SV} \times \texttt{RescaleSlope} + \texttt{RescaleIntercept}.}
+\end{equation}
+The volume is kept as 16-bit integers (from $-32\,768$ to $32\,767$), which is enough and halves the memory compared
+with real numbers. If pydicom cannot decode a compressed image, the software reads it again with SimpleITK.
+
+\section{From the voxel index to millimetres}
+\label{sec:affine}
+
+This is the most important calculation of the step: everything that follows (STL, landmarks, guides) depends on it. The
+voxel of indices $(i, j, k)$ (column, row, slice) is at the point
+\begin{equation}
+  \begin{pmatrix} x \\ y \\ z \\ 1 \end{pmatrix}
+  = \underbrace{\begin{pmatrix}
+    \Delta_c\, r_x & \Delta_r\, c_x & \delta_x & P_{0,x} \\
+    \Delta_c\, r_y & \Delta_r\, c_y & \delta_y & P_{0,y} \\
+    \Delta_c\, r_z & \Delta_r\, c_z & \delta_z & P_{0,z} \\
+    0 & 0 & 0 & 1
+  \end{pmatrix}}_{\mt{A}}
+  \begin{pmatrix} i \\ j \\ k \\ 1 \end{pmatrix},
+  \qquad
+  \boldsymbol{\delta} = \frac{\vb{P}_{N-1} - \vb{P}_0}{N - 1},
+  \label{eq:affine}
+\end{equation}
+where $\Delta_c$ is the distance between two columns and $\Delta_r$ the distance between two rows (\code{PixelSpacing}
+gives $[\Delta_r, \Delta_c]$, in this order), $\vb{P}_0$ the position of the first voxel and $\boldsymbol{\delta}$ the
+real step from one slice to the next, computed with the first and the last slice.
+
+\begin{pourquoi}
+We could take $\boldsymbol{\delta} = \Delta\,\vb{n}$. But if the gantry of the scanner was tilted (\emph{gantry tilt}),
+the slices slide relative to each other and the step is not parallel to the normal. With $\boldsymbol{\delta}$ measured
+on the positions, the matrix stays exact. The tilt is
+$\arccos\bigl(\abs{\boldsymbol{\delta}\cdot\vb{n}} / \norm{\boldsymbol{\delta}}\bigr)$; above 0.5\degre, the software
+reports it.
+\end{pourquoi}
+
+The reverse operation, from millimetres to indices, solves the linear system
+$(i, j, k)^{\mathsf T} = \mt{A}_{3\times3}^{-1}\,(\vb{p} - \vb{P}_0)$. The indices obtained can be fractional: the
+value is then interpolated between the voxels.
+
+\begin{exemple}
+Knee-to-ankle series of the greyhound: 748 slices of $512 \times 512$ pixels, voxel of
+$0.625 \times 0.56 \times 0.56$~mm, that is, a volume of $467 \times 287 \times 287$~mm and 196 million voxels (392~MB
+in 16-bit integers). Gantry not tilted.
+\end{exemple}
+
+\begin{danslecode}
+\fichier{code_source/etape1_lecture_dicom.py}: \code{inventaire()} finds and groups the series; \code{charger()} sorts,
+checks, reads, converts to HU and builds the matrix $\mt{A}$ (class \code{Volume}, with \code{vers_lps()} and
+\code{vers_indices()}); \code{lire_pixels()} applies \code{RescaleSlope} and \code{RescaleIntercept}. Settings in
+\fichier{parametres.py}: \code{EPAISSEUR_MAX_MM}, \code{TOLERANCE_ESPACEMENT}, \code{TOLERANCE_ORIENTATION}.
+\end{danslecode}
+
+\begin{attention}[title={Personal data}]
+The DICOM header often contains the name of the animal, sometimes the name of the owner, and an identifier. The
+inventory reads them to display the list of series, but the software never writes them to a file
+(\cref{sec:securite}). It is still better to anonymise the CT scans before importing them.
+\end{attention}

@@ -1,0 +1,53 @@
+\chapter{Glossary}
+\label{ann:glossaire}
+
+\begin{description}[style=nextline, leftmargin=1.2em, font=\sffamily\bfseries\color{titre}, itemsep=0.25em]
+  \item[ACA] Angulation correction axis: axis around which the distal fragment is rotated to correct the angle. It must lie on the
+  transverse bisector of the CORA.
+  \item[Anatomical axis, mechanical axis] Axis that follows the middle of the shaft; axis that joins the centres of the two joints.
+  \item[Anteversion] Torsion of the femur: angle between the axis of the neck and the line that goes behind the condyles.
+  \item[Apex] Top of the curve of a deformed bone.
+  \item[Approach (surgical approach)] Path by which the surgeon reaches the bone, through the skin and the muscles.
+  \item[Blade depth] Distance, measured on the blade, from the top of the tower of the guide to the hinge (or to the opposite cortex); the
+  software computes it for each slot.
+  \item[Breakable bridge] Small piece of plastic that links the two halves of the cutting guide; it is cut with pliers after the bone has
+  been cut.
+  \item[Closing wedge, opening wedge] Correction that removes a wedge of bone (two cuts); correction that opens the bone (one cut).
+  \item[CORA] Center of rotation of angulation: point where the axes of the two segments of a deformed bone cross.
+  \item[Cortex] Layer of dense bone that forms the tube of the shaft.
+  \item[Cutting guide, reduction guide] Printed part that guides the saw and the pins; part that slides onto the parallel pins after the
+  correction and holds the fragments in the planned position.
+  \item[Derotation] Rotation of the distal fragment around its axis, to correct a torsion.
+  \item[Diaphysis, epiphysis, metaphysis, physis] Shaft of the bone; end; intermediate zone; growth cartilage.
+  \item[DICOM] Standard format of medical images: one image per file, with a header of metadata.
+  \item[Fabellae] Small bones placed behind the condyles of the femur, in the tendons of the gastrocnemius muscle.
+  \item[Fibula] Long and thin bone, along the tibia, on the lateral side.
+  \item[Frontal, sagittal, transverse plane] Planes of the front view, of the side view, and of a section perpendicular to the bone.
+  \item[Hinge] Small bridge of bone left intact, around which the fragments rotate.
+  \item[HU (Hounsfield unit)] Unit of density of the CT scan: water = 0, air = $-1000$.
+  \item[JOL] Joint orientation line: line that goes through two landmarks of a joint.
+  \item[LPS] Frame of the patient in DICOM: $x$ towards the left, $y$ towards the back, $z$ towards the head.
+  \item[Marching cubes] Algorithm that extracts a surface from a 3D image.
+  \item[Mesh, STL] Surface made of triangles; file format of these surfaces, used for 3D printing.
+  \item[Osteotomy] Surgical cut of a bone; complete if it goes through the whole bone.
+  \item[Paley's rules 1, 2, 3] Cut at the CORA without translation; cut elsewhere, ACA at the CORA, with translation; cut and ACA away from the
+  CORA, shifted axes.
+  \item[PCA (principal component analysis)] Calculation of the directions in which a cloud of points is the longest.
+  \item[Pes varus] Varus of the distal tibia, frequent in the dachshund.
+  \item[Pin (Kirschner pin)] Thin metal rod drilled into the bone (here 1.6~mm).
+  \item[Prescription] JSON file produced by the planning, which describes the cut and the correction.
+  \item[Procurvatum, recurvatum] Top of the curve at the front; at the back.
+  \item[RANSAC] Robust fitting method: models built on points drawn at random are tried, and the one supported by the most points is kept.
+  \item[Region growing] Segmentation method that makes a region grow from a seed.
+  \item[Seed] Point or group of voxels from which a region growing starts.
+  \item[Segmentation] Deciding, for each voxel, which bone it belongs to.
+  \item[Signed distance] Distance from a point to a surface, counted as negative inside.
+  \item[Sleeve] Tube of the guide that guides a pin.
+  \item[Topogram] 2D localisation image made by the scanner before the examination; it does not replace the slices.
+  \item[Torsion] Rotation of one end of the bone relative to the other, around the axis of the bone.
+  \item[Transverse bisector] Line that divides the angle between the axes of the two segments into two equal parts, in the plane of the deformity.
+  \item[True angle] Angle of the deformity measured in 3D, in its own plane; it is not the sum of the angles seen from the front and from the side.
+  \item[Undercut] Portion of a part that goes ``under'' the object and prevents it from being fitted or removed in translation.
+  \item[Valgus, varus] Bottom of the bone deviated outwards; inwards.
+  \item[Voxel] Small cube of the 3D image of the scanner, the 3D equivalent of a pixel.
+\end{description}

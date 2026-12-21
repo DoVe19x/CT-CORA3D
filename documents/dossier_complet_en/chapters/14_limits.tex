@@ -1,0 +1,80 @@
+\chapter{Limits, safety and future of the project}
+\label{chap:limites}
+
+\begin{chapeau}
+This chapter says what the software does not do yet, what to watch with the data, and what remains to be done. It ends with the conclusion
+of the project.
+\end{chapeau}
+
+\section{The limits}
+\label{sec:limites}
+
+\begin{itemize}
+  \item \textbf{Few dogs.} The greyhound is healthy (its deformities are simulated); a single real deformed case was planned (the radius of
+  case A). A very deformed bone, an implant, a malunion or a small dog could mislead the detection of the landmarks. The landmarks must always
+  be checked on the screen (step 1 of the CORA tab, or \fichier{cora_<bone>.png}).
+  \item \textbf{The angles of the side view} rely on short joint lines (20 to 30~mm): they are sensitive to within a few degrees.
+  \item \textbf{The normal values} are published mostly for a few breeds (Labrador, German shepherd, golden retriever, Rottweiler) and measured
+  on radiographs; for the greyhound, only the slope of the tibial plateau has its own reference. The best control is still the opposite limb.
+  \item \textbf{A single apex}, and for the femur only the distal deformities (\cref{sec:hypotheses}).
+  \item \textbf{Only flat cuts}: no dome osteotomy (\cref{sec:dome}).
+  \item \textbf{The cartilage} of a segmented bone is approximated by fractions of the length of the bone; the neighbouring bones are avoided
+  only if they have been segmented.
+  \item \textbf{The approaches and the margins} (cartilage 3 to 5~mm, neighbouring bones 1 to 2~mm, entry of the pins at 50\degre{} at
+  most\ldots) are reasoned choices, to be validated with a surgeon.
+  \item \textbf{The soft tissues} are not modelled: the approach must expose the whole bearing area of the guide. The plate is taken into account
+  only if its length is given (\cref{sec:plaque}).
+  \item \textbf{The segmented humerus} cannot be planned yet. Automatic landmarks following the published definitions
+  \cite{wood2014,jeong2020} were tried on the two humeri of case A; the two sides, almost symmetrical, gave a difference of up to 28\degre{} on
+  the distal angle of the side view: too unstable to plan.
+  \item \textbf{Two torsion conventions.} For the tibia, the software follows Longo 2022 (− = internal, + = external), Brühschwein 2023 the
+  opposite (− = external). The reference table of the team gives both.
+  \item \textbf{The guides have not been tried on a bone.} The clearances of 0.2~mm of the slots and sleeves have to be adjusted on small test
+  pieces (coupons); the resistance to sterilisation remains to be checked (recommended material: laser-sintered PA12 polyamide, or sterilisable
+  resin).
+  \item \textbf{The standalone Windows application} has not been built yet.
+\end{itemize}
+
+\section{Safety and data}
+\label{sec:securite}
+
+\begin{itemize}
+  \item \textbf{Everything stays on the computer.} The server only listens to \code{127.0.0.1} and the application sends nothing over the Internet.
+  \item \textbf{The names in the DICOM headers} (animal, owner) are displayed only in the list of series; they are no longer written in the reports
+  or in the log (since 01/12/2026). The GitHub repository is public: it only contains the demonstration cases. The CT scans, the results and the
+  print files of the other dogs stay on the computer (file \fichier{.gitignore}).
+  \item \textbf{The server checks the origin of the requests} (Host and Origin headers): a web page open on the same computer cannot send it a
+  command.
+  \item \textbf{OneDrive} copies the project to the servers of the school: this is acceptable for the example data; for real clinical cases, the
+  agreement of the institution is needed, or a folder that is not synchronised.
+  \item \textbf{The files to print} (STL) only contain the shape of the parts, no data about the animal.
+\end{itemize}
+
+\begin{attention}[title={A research prototype}]
+CT-CORA3D is not a medical device. It must not be used on an animal without validation of each planning by the surgeon.
+\end{attention}
+
+\section{The future of the project}
+
+\begin{enumerate}
+  \item \textbf{Print and try.} First coupons of slots and sleeves to adjust the clearances, then guides on printed bones; measure the final error
+  (angle, torsion, translation) with a CT scan of the corrected bone.
+  \item \textbf{Real cases.} Obtain the complete CT scans of operated dogs, anonymised (\cref{sec:topogramme}), and compare our plans with those of
+  the surgeon.
+  \item \textbf{Robustness.} Other scanners and other breeds; the opposite limb as a reference when it is scanned; bones that are really deformed.
+  \item \textbf{New functions.} A patient-specific plate whose screw holes are drilled through the guide \cite{carwardine2021}; deformities with two
+  apices; the standalone application for Windows.
+  \item \textbf{Landmarks of the segmented humerus}, to plan it like the radius.
+  \item \textbf{Distribution.} Signing of the application before it is distributed.
+\end{enumerate}
+
+\section{Conclusion}
+
+CT-CORA3D links, in a single application, the CT scan of the leg of a dog to a cutting guide ready to print. Each step relies on a published method
+or on a simple calculation that can be checked: the DICOM matrix, a segmentation by rising threshold and region growing, landmarks found as the surgeon
+would with a ruler, Paley's CORA method done in 3D, a strategy chosen by written rules, and a guide modelled with distance fields then cut with exact
+operations. On simulated cases, the calculation is exact to a few thousandths of a degree, and more than 2,300 cases pass all the checks.
+
+The simulation campaigns were the most useful tool of the project: they found hundreds of errors that nobody would have seen on a single case. But they
+also showed their limit: a guide that is ``valid'' on paper can be impossible to fit, and it is the surgeon's view that revealed it. The next step is
+therefore no longer only a matter of software: we have to print, try, and compare with the surgeon on real patients.

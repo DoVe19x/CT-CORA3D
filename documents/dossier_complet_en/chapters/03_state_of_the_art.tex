@@ -1,0 +1,231 @@
+\chapter{State of the art}
+\label{chap:etat}
+
+\begin{chapeau}
+This chapter summarises what is published and useful for the project: the CORA method, the normal values of the dog,
+the measurement of torsion, printed guides, the segmentation of bones and the dome osteotomy. It ends with the list of
+the decisions that we drew from it.
+\end{chapeau}
+
+\section{Paley's CORA method}
+\label{sec:cora-paley}
+
+\subsection{The principle}
+
+Paley's method \cite{paley2002} starts from a simple idea: a deformed bone with a single apex is made of two straight
+segments. Each segment has its axis. Each axis is built from the joint line of its end and from the \emph{normal} joint
+angle: for example, the axis of the proximal segment of the tibia is the line that makes the normal mMPTA angle (about
+93\degre{}) with the line of the tibial plateau. The two axes cross at one point: the \textbf{CORA}, for \emph{center
+of rotation of angulation}. The angle between the axes is the angle of the deformity $\theta$
+(\cref{fig:methode-cora}).
+
+\fig[0.8]{methode_cora.png}{Principle of the CORA method: (a) the axes of the two segments cross at the CORA and make
+the angle $\theta$; (b) when the bone is cut at the CORA and straightened around this point, the two axes are aligned
+again.}{fig:methode-cora}
+
+\subsection{The correction axis and the bisector}
+
+Straightening the bone means rotating the distal segment by the angle $\theta$ around an axis perpendicular to the
+plane of the deformity: the \textbf{angulation correction axis}, or ACA. Paley shows that the ACA must lie on the
+\textbf{transverse bisector} of the CORA, the line that divides the angle between the axes into two equal parts, in the
+plane of the deformity. It is the only way to realign the axes without translation. The position of the ACA along the
+bisector chooses the type of wedge:
+\begin{itemize}
+  \item ACA on the concave cortex: \textbf{closing wedge} (the bone gets shorter);
+  \item ACA on the convex cortex: \textbf{opening wedge} (the bone gets longer);
+  \item ACA in the middle of the bone: \textbf{neutral wedge} (one half closes, the other opens; the length changes
+  little).
+\end{itemize}
+
+\subsection{The osteotomy rules}
+
+Paley states three rules, depending on the place of the cut relative to the CORA:
+\begin{itemize}
+  \item \textbf{rule 1}: the cut and the ACA go through the CORA. The axes are realigned, without translation;
+  \item \textbf{rule 2}: the cut is made at another level, but the ACA stays at the CORA. The axes are realigned, and
+  the distal fragment slides along the cut: this is a \emph{translation at the osteotomy};
+  \item \textbf{rule 3}: the cut and the ACA are away from the CORA. The angle is corrected, but the axes stay shifted:
+  a translation of the axis remains, which is to be avoided.
+\end{itemize}
+Rule 2 is used when it is not possible to cut at the CORA, for example because it is too close to the joint. Our
+software applies rule 1 by default and switches to rule 2 if the cut would be too close to the cartilage
+(\cref{sec:regle2}).
+
+\subsection{The oblique plane and the true angle}
+\label{sec:oblique}
+
+A real deformity is rarely pure. Most of the time, it has a component $F$ from the front and a component $S$ from the
+side: it lies in an \emph{oblique} plane. The true angle is not the sum of the two, and correcting the two views one
+after the other would give a wrong correction. When the proximal axis is vertical, Paley gives
+\begin{equation}
+  \tan^2\theta = \tan^2 F + \tan^2 S,
+  \qquad
+  \tan\varphi = \frac{\abs{\tan S}}{\abs{\tan F}},
+  \label{eq:oblique}
+\end{equation}
+where $\varphi$ is the orientation of the plane of the deformity relative to the frontal plane
+\cite{paley2002,qatu2024}. For $F = 15\degre$ and $S = 10\degre$, this gives $\theta = 17.8\degre$, and not 25\degre. A
+single oblique osteotomy then corrects both components at the same time \cite{kim2017}. The proof is given in
+\cref{sec:angle-vrai}.
+
+\section{Normal values in the dog}
+\label{sec:normales}
+
+The normal values of the joint angles come from radiographs of healthy dogs, mostly of large breeds
+(\cref{tab:normales}). Two points matter:
+\begin{itemize}
+  \item \textbf{the breed matters}. The normal aLDFA goes from 94 to 98\degre{} depending on the breed
+  \cite{tomlinson2007}; the Vezzoni team uses 94 ± 3.3\degre{} (German shepherd) as the limit of normality
+  \cite{vezzoni2022}. One CT study compares six breeds \cite{bruhschwein2023r};
+  \item \textbf{the definition matters}. These values are measured on radiographs, with landmarks placed by an
+  observer. Software that measures in 3D with its own landmarks does not find exactly the same angle on the same bone.
+  We correct this difference of definition (\cref{sec:calibration}).
+\end{itemize}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Published normal values (mean ± standard deviation) used by the software. In bold: the default reference (work
+of the Vezzoni team, otherwise the literature).}
+\label{tab:normales}
+\begin{tabularx}{\linewidth}{lL{2.6cm}Y}
+\toprule
+\titrecol{Angle} & \titrecol{Value} & \titrecol{Source} \\
+\midrule
+aLPFA & 103 ± 6.4\degre & Tomlinson 2007, Labrador \cite{tomlinson2007} \\
+aLDFA & \textbf{94 ± 3.3\degre} & Vezzoni 2022 (German shepherd value of Tomlinson 2007) \cite{vezzoni2022} \\
+ & 97 ± 3.2\degre & Tomlinson 2007, Labrador \cite{tomlinson2007} \\
+aCdDFA & 90.5 ± 6.3\degre & Kara 2018, 3D CT, similar definition \cite{kara2018} \\
+mMPTA & \textbf{93.3 ± 1.78\degre} & Olsen, Vezzoni 2016 (= Dismukes 2007) \cite{olsen2016,dismukes2007} \\
+mMDTA & 96.0 ± 2.7\degre & Dismukes 2007 \cite{dismukes2007} \\
+mCaPTA & \textbf{63.7 ± 2.6\degre} & Guénégo, Vezzoni 2021: 90\degre{} − plateau slope (26.3\degre) \cite{guenego2021} \\
+mCrDTA & 81.6 ± 3.2\degre & Dismukes 2008, side radiograph \cite{dismukes2008s} \\
+tibial valgus & 11.8 ± 3.1\degre & quoted by IMAIOS \cite{imaios} \\
+plateau slope (TPA) & 22.5\degre & healthy greyhound, ``to be considered as normal'' \cite{wilke2002} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Measuring torsion}
+\label{sec:etat-torsion}
+
+Torsion is the angle, around the long axis of the bone, between a proximal transverse axis and a distal transverse
+axis. For the femur, it is called \emph{anteversion}: the angle between the axis of the neck and the line that goes
+behind the condyles.
+
+\begin{itemize}
+  \item \textbf{A radiograph is not enough}. It does not tell a torsion of the bone from a simple rotation of the limb
+  on the table \cite{apelt2005,aper2005}, and a rotation of the femur alone changes the measured aLDFA
+  \cite{miles2016}.
+  \item \textbf{The CT scan measures torsion} \cite{dudley2006,mostafa2014}. Al Aiyan et al. find an anteversion of
+  31 ± 5\degre{} in 58 dogs of medium and large breeds \cite{alaiyan2021}. Brühschwein et al. propose a 3D frame centred
+  on the bone, which is exact on a torsion model \cite{bruhschwein2023f}, and apply it to the tibia
+  \cite{bruhschwein2023t}.
+  \item \textbf{Thresholds}: Longo et al. plan derotation osteotomies in 3D and give thresholds for abnormal torsion
+  \cite{longo2022}.
+  \item \textbf{In the operating room}, checking the rotation by eye or with fluoroscopy is imprecise: 4 to 9\degre{} of
+  mean error in a cadaver study \cite{ivanov2024}; the classical radiographic signs have their limits
+  \cite{krettek1998,fang2015}.
+\end{itemize}
+
+\begin{attention}[title={The sign conventions vary}]
+Depending on the article, the same torsion is called ``internal'' or ``external'', and its sign changes. The software
+follows the Methods section of Longo 2022 for the tibia ($-$ = internal, $+$ = external; normal near $-4\degre$,
+abnormal below $-10\degre$ or above $+2\degre$) and the anteversion of Al Aiyan 2021 for the femur ($+$ = neck directed
+cranially; normal 31 ± 5\degre). The abstract of Longo's article swaps the two words: the Methods section is the one to
+read.
+\end{attention}
+
+\section{Virtual planning and printed guides}
+\label{sec:etat-guides}
+
+Several teams have published corrections planned on a computer and carried out with 3D printed guides
+(\cref{tab:guides}). These results cover the whole chain: preparation, guide and surgical procedure.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Printed guides in the dog: what is published.}
+\label{tab:guides}
+\begin{tabularx}{\linewidth}{L{2.6cm}L{3.2cm}Y}
+\toprule
+\titrecol{Study} & \titrecol{Bone, system} & \titrecol{Result} \\
+\midrule
+Worth 2019 \cite{worth2019} & forearm; cutting guides only & 1 limb out of 7 operated on again for a badly corrected rotation \\
+Hall 2019 \cite{hall2019} & distal femur (patellar luxation); cutting + reduction & torsion at 1.7 ± 2.1\degre{} from the target \\
+Carwardine 2021 \cite{carwardine2021} & forearm; cutting, repositioning, titanium plates & patient-specific plate, holes drilled through the guide \\
+De Armond 2022 \cite{dearmond2022} & forearm, 1 or 2 apices; cutting + reduction & more than 90\% of the parameters within 5\degre{} and 5~mm \\
+Jeon 2023 \cite{jeon2023} & tibia of small breeds & errors of 1.8 (side), 2.3 (front) and 2.6\degre{} (torsion) \\
+Bright 2024 \cite{bright2024} & tibia of the dachshund (pes varus) & less than 2\degre{} and 1~mm in all planes \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Two lessons stand out. First, a cutting guide alone controls the rotation badly; a way to \textbf{put the fragments
+back in the right place} after the cut is needed: a reduction guide that slides onto pins, or a patient-specific plate.
+Second, the final error is around \textbf{2\degre}: this is the target, and the error of the calculation must be much
+smaller.
+
+\section{The choice of the wedge in practice}
+\label{sec:etat-coin}
+
+The publications give typical strategies:
+\begin{itemize}
+  \item \textbf{pes varus of the dachshund}: medial opening wedge at the CORA, keeping the lateral cortex as a hinge
+  \cite{petazzoni2012};
+  \item \textbf{varus of the distal femur} (medial patellar luxation): lateral closing wedge; the aLDFA goes from 107.6
+  to 94.1\degre{} \cite{brower2017};
+  \item \textbf{valgus of the proximal tibia}: medial closing wedge combined with a TPLO; the mMPTA goes from 101 to
+  92.8\degre{} \cite{vezzoni2020};
+  \item \textbf{slope of the tibial plateau}: cranial closing wedge (CCWO), whose angle is linked to the slope
+  \cite{guenego2021,guenego2025}. An opening wedge easily changes the slope: an opening error of 1~mm at the front
+  changes the slope by about 2\degre{} \cite{noyes2005,ducat2012}.
+\end{itemize}
+
+\section{Segmentation of bones on CT}
+\label{sec:etat-segmentation}
+
+To segment is to decide, for each voxel, which bone it belongs to. Three families of methods are useful here:
+\begin{itemize}
+  \item \textbf{thresholding}: the voxels above a value are kept. The ``Bone (CT)'' threshold of the Mimics software,
+  226~HU, is widely used in 3D planning. But at this threshold, the bones of a joint touch each other (partial volume)
+  and form a single block;
+  \item \textbf{region growing}: it starts from a point (a seed) and adds the neighbouring voxels that look alike;
+  \item the \textbf{watershed} \cite{meyer1994}: the image is seen as a relief and is filled with water from sources;
+  the boundaries are where two waters meet.
+\end{itemize}
+The free software 3D Slicer \cite{fedorov2012} offers these tools by hand. The 3D surface is then extracted with the
+\emph{marching cubes} algorithm \cite{lorensen1987}. Our method (\cref{chap:segmentation}) combines a rising threshold,
+which finds one seed per bone, with a competitive region growing.
+
+\section{The dome osteotomy}
+\label{sec:dome}
+
+When it is not possible to cut at the CORA and the translation of rule 2 is to be avoided, a curved cut can be made, a
+cylinder centred on the CORA: the fragments rotate on each other along this cut, without translation, and stay in
+contact. It is described for the radius of the dog, for one or two deformities \cite{fox2006}.
+
+\begin{pourquoi}
+We do not offer the dome: (1) it needs a curved blade with a fixed radius and a guide that makes the blade rotate
+around a pivot, which is harder to print and to check than a flat slot; (2) a cylindrical dome only rotates around its
+own axis: it corrects the angle but not the torsion; (3) in the distal femur and in the tibia, the CORA is most often in
+a zone where rule 1 is possible.
+\end{pourquoi}
+
+\section{What we keep from it}
+\label{sec:retenu}
+
+\begin{aretenir}[title={The decisions of the project, drawn from the state of the art}]
+\begin{enumerate}
+  \item Start from the \textbf{CT scan}, to have the 3D shape and the torsion (\cref{chap:lecture}).
+  \item Find the \textbf{landmarks automatically}, with the definitions of the articles, and correct the difference
+  between the published 2D measurement and our 3D measurement (\cref{chap:reperes}).
+  \item Do the CORA method \textbf{in 3D}: a single oblique wedge, the ACA on the bisector, rule 1 by default
+  (\cref{chap:planification}).
+  \item Correct the \textbf{torsion} with a derotation, using the definitions published for CT.
+  \item Choose the wedge and the approach with \textbf{explicit rules}, in line with the published practice
+  (\cref{sec:strategie}).
+  \item Do not stop at a cutting guide: provide a \textbf{means of reduction} that controls the rotation (reduction
+  guide, \cref{chap:guides}).
+  \item Aim for a calculation error well below the published \textbf{2\degre}, and check it on simulated cases
+  (\cref{chap:validation}).
+\end{enumerate}
+\end{aretenir}

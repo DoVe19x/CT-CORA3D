@@ -30,6 +30,7 @@ def main():
     phases = t["phases"]
     total = t["etape7"]
     gc = dim["guide_coupe"]
+    ret = {("distal" if k.startswith("distal") else "proximal"): v for k, v in c["retrait"].items()}
     val = {
         "theta": fr(m["deformite"]["theta_deg"]), "frontal": fr(abs(m["deformite"]["frontal_deg"]), 0),
         "sagittal": fr(abs(m["deformite"]["sagittal_deg"]), 0),
@@ -44,8 +45,8 @@ def main():
         "manchon_ext": fr(dim["manchon_diametre_exterieur_mm"]), "entraxe": fr(dim["ecart_broches_mm"]["proximal"]),
         "angle_broches": fr(c["angle_broches_deg"], 2),
         "jeu_min": fr(c["jeu_minimal_mesure_mm"], 3), "interp": fr(c["volume_interpenetration_mm3"], 0),
-        "pts_testes": fr(c["retrait"]["distale"]["points_testes"], 0),
-        "pts_bloques": fr(c["retrait"]["distale"]["points_bloques"] + c["retrait"]["proximale"]["points_bloques"], 0),
+        "pts_testes": fr(ret["distal"]["points_testes"], 0),
+        "pts_bloques": fr(ret["distal"]["points_bloques"] + ret["proximal"]["points_bloques"], 0),
         "vol": fr(m["pieces"]["guide_coupe"]["volume_cm3"]), "masse": fr(m["pieces"]["guide_coupe"]["masse_g"]),
         "dims": f'{fr(gc["longueur_axe_os_mm"], 0)} × {fr(gc["largeur_mm"], 0)} × {fr(gc["hauteur_mm"], 0)}',
         "pont": " × ".join(fr(x, 0) for x in p["pont_mm"]),

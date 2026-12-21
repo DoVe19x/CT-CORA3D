@@ -1,0 +1,535 @@
+\chapter{CORA planning in 3D}
+\label{chap:planification}
+
+\begin{chapeau}
+This is the heart of the project. From the bone and its landmarks, the planning builds the axes of the two segments,
+finds the CORA and the true angle, places the hinge and the cuts, computes the correction (with the derotation), places
+the pins, chooses the approach and the type of wedge, then writes the prescription. Everything is computed in the
+JavaScript file \fichier{code_source/cora/app/cora_simple.js} (function \code{planifier()}), which draws nothing: it can
+be tested alone, with Node.
+\end{chapeau}
+
+\section{The axes of the two segments}
+\label{sec:axes}
+
+The deformed bone is seen as two straight segments. The axis of each one is needed. Paley builds it from the joint line
+of the end and from the \emph{normal} joint angle \cite{paley2002}. The software offers two references.
+
+\subsection{``Healthy bone'' reference}
+
+If a healthy bone of the same animal is available (the contralateral limb), or the bone before a test deformity, the
+position of its axis relative to its joints is stored, then carried over to the deformed bone. For a joint, a local
+frame is built with its two joint lines:
+\begin{equation}
+  \vb{e}_1 = \frac{\vb{J}_F}{\norm{\vb{J}_F}}, \qquad
+  \vb{e}_3 = \frac{\vb{J}_S - (\vb{J}_S\cdot\vb{e}_1)\,\vb{e}_1}{\norm{\ldots}}, \qquad
+  \vb{e}_2 = \vb{e}_3 \times \vb{e}_1,
+\end{equation}
+where $\vb{J}_F$ is the joint line of the front view (from medial to lateral) and $\vb{J}_S$ the one of the side view
+(from cranial to caudal). The healthy axis is written in this local frame; on the deformed bone, the same local frame is
+built again with its own joint lines and the axis is placed in it. This is the 3D equivalent of ``joint line + normal
+angle''.
+
+\subsection{``Normal values'' reference (Paley's method)}
+
+Without a healthy bone, the axis is built in each view. In the front view, the direction of the joint line is rotated by
+the normal angle, in one direction then in the other, and the direction that goes distally and is the closest to the
+vertical is kept. The same is done in the side view. This gives two 2D directions, $\vb{d}_F = (d_{F,x}, d_{F,y})$ from
+the front and $\vb{d}_S = (d_{S,z}, d_{S,y})$ from the side, which are combined into one 3D direction whose projections
+they are:
+\begin{equation}
+  \vb{d} = \frac{\bigl(d_{F,x}/\abs{d_{F,y}},\ -1,\ d_{S,z}/\abs{d_{S,y}}\bigr)}{\norm{\ldots}}.
+  \label{eq:dir3d}
+\end{equation}
+For the tibia, the axes go through the eminence (proximal segment) and through the distal centre (distal segment). For
+the femur, the proximal axis is the measured anatomical axis; the distal axis has the direction given by the distal joint
+lines, and its position is set from the front by the synthetic bone (it crosses the line of the condyles at the same place
+as the healthy axis), and from the side by the rule ``a single angulation'': the CORA of the side view is at the same
+level as the CORA of the front view.
+
+\begin{pourquoi}
+\textbf{Why this rule for the side view of the femur?} The femur of the dog is bowed forwards: in the greyhound, the
+condyles are 33~mm behind the proximal axis. A template of the side view taken from another bone would therefore be wrong
+from one dog to another. For a deformity with a single apex, the CORAs of the front and side views are at the same level:
+this is a safer assumption.
+\end{pourquoi}
+
+\section{The CORA in 3D}
+\label{sec:cora3d}
+
+\subsection{Two lines that do not cross}
+
+In 3D, two measured axes almost never cross exactly: they pass next to each other. We look for the point where they are
+the closest. Let the proximal axis be $\vb{p} + s\,\vb{u}$ and the distal axis $\vb{q} + t\,\vb{v}$
+(\cref{fig:perp-commune}). We minimise
+\begin{equation}
+  f(s, t) = \norm{\vb{w}_0 + s\,\vb{u} - t\,\vb{v}}^2, \qquad \vb{w}_0 = \vb{p} - \vb{q}.
+\end{equation}
+Setting the derivatives with respect to $s$ and $t$ to zero gives a $2 \times 2$ system. With
+$a = \vb{u}\cdot\vb{u}$, $b = \vb{u}\cdot\vb{v}$, $c = \vb{v}\cdot\vb{v}$, $d = \vb{u}\cdot\vb{w}_0$ and
+$e = \vb{v}\cdot\vb{w}_0$:
+\begin{equation}
+  \tcbhighmath{s^* = \frac{b\,e - c\,d}{a\,c - b^2}, \qquad t^* = \frac{a\,e - b\,d}{a\,c - b^2}.}
+  \label{eq:perp}
+\end{equation}
+The points $P_p = \vb{p} + s^*\vb{u}$ and $P_d = \vb{q} + t^*\vb{v}$ are the feet of the \emph{common perpendicular}. The
+CORA is their middle, $C = (P_p + P_d)/2$, and $\delta = \norm{P_p - P_d}$ tells by how much the axes miss each other. If
+$a\,c - b^2 \approx 0$, the axes are parallel: there is no angulation.
+
+\fig{perpendiculaire_commune.pdf}{The CORA in 3D: the middle of the common perpendicular to the two
+axes.}{fig:perp-commune}
+
+\subsection{When there is no CORA}
+
+If the angle between the axes is less than 0.5\degre, or if the CORA falls outside the bone (beyond 4 to 96\% of its
+length), no osteotomy at the CORA is possible. This is the case for the healthy bones of the greyhound: the software says
+so (\ui{No correction indicated}) instead of suggesting an absurd cut.
+
+\section{The true angle and the plane of the deformity}
+\label{sec:angle-vrai}
+
+The true angle is simply the angle between the two directions:
+\begin{equation}
+  \theta = \arccos(\vb{u}\cdot\vb{v}).
+\end{equation}
+The components $F$ and $S$ are the signed angles between the projections of $\vb{u}$ and $\vb{v}$ in each view. From the
+front, $F < 0$ indicates a varus (the bottom goes medially); from the side, $S > 0$ a procurvatum.
+
+\textbf{Proof of $\tan^2\theta = \tan^2 F + \tan^2 S$.} Take a vertical proximal axis, $\vb{u} = (0, -1, 0)$. A distal
+direction whose projected angles are $F$ from the front and $S$ from the side has the direction vector
+$\vb{v} \propto (\pm\tan F,\ -1,\ \pm\tan S)$: from the front, only $(\pm\tan F, -1)$ is visible, which indeed makes the
+angle $F$ with the vertical; from the side, $(\pm\tan S, -1)$. Then
+\begin{equation}
+  \tcbhighmath{\cos\theta = \frac{\vb{u}\cdot\vb{v}}{\norm{\vb{v}}} = \frac{1}{\sqrt{1 + \tan^2 F + \tan^2 S}}
+  \quad\Longrightarrow\quad
+  \tan^2\theta = \frac{1}{\cos^2\theta} - 1 = \tan^2 F + \tan^2 S.}
+\end{equation}
+The software does not need this formula, since it computes $\theta$ directly in 3D; the formula is used as a check and as
+an explanation (\cref{fig:angle-vrai}). The orientation of the plane of the deformity relative to the frontal plane is
+$\varphi = \arctan\bigl(\abs{\tan S}/\abs{\tan F}\bigr)$.
+
+\fig{angle_vrai.pdf}{On the left, the projections $F$ and $S$ and the true angle $\theta$. On the right, the true angle as
+a function of $F$ for several values of $S$: it is always smaller than the sum $F + S$ (dashed lines).}{fig:angle-vrai}
+
+\section{The bisector, the ACA and the rotation}
+\label{sec:bissectrice}
+
+The two axes define the plane of the deformity. Three directions are then used (\cref{fig:bissectrice}a):
+\begin{equation}
+  \vb{n}_{\text{ACA}} = \frac{\vb{u}\times\vb{v}}{\norm{\vb{u}\times\vb{v}}}, \qquad
+  \vb{b} = \frac{\vb{u} + \vb{v}}{\norm{\vb{u} + \vb{v}}}, \qquad
+  \vb{c} = \frac{\vb{u} - \vb{v}}{\norm{\vb{u} - \vb{v}}}.
+\end{equation}
+$\vb{n}_{\text{ACA}}$ is perpendicular to the plane of the deformity: it is the direction of the correction axis. $\vb{b}$
+is the normal of the \emph{bisector plane}, which divides the angle between the segments. $\vb{c}$ is the
+\emph{transverse bisector}, in the plane of the deformity, directed towards the convex side. The software cuts the bone
+with the bisector plane through the CORA: this gives the width of the bone along $\vb{c}$ (distances to the convex and
+concave cortices) and its depth along the ACA.
+
+\subsection{Rodrigues' formula}
+
+The correction rotates the distal segment by an angle $\theta$ around the unit axis
+$\vb{k} = (\vb{v}\times\vb{u})/\norm{\vb{v}\times\vb{u}}$, which brings $\vb{v}$ onto $\vb{u}$. The matrix of the rotation
+by an angle $\alpha$ around $\vb{k}$ is given by Rodrigues' formula \cite{rodrigues1840}:
+\begin{equation}
+  \tcbhighmath{\mt{R}(\vb{k}, \alpha) = \mt{I} + \sin\alpha\,[\vb{k}]_\times + (1 - \cos\alpha)\,[\vb{k}]_\times^2,
+  \qquad
+  [\vb{k}]_\times = \begin{pmatrix} 0 & -k_z & k_y \\ k_z & 0 & -k_x \\ -k_y & k_x & 0 \end{pmatrix}.}
+  \label{eq:rodrigues}
+\end{equation}
+A rotation around a line through the point $Q$ sends $\vb{x}$ to $\mt{R}(\vb{x} - Q) + Q$: it is a rigid transformation
+$\mt{T} = (\mt{R}, \vb{t})$ with $\vb{t} = Q - \mt{R}Q$. Two transformations are composed with
+$\mt{T}_A \circ \mt{T}_B = (\mt{R}_A\mt{R}_B,\ \mt{R}_A\vb{t}_B + \vb{t}_A)$, and the inverse is
+$(\mt{R}^{\mathsf T}, -\mt{R}^{\mathsf T}\vb{t})$.
+
+\need{8\baselineskip}
+\section{The osteotomy: hinge, cuts and wedge}
+\label{sec:traits}
+
+\subsection{The hinge}
+
+The hinge $H$ is placed on the transverse bisector, at the level of the CORA, at a depth $h$ (2~mm by default) inside the
+cortex opposite the wedge:
+\begin{equation}
+  H = P_c + \sigma\,(\ell - h)\,\vb{c},
+  \qquad
+  \begin{cases}
+    \sigma = -1,\ \ell = \text{distance to the concave cortex} & \text{closing wedge,} \\
+    \sigma = +1,\ \ell = \text{distance to the convex cortex} & \text{opening wedge,}
+  \end{cases}
+\end{equation}
+where $P_c$ is the centre of the section. The blade enters on the other side: through the convex cortex for a closing
+wedge, through the concave cortex for an opening wedge. $D = \text{width} - h$ denotes the distance from the hinge to the
+entry cortex.
+
+\begin{pourquoi}
+\textbf{Why 2~mm?} At this place, the hinge is Paley's ACA: no translation. And a bridge of cortical bone remains that is
+thin enough to bend without breaking (at most 3~mm), which keeps the fragments in contact. Beyond 3~mm, the bridge no
+longer bends: the osteotomy becomes complete and the wedge becomes \emph{mixed} (one part closes, the other opens).
+\end{pourquoi}
+
+\subsection{The cuts}
+
+\begin{itemize}
+  \item \textbf{Closing wedge}: two planes through $H$, with normals $\vb{u}$ and $\vb{v}$ (one is perpendicular to the
+  proximal axis, the other to the distal axis). The wedge of bone between the two is removed.
+  \item \textbf{Opening wedge}: a single plane through $H$, with normal $\vb{b}$ (the bisector plane).
+\end{itemize}
+
+\fig{bissectrice_coins.pdf}{(a) The plane of the deformity: axes, CORA, transverse bisector. (b) The closing wedge and its
+base. (c) The opening wedge and the gap that it creates.}{fig:bissectrice}
+
+\subsection{The size of the wedge}
+
+\textbf{Closing.} Take a point at the distance $D$ from $H$ along $\vb{c}$, and measure the gap between the two planes
+along $\vb{b}$. A point $H + D\,\vb{c} + w\,\vb{b}$ is on the plane of normal $\vb{u}$ if
+$D\,(\vb{c}\cdot\vb{u}) + w\,(\vb{b}\cdot\vb{u}) = 0$. Since $\vb{c}\cdot\vb{u} = \sin(\theta/2)$ and
+$\vb{b}\cdot\vb{u} = \cos(\theta/2)$, we get $w = -D\tan(\theta/2)$; in the same way, $w = +D\tan(\theta/2)$ for the plane
+of normal $\vb{v}$. The base of the wedge, at the entry cortex, is therefore
+\begin{equation}
+  \tcbhighmath{\text{base}_{\text{closing}} = 2\,D\,\tan(\theta/2).}
+\end{equation}
+
+\textbf{Opening.} A point of the cut face, at the distance $D$ from the hinge, follows an arc of a circle of angle
+$\theta$: the chord of this arc is the opening
+\begin{equation}
+  \tcbhighmath{\text{opening} = 2\,D\,\sin(\theta/2).}
+\end{equation}
+
+\begin{exemple}
+Tibia 16~mm wide, hinge at 2~mm, $\theta = 20\degre$: $D \approx 14$~mm, base of the closing wedge
+$2 \times 14 \times \tan 10\degre \approx 4.9$~mm, opening $2 \times 14 \times \sin 10\degre \approx 4.9$~mm. For a small
+angle, the two are close. At least 1.5~mm of material is needed between the two slots of the guide: a closing wedge that
+is too thin is not recommended (\cref{sec:choix-coin}).
+\end{exemple}
+
+\subsection{Staying away from the cartilage}
+
+A cut must stay at least 5~mm from the joint cartilage, and a closing wedge must not take any of it away. If the CORA is
+too close to the joint (for example in the trochlea of the femur), the software moves the cut towards the shaft,
+millimetre by millimetre, up to 35\% of the length of the bone: this is rule 2.
+
+\section{Rule 2: cutting elsewhere than at the CORA}
+\label{sec:regle2}
+
+When the cut is moved by $z$~mm along the bone, the hinge $H$ is no longer on the bisector of the CORA. Paley then
+requires the \textbf{ACA to stay on the bisector}: otherwise the axes would not be realigned (rule 3).
+
+\textbf{Why any point of the bisector works.} Let $Q = C + \lambda\,\vb{c}$ be a point of the bisector and $\mt{R}$ the
+rotation by an angle $\theta$ that brings $\vb{v}$ onto $\vb{u}$. It sends the distal direction to $\vb{u}$; it remains to
+check that the distal axis falls on the proximal axis. The point $C$, common to both axes, goes to
+$C' = C + \lambda\,(\vb{c} - \mt{R}\vb{c})$. In the plane of the deformity, $\vb{v}$ is $\vb{u}$ rotated by $-\theta$ and
+$\mt{R}\vb{u}$ is $\vb{u}$ rotated by $+\theta$, so $\vb{v} + \mt{R}\vb{u} = 2\cos\theta\,\vb{u}$. As
+$\vb{c} \propto \vb{u} - \vb{v}$ and $\mt{R}\vb{c} \propto \mt{R}\vb{u} - \vb{u}$:
+\begin{equation}
+  \vb{c} - \mt{R}\vb{c} \propto 2\vb{u} - (\vb{v} + \mt{R}\vb{u}) = 2(1 - \cos\theta)\,\vb{u}.
+\end{equation}
+$C'$ is therefore on the proximal axis, and the corrected distal axis coincides with it, whatever $\lambda$.
+
+\textbf{The right point.} Among these points, the software takes the one that keeps the faces of the osteotomy in contact:
+the hinge must stay on the plane of the proximal face (with normal $\vb{n}_F$: $\vb{u}$ for a closing wedge, $\vb{b}$ for
+an opening wedge). The condition $(\mt{R}(H - Q) + Q - H)\cdot\vb{n}_F = 0$ gives
+\begin{equation}
+  \lambda = \frac{\bigl((\mt{R} - \mt{I})(H - C)\bigr)\cdot\vb{n}_F}{\bigl((\mt{R} - \mt{I})\,\vb{c}\bigr)\cdot\vb{n}_F}.
+\end{equation}
+The distal fragment then slides along the cut: this is the \textbf{translation at the osteotomy}, measured by
+$\norm{\mt{T}(H) - H}$ (\cref{fig:regle2}). Beyond 50\% of the width of the bone, the bone contact becomes insufficient:
+the software reports it as blocking.
+
+\fig{regle2.pdf}{Rule 1 and rule 2 (opening wedge). When the cut is 22~mm below the CORA, the axes are still realigned, but
+the distal fragment (in blue) slides along the cut.}{fig:regle2}
+
+\subsection{Rule 3: accepting a small shift}
+\label{sec:regle3}
+
+Paley describes a third possibility: cutting away from the CORA and rotating around a hinge placed \emph{on the cut}. There
+is then no translation at the osteotomy, but the axes no longer meet: they become parallel and stay shifted by
+\begin{equation}
+  T = 2\,d_1 \tan\frac{\theta}{2},
+\end{equation}
+where $d_1$ is the distance between the cut and the CORA (Barksfield and Monsell, 2015). In the left panel, the surgeon can
+set a tolerance $T_{\max}$, as a percentage of the width of the bone at the cut. If the cut is away from the CORA and
+$T \le T_{\max}$, the software applies rule 3; otherwise, it keeps rule 2. By default, $T_{\max} = 0$: rule 3 is never
+chosen without a request.
+
+\section{The derotation}
+\label{sec:derotation}
+
+If the torsion has to be corrected, the distal fragment also rotates around its axis, by an angle $\alpha$. The
+\textbf{target} depends on the reference: the torsion of the healthy bone or, with the normal values, the published mean
+value, only if the torsion is outside the thresholds. The decision is made on the torsion \emph{after} the angular
+correction alone: a pure angulation tilts the transverse axes a little and creates a few tenths of a degree of ``false
+torsion'', which the correction cancels.
+
+The derotation turns around an axis that the correction keeps aligned:
+\begin{itemize}
+  \item \textbf{closing}: around the distal axis, \emph{before} the closing, $\mt{T} = \mt{T}_{\text{angle}} \circ
+  \mt{R}_\alpha$; the distal face, perpendicular to this axis, rotates in its own plane;
+  \item \textbf{opening}: around the realigned axis (the proximal axis), \emph{after} the opening,
+  $\mt{T} = \mt{R}_\alpha \circ \mt{T}_{\text{angle}}$.
+\end{itemize}
+
+The angle $\alpha$ is found with the \textbf{secant method} \cite{press2007}, so that the torsion measured after the
+correction, $\tau(\alpha)$, equals the target $\tau^*$. With $f(\alpha) = \tau(\alpha) - \tau^*$:
+\begin{equation}
+  \alpha_{n+1} = \alpha_n - f(\alpha_n)\,\frac{\alpha_n - \alpha_{n-1}}{f(\alpha_n) - f(\alpha_{n-1})}.
+\end{equation}
+As $\tau$ depends almost linearly on $\alpha$, two or three iterations are enough (six at most, stop at 0.001\degre). There
+is no derotation below 1\degre. A derotation requires a complete osteotomy: a cortical hinge cannot rotate on itself.
+
+\section{The pins}
+\label{sec:broches}
+
+The pins link the planning to the surgical procedure: they fix the guide, then are used as a mark for the correction and as
+a support for the reduction. Their direction and position are computed here.
+
+\subsection{The trick of the inverse}
+
+The pins have four roles: fixing the cutting guide, carrying the correction, holding the reduction and locking the
+rotation. The trick is to drill the distal pins with the \textbf{inverse of the correction}. If $\vb{d}$ is the direction of
+the proximal pins and $\mt{R}_T$ the rotation of the complete correction (angle and derotation), the distal pins are drilled
+along
+\begin{equation}
+  \vb{d}_{\text{dist}} = \mt{R}_T^{-1}\,\vb{d}
+  \quad\Longrightarrow\quad
+  \text{after correction: } \mt{R}_T\,\vb{d}_{\text{dist}} = \vb{d}.
+\end{equation}
+After the correction, \textbf{all the pins are parallel}, and only if the correction is the right one. The surgeon has an
+immediate visual check, and the reduction guide (\cref{sec:reduction}) can slide onto them.
+
+\fig{broches.pdf}{The distal pins, drilled with the inverse of the correction, become parallel to the proximal pins when the
+correction is exact.}{fig:broches}
+
+\subsection{Where to place the pins}
+
+The software tries a large number of positions. Among those that respect all the rules, it keeps the most
+\textbf{ergonomic} one, that is, the simplest one to place for the surgeon:
+\begin{itemize}
+  \item \textbf{two pins per fragment} (P1, P2 proximal; D1, D2 distal), one behind the other along the bone, or side by side
+  at the same level on a short fragment (at most 60\% of the width of the bone). The \textbf{pin spacing} (exact distance
+  between the axes of the two pins) is \textbf{always the same for both pairs}. The surgeon chooses the mode:
+  \textbf{imposed} (exactly their value $e_b$; if it is impossible, the automatic spacing is used and reported) or
+  \textbf{automatic} ($e_b$, 10, 8 and 6.5~mm and, if the screws of the plate are given, once and twice the screw spacing;
+  the least costly one is kept). No asymmetric placement is offered: without a common spacing, the placement is reported as
+  incomplete;
+  \item \textbf{plate screws} (option): number of screws on each side $n_v$, spacing $p_v$, central gap $c_v$, diameter and
+  bone margin $m_v$ (1.5~mm). The screws are at $c_v/2 + k\,p_v$ from the cut, perpendicular to the bone. The interval that
+  each pin occupies along the corrected bone (from its entry to its exit) stays at least $m_v$ away from each screw, radii
+  included. This criterion does not depend on the position of the plate around the bone: it covers the case where the plate
+  is placed exactly on the reduction guide. Step~7 does it again on the guide that was built (\code{controle_vis_plaque});
+  \item \textbf{ergonomic cost}: each position receives penalty points, and the one with the fewest points is kept. The
+  preferred distance from the first pin to the cut is 1.2 times the width of the bone: 2 points per millimetre closer (the
+  bridge of bone gets thinner), 1 point per millimetre farther (longer guide and incision). To this are added 3 points per
+  millimetre of offset of the pair from the centre line of the bone (0, 2 or 4~mm), 10 points for a side-by-side pair, 2
+  points per millimetre of spacing below $e_b$ (1 point above) and 1 point per degree of rotation $\beta$ up to 20\degre{}
+  (3 points per degree beyond);
+  \item \textbf{direction}: towards the bone from the bearing face of the guide, rotated around the bone by an angle $\beta$
+  of 0 to $\pm 45\degre$ (in steps of 5\degre), then tilted along the bone by $\gamma = \pm 10$ or $\pm 20\degre$ if the
+  removal of the guide requires it;
+  \item \textbf{height of the sleeves}: 15~mm, shortened to 10 then 8~mm if a sleeve collides with the slot tower.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering\small
+\caption{The rules that a pin must respect.}
+\label{tab:regles-broches}
+\begin{tabularx}{\linewidth}{L{4.4cm}Y}
+\toprule
+\titrecol{Rule} & \titrecol{Value} \\
+\midrule
+go through the bone (bicortical) & at least 5~mm of bone along the pin \\
+stay away from the cut planes & 2~mm of bone bridge, on the right side; tip outside the path of the blade of the other cut \\
+stay away from the cartilage & 3~mm from the axis of the pin; sleeve never placed on the cartilage \\
+avoid the neighbouring bones & 2~mm from the axis, up to 8~mm beyond the opposite cortex (drilling a little too far does not hit the fibula) \\
+enter the cortex squarely & less than 50\degre{} between the pin and the normal to the bone (otherwise the drill bit slips) \\
+let the guide come out & one of the two halves must move away from the other when it comes out (drift below 0.03, about 2\degre) \\
+avoid the plate screws (option) & at least $m_v$ of bone (1.5~mm) between the pin and each screw, along the corrected bone \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+This is the only configuration of the software since 9 December 2026. A pin held in a sleeve is a cylindrical joint: with a
+single pin per fragment, the fragment could rotate around it without any change in the parallelism, and the reduction guide
+could rotate around the proximal pin. Two parallel pins per fragment form a prismatic (sliding) joint: once in place, the
+reduction guide only leaves the sliding along the pins, held by the contact of the sleeves with the bone and by the
+fixation. A ``1 + 2'' configuration is not enough: the fragment that has only one pin can still rotate around it.
+
+\begin{danslecode}
+\code{placerBroches()}, \code{evaluerBroche()} and \code{manchonLibre()}. The search evaluates thousands of positions; each
+check used to go through all the vertices of the bone, the cartilage and the neighbours (about 40~s on a femur). The points
+are now sorted once into a grid of 1.5~mm cells, and a query only examines the useful cells, with the same point-by-point
+test: same results, much faster (\code{grille()}, \code{parcourirLeLong()}).
+\end{danslecode}
+
+\section{Where to place the guide: the approach}
+\label{sec:abord}
+
+The blade always enters on the side \textbf{opposite the hinge}, through the \emph{face of the wedge}: convex for a closing
+wedge, concave for an opening wedge. The guide is placed on this face. But the face must be accessible through a usual
+approach (\cref{tab:abords}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{The sectors where the guide can be placed (reasoned choices of the project, to be validated with a surgeon).}
+\label{tab:abords}
+\begin{tabularx}{\linewidth}{lL{3.2cm}Y}
+\toprule
+\titrecol{Bone} & \titrecol{Approach (half-opening)} & \titrecol{Structures to protect} \\
+\midrule
+femur & lateral (± 60\degre) & sciatic nerve behind the femur; vastus lateralis and biceps femoris \\
+ & medial (± 45\degre) & femoral artery and vein, saphenous nerve; descending genicular artery \\
+tibia & medial (± 60\degre) & saphenous vein and artery, saphenous nerve; behind the bone, popliteal and cranial tibial arteries \\
+ & lateral (± 30\degre) & cranial tibial muscle and extensors; cranial tibial artery and fibular nerve \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+In each sector, the software looks for the direction that is the closest to the face of the wedge, in steps of 5\degre, such
+that no neighbouring bone is on the path of the blade. There are three cases:
+\begin{itemize}
+  \item the face of the wedge is accessible: the guide is placed on it and the hinge can be kept;
+  \item an accessible face is less than 60\degre{} from the face of the wedge: the guide is placed on it, but the osteotomy
+  becomes complete;
+  \item otherwise, the blade would enter on the side of the hinge: this wedge is declared \textbf{not feasible with a usual
+  approach}, and the other type of wedge is recommended. If, in addition, a neighbouring bone (usually the fibula) is on the
+  path of the blade, \textbf{no guide is built}: it would occupy the space between the two bones, where it can be neither slid
+  in, nor fixed, nor cut through.
+\end{itemize}
+
+\section{The surgical strategy}
+\label{sec:strategie}
+
+\subsection{The constraints at the level of the cut}
+
+For each wedge, the software lists what could prevent cutting at this level, by severity (blocking, attention, information):
+\begin{itemize}
+  \item joint cartilage and capsule: at least 5~mm from the cut;
+  \item tibial tuberosity (insertion of the patellar ligament): at least 8~mm;
+  \item epicondyles of the femur (origin of the collateral ligaments): at least 6~mm;
+  \item room for the fixation: at least 25~mm of bone on each side (plate with three screws and pins);
+  \item bone healing: fast in the metaphysis, slower in the shaft and in the distal third of the tibia;
+  \item translation of rule 2 (attention beyond 25\% of the width, blocking beyond 50\%);
+  \item structures to protect during the approach (\cref{tab:abords}).
+\end{itemize}
+
+\subsection{Opening or closing?}
+\label{sec:choix-coin}
+
+The software compares the two wedges criterion by criterion, in a fixed order. The first criterion that separates them
+decides; all of them stay displayed on the screen (\cref{fig:choix-coin}):
+\begin{enumerate}
+  \item \textbf{access}: the blade enters through a usual approach, on the side opposite the hinge;
+  \item \textbf{hinge kept} (stability, no translation);
+  \item \textbf{rule 1} rather than rule 2;
+  \item a closing wedge \textbf{thick enough} for two slots (at least 1.5~mm of material between them);
+  \item a \textbf{reasonable opening} (at most 40\% of the width of the bone; beyond, graft and long healing);
+  \item failing that, the \textbf{closing wedge}: bone surfaces in contact, immediate stability, no graft.
+\end{enumerate}
+
+\fig[0.92]{choix_du_coin.pdf}{How the software chooses between the closing wedge and the opening wedge.}{fig:choix-coin}
+
+\begin{exemple}
+On 606 simulated cases (\cref{sec:campagne-strategie}), the choices follow the published practice: for the tibia, a valgus is
+corrected with a closing wedge and a varus with an opening wedge (the deciding criterion is the access: the medial face of
+the tibia); for the femur, the closing wedge dominates (stability criterion) \cite{petazzoni2012,brower2017}.
+\end{exemple}
+
+\section{The prescription}
+
+The planning ends with a file \fichier{prescription.json} (format v2.2), which contains everything that step 7 must know: the
+deformity, the strategy, the hinge, the cut planes and their depth, the correction ($4 \times 4$ matrix and derotation), the
+pins and their position after correction, the bearing face, the constraints and the warnings. It is described in detail in
+\cref{ann:prescription}. For a segmented bone, it also contains the matrix that brings the bone frame back to the scanner
+frame: the guide can thus be placed over the STL of the bone in 3D Slicer.
+
+\section{The front limb: radius, ulna and humerus}
+\label{sec:patte-avant}
+
+The same method applies to the front (thoracic) limb. The radius can be planned on a segmented CT scan (case A of Zurich, since
+09/11/2026); the radius, the ulna and the humerus also exist as synthetic bones (since 30/11/2026), with their presets.
+
+\textbf{The radius is naturally bowed.} From the side, it is curved forwards (normal procurvatum of about 17\degre,
+\cite{duncan2022}). A single axis does not describe it: like Fox \cite{fox2006} and Kwon \cite{kwon2022}, the software takes
+one axis from the front (middles of the shaft at 25 and 75\% of the length) and two axes from the side, proximal (20 and
+40\%) and distal (60 and 80\%). The joint angles are MPRA and LDRA (front), CrPRA and CdDRA (side). Each joint is read in its
+own frame (the elbow: axis of the radial head; the carpus: long axis of the carpal surface), like a radiograph centred on
+it: otherwise, the torsion of the forearm would distort the angles by more than 5\degre. The planning corrects the
+\emph{excess} of curvature, not the whole curvature.
+
+\textbf{The CORA by registration.} On a bowed bone, the mechanical axis goes outside the shaft and the method of the two lines
+can place the CORA outside the bone. With the ``healthy bone'' reference, the software therefore registers the healthy bone on
+each segment of the deformed bone: the movement from one segment to the other is a rotation, and its axis gives the CORA (the
+point of this axis that is the closest to the centre line of the bone). This is the function \code{axesParRecalage()}.
+
+\textbf{The ulna, second bone.} The ulna stays intact during the planning of the radius. It is then cut with a simple cut
+(``section''), with its own small guide, and its distal end follows the corrected radius. This guide is placed at least 3~mm
+from the pins of the radius.
+
+\textbf{The humerus} follows the logic of the tibia: mechanical axis from the centre of the head to the centre of the condyle,
+and four angles \cite{wood2014,jeong2020}: mMPHA and mLDHA from the front, mCaPHA and mCrDHA from the side. It can only be
+planned on the synthetic bone: on a CT scan, its automatic landmarks are not yet reliable enough (\cref{sec:limites}).
+
+\section{The simulated deformities}
+\label{sec:deformite-simulee}
+
+To test the method, a known deformity is applied to a healthy bone (function \code{makeDeformity()}). The apex $A$ is placed at
+a chosen fraction of the length. The distal direction is
+\begin{equation}
+  \vb{v}_0 = \frac{(-s_F\tan F,\ -1,\ s_S\tan S)}{\norm{\ldots}},
+\end{equation}
+with $s_F = +1$ for varus, $-1$ for valgus, and $s_S = +1$ for procurvatum, $-1$ for recurvatum: the projected angles are thus
+\emph{exactly} $F$ and $S$. The distal segment rotates by $\theta = \arccos(\vb{u}_0\cdot\vb{v}_0)$ around
+$\vb{n} = \vb{u}_0\times\vb{v}_0$ through the apex, after a torsion $\tau$ around the healthy axis if there is one. To avoid a
+break, the rotation is applied gradually in a transition zone of width $w$ around the apex, with the weight
+\begin{equation}
+  \omega(t) = t^2\,(3 - 2t), \qquad t = \clamp\!\left(\frac{y_A + w/2 - y}{w},\ 0,\ 1\right),
+\end{equation}
+where $y$ is the height of the point. The 27 \textbf{clinical presets} of the application (11 for the tibia, 6 for the femur, 6
+for the radius and 4 for the humerus: proximal valgus of the tibia, pes varus of the dachshund, distal femoral varus of
+patellar luxation, valgus and procurvatum of the radius after an early closure of the physis of the ulna\ldots) are
+deformities of this type, with their context and their published treatment.
+
+\section{The 14 steps on the screen}
+
+In the application, the planning is divided into 14 steps. Each one shows the bone in 3D, with a text that explains what
+happens and its sources (\cref{tab:13etapes}, \cref{fig:capture-angle-vrai}). Since 15/11/2026, their order follows the
+veterinary procedure of the team (workflow by Imane Bikass): first measure and compare with the references, and only then look
+for the CORA and plan.
+
+\begin{table}[htbp]
+\centering\small
+\caption{The 14 steps of the \ui{CORA planning} tab.}
+\label{tab:13etapes}
+\begin{tabularx}{\linewidth}{rL{4.6cm}Y}
+\toprule
+& \titrecol{Step} & \titrecol{What it shows} \\
+\midrule
+1 & The case & the bone, its landmarks, its side \\
+2 & Frontal: joint lines & the joint orientation lines from the front \\
+3 & Frontal: joint angles & the axis and the angles from the front \\
+4 & Sagittal: lines and angles & the joint lines and the angles from the side \\
+5 & Torsion & the measured torsion, and why radiographs are not enough \\
+6 & Comparison with references & the angles compared with the norms (± 2 standard deviations), a single apex, the type of correction \\
+7 & Frontal: axes and CORA & the axes of the segments and the CORA from the front \\
+8 & Sagittal: axes and CORA & the axes and the CORA from the side \\
+9 & True angle (3D) & the true angle and the oblique plane of the deformity \\
+10 & Bisector and ACA & the bisector plane and the correction axis \\
+11 & Osteotomy and Paley rule & the hinge, the cut planes, the wedge, rule 1, 2 or 3 \\
+12 & Simulation of the correction & the animated correction, with the derotation and the pins \\
+13 & Check & the angles after correction, in both planes \\
+14 & Cutting guides & the prescription, the construction of the guides, the checks, the files \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\fig{capture_angle_vrai.png}{The step \ui{True angle (3D)} of the application (step 9): a tibia with 15\degre{} of varus and
+10\degre{} of procurvatum. The deformity is in an oblique plane (in pink) and the true angle is
+17.8\degre.}{fig:capture-angle-vrai}
+
+\begin{danslecode}
+\fichier{code_source/cora/app/cora_simple.js}: \code{reference()} and \code{axesNormales()} (the two references),
+\code{coraPerpCommune()} (\cref{eq:perp}), \code{planifier()} (the whole calculation), \code{M3.axisAngle()} (Rodrigues),
+\code{RT.aboutAxis()} and \code{RT.compose()}, \code{choisirAbord()}, \code{contraintesCoupe()}, \code{recommanderCoin()},
+\code{placerBroches()}, \code{mesuresTorsion()}, \code{makeDeformity()}, \code{prescription()}, \code{axesParRecalage()} (CORA
+of the radius and humerus). The interface of the 14 steps is in \fichier{code_source/cora/app/modules/40_etapes.js}.
+\end{danslecode}

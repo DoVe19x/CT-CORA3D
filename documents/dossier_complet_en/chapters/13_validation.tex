@@ -1,0 +1,180 @@
+\chapter{Tests and validation}
+\label{chap:validation}
+
+\begin{chapeau}
+How can we know whether the software gives the right result? Without patients, we tested it on cases whose answer we knew:
+deformities applied to healthy bones, a fake CT scan of known shape, and campaigns of hundreds of cases checked automatically. This
+chapter presents the approach and the results.
+\end{chapeau}
+
+\section{Three levels of validation}
+
+\fig{niveaux_validation.pdf}{The three levels of validation and their state in November 2026.}{fig:niveaux}
+
+Level 1 checks that the calculations are \textbf{right}; level 2 that they are \textbf{robust}; level 3, still to come, that they are
+\textbf{useful} in the operating room. The first two levels say nothing about the final error of a real operation: it will mostly come
+from the landmarks on a diseased bone, the printing, the fitting of the guide and the hand of the surgeon.
+
+\section{The automatic tests}
+
+The project contains tests that can be run again with one command (\cref{ann:commandes}): \fichier{tests/tout_tester.py} runs the six
+suites and gives a summary (6 out of 6 on 01/12/2026, in 73~s).
+
+\begin{table}[htbp]
+\centering\small
+\caption{The automatic tests of the project.}
+\label{tab:tests}
+\begin{tabularx}{\linewidth}{L{4.4cm}Y}
+\toprule
+\titrecol{Test} & \titrecol{What it checks} \\
+\midrule
+\fichier{tests/test_chaine.py} & reading and segmentation of a fake DICOM CT scan of known shape: 14 checks (about 3~s) \\
+\fichier{tests/test_reperes.py} & landmarks on the synthetic bone placed at random and on the bones of the greyhound: 40 checks (about 13~s) \\
+\fichier{tests/test_guide.py} & guides on a synthetic bent bone (closing wedge, opening wedge with derotation, plate zone, neighbouring bone and cartilage; 4 pins) and on the bones of the greyhound (about 30~s) \\
+\fichier{tests/test_parametres.py} & the 31 settings of the guide have the same values and limits in Python and in JavaScript \\
+\fichier{cora/tests/test_cas.mjs} & planning on the synthetic bone: 24 cases (front limb included), 504 variants and the torsion \\
+\fichier{cora/tests/test_reel.mjs} & planning on the segmented bones: as they are, then with 6 test deformities each \\
+\fichier{tests/campagne_strategie.mjs} & 606 simulated strategies, 9 rules \\
+\fichier{tests/campagne_export.mjs} + \fichier{campagne_guides.py} & hundreds of guides built then checked ``with the eye of the surgeon'' \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{The fake CT scan}
+
+The test \fichier{test_chaine.py} writes in DICOM a phantom of which everything is known: two ``bones'' in the shape of capsules
+(cylinder of 7~mm in radius with hemispherical ends), end to end, separated by a joint space of 1.5~mm and tilted by 15\degre; a cortex
+of 1.5~mm at 1300~HU, marrow and soft tissues at 40~HU, a scanner table and a calibration cylinder; a Gaussian blur of 0.5~mm and a noise
+of 40~HU. The files are shuffled to check that the sorting does not depend on the names. The test checks the geometry, the separation of
+the two bones, the rejection of the calibration phantom, the watertightness of the meshes and the position of the surface
+(\cref{sec:demi-hauteur}).
+
+\section{The segmentation}
+
+\begin{itemize}
+  \item \textbf{Position of the surface} (fake CT scan): bias of $+0.60$~mm with the threshold alone, $+0.16$~mm after the half-height
+  refinement; target: less than 0.5~mm.
+  \item \textbf{Sensitivity to the threshold} (greyhound, ± 50~HU): 0.1 to 0.2~mm on average, less than 0.5~mm for 95\% of the points
+  (\cref{tab:sensibilite}).
+  \item \textbf{Identification}: on the three CT scans of the greyhound, the femur, the tibia, the fibula, the patella, the fabellae, the
+  talus, the calcaneus, the tarsus, the metatarsals, the phalanges and the pelvis are recognised; the meshes of the single bones are
+  watertight, with an Euler characteristic of 2.
+\end{itemize}
+
+\section{The landmarks}
+
+On the synthetic bone placed in four random positions (two of them mirrored), the side is recognised 8 times out of 8, the landmarks are
+less than 1~mm from the exact landmarks and identical from one pose to the next, and the angles of the front view differ by less than
+1.3\degre{} from those of the model. On the greyhound, the bones cut off by the field are rejected and all the angles of the complete bones
+are within the norms (\cref{tab:normales-levrier}).
+
+\section{The planning}
+
+\begin{itemize}
+  \item \textbf{Synthetic bone, 264 deformities}: the angle of the deformity is found with a maximum error of 0.0065\degre.
+  \item \textbf{Bones of the greyhound with test deformities} (reference: the bone before the deformity): error below 0.001\degre; after the
+  simulated correction, the angles return to those of the healthy bone and a torsion of 15\degre{} is corrected to within 0.01\degre; the
+  pins are parallel after the correction.
+  \item \textbf{``Normal values'' reference}: the natural difference between the greyhound and the published mean is found again in the
+  planning (several degrees). This is not a calculation error: when it is possible, it is better to compare with the opposite limb of the
+  same dog.
+\end{itemize}
+
+\subsection{The strategy campaign}
+\label{sec:campagne-strategie}
+
+The strategy campaign (19/10/2026) plans 606 cases: the 17 presets of that time and their variants (pin configurations, cut moved by
+± 15~mm, hinge at 0.5 and 6~mm, growing dog) and 300 deformities drawn at random. For each case, both wedges are planned and checked with 9
+rules written in advance (\cref{tab:regles-r}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{The 9 rules of the strategy campaign: 606 cases out of 606 without error.}
+\label{tab:regles-r}
+\begin{tabularx}{\linewidth}{lYr}
+\toprule
+& \titrecol{Rule} & \titrecol{Errors} \\
+\midrule
+R1 & the guide is never on the side of the hinge & 0 \\
+R2 & the hinge is said to be kept only if it can be (face of the wedge, rule 1, no derotation, bridge ≤ 3~mm) & 0 \\
+R3 & the bearing face is at most 60\degre{} from the face of the wedge, otherwise the unusual approach is reported & 0 \\
+R4 & the recommended wedge is feasible as soon as one of the two is & 0 \\
+R5 & the number and arrangement of the pins are those requested & 0 \\
+R6 & the pins are parallel after the correction & 0 \\
+R7 & the residual angle and translation are zero & 0 \\
+R8 & the requested level of the cut and depth of the hinge are respected & 0 \\
+R9 & the angles after the correction are those of the healthy bone & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The recommended wedges follow the published practice: tibia in valgus → closing (84 cases) and tibia in varus → opening (69 cases), with
+the access as the deciding criterion; femur → closing, with the stability as the deciding criterion.
+
+\section{The guides}
+
+\subsection{The first campaign: a tool to make progress}
+
+The first campaign (14/10/2026) built and checked guides on the synthetic bone, with its neighbouring bones and its cartilage. At the
+start, only 46 cases out of 480 were without error. Each type of error was corrected in the code, then the campaign was run again on 640
+cases, 320 of them drawn at random with a seed never used during the development: 640 out of 640 without error
+(\cref{fig:campagne-guides}).
+
+\fig{campagne_guides.png}{The errors found then corrected during the first campaign of guides.}{fig:campagne-guides}
+
+Measurements after correction (minimum / median / maximum): guide-to-bone clearance 0.29 / 0.30 / 0.32~mm; bearing of the guide 960 / 1470
+/ 2534~mm²; guide at least 1~mm from the neighbouring bones and 1.5~mm from the cartilage; angles after the correction to within
+0.016\degre; pins parallel to within $2 \times 10^{-6}$ degree.
+
+\subsection{The campaigns of the v3 guides and of the simplified guide}
+
+After a depth stop, a reduction lock and the ban on the space between the bones were added, a campaign (22/10/2026) covered 520 cases: 320
+``corner'' cases, where each parameter is at its extreme values, and 200 cases drawn at random. Result: 520 out of 520 without error. The
+guide was then simplified (06/11/2026, graduated stop and lock removed, \cref{chap:guides}), and the same campaign was run again on the new
+guide: \textbf{520 out of 520 without error} (\cref{tab:v3}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{The campaign of the simplified guide (06/11/2026). ``No guide'': wedges that the planning declares not feasible (it advises the
+other wedge), built anyway to test the program; the rejection is the expected behaviour.}
+\label{tab:v3}
+\begin{tabular}{lrr}
+\toprule
+& \titrecol{Corners (320)} & \titrecol{Random (200)} \\
+\midrule
+cutting guide and reduction guide built & 266 & 159 \\
+no guide: forced wedge, fibula on the path of the blade & 54 & 41 \\
+measured guide-to-bone clearance & 0.296 to 0.327~mm & 0.298 to 0.324~mm \\
+time per guide (min / median / max) & 9 / 15 / 25~s & 10 / 15 / 23~s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The front limb}
+
+A campaign of 400 cases (30/11/2026) covered the synthetic bones of the front limb. The 208 humeri are all built without error. In total,
+382 cases out of 400 are clean; the other 18 are radii, and they are reported limits, not errors: in 16 cases, an apex at 85\% of the length
+puts the distal pin at 3 to 10~mm from the carpus (warning); in 2 cases, an apex placed exactly on a measurement level gives a difference of
+more than 1\degre{} after correction. For the radius, the tolerance after correction is 1\degre{} (and not a few thousandths), because its
+anatomical axes are measured again on the corrected bone.
+
+\subsection{On the bones of the greyhound}
+
+With test deformities, the guides of the femur (closing wedge, test torsion of 15\degre) and of the tibia (closing and opening wedges) are
+built without warning, with a clearance of 0.31 to 0.33~mm, two removable halves and a reduction guide, in 10 to 16~s.
+
+\section{The accuracy compared}
+
+\fig{precision.png}{The error of our calculation compared with the target of the project and with the published results.}{fig:precision}
+
+The calculation error is so small that it cannot be seen on the graph (\cref{fig:precision}). The automatic landmarks (1.3\degre{} at most
+from the front on the synthetic bone) stay below the target of 2\degre. Most of the error of a real operation will come from elsewhere.
+
+\begin{aretenir}
+\begin{itemize}
+  \item The calculations are exact to a few thousandths of a degree on the simulated cases.
+  \item More than 2,300 cases (strategies and guides) pass all the checks written in advance.
+  \item The campaigns were mostly used to \textbf{find errors}: 434 cases out of 480 had some at the start.
+  \item One real case was planned (the radius of case A of Zurich), but nothing has been tried on a bone yet: this is level 3.
+\end{itemize}
+\end{aretenir}

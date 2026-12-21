@@ -5756,7 +5756,7 @@ async function demarrer() {
  const qT = new THREE.Quaternion().setFromRotationMatrix(m4), q0 = new THREE.Quaternion();
  const cC = V(M.correction.point), dC = cC.clone().applyMatrix4(m4).sub(cC);
  const PAR = {corr: 0, retrait: 0, red: 0};
- const premiere = (M.controles.ordre_retrait[0] || "distale") === "distale";
+ const premiere = (M.controles.ordre_retrait[0] || "distal").startsWith("distal");
  function poser() {
   const q = new THREE.Quaternion().slerpQuaternions(q0, qT, PAR.corr);
   distal.quaternion.copy(q);

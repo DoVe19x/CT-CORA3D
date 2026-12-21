@@ -1,0 +1,388 @@
+% From the generic guide to the custom guide: example of the left radius of dog A, English version (PMD2 project, ECAM)
+% Overleaf compiler: pdfLaTeX. Diagrams in TikZ in this file; 3D views: ../adaptation_guide/script/figures.py (titles translated).
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage{newunicodechar} % characters typed directly in the text
+\newunicodechar{α}{\ensuremath{\alpha}}
+\newunicodechar{δ}{\ensuremath{\delta}}
+\newunicodechar{θ}{\ensuremath{\theta}}
+\newunicodechar{ψ}{\ensuremath{\psi}}
+\newunicodechar{β}{\ensuremath{\beta}}
+\newunicodechar{Ø}{\O}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\usepackage[margin=2.2cm,bottom=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage[labelsep=colon]{caption}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em
+
+\definecolor{ecam}{RGB}{30,60,140}
+\definecolor{os}{RGB}{232,220,196}
+\definecolor{guide}{RGB}{47,109,181}
+\titleformat{\section}{\Large\bfseries\color{ecam}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{ecam}}{\thesubsection}{0.6em}{}
+\setlist{itemsep=2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em plus 0.2em}
+\renewcommand{\arraystretch}{1.25}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small From the generic guide to the custom guide}
+\rhead{\small CT-CORA3D, PMD2 project, ECAM}
+\cfoot{\thepage}
+
+\newcommand{\champ}[1]{\texttt{\small #1}}
+\newcommand{\groupe}[1]{\multicolumn{4}{@{}l}{\rule{0pt}{1.4em}\textbf{\color{ecam}#1}}\\ \midrule}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+\begin{center}
+  \includegraphics[width=0.22\textwidth]{images/logo_ecam.png}\par\vspace{0.4cm}
+  {\LARGE\bfseries\color{ecam} From the generic guide to the custom guide\par}\vspace{0.2cm}
+  {\large How each parameter of the cutting guide adapts to a real bone:\\ example of the left radius of dog A\par}\vspace{0.3cm}
+  {\normalsize Dorian Verstappen, Imane Bikass, Mohamed-Amine Ahmidouch\par}
+  {\normalsize Master in Health Engineering, ECAM Brussels Engineering School, \today\par}
+\end{center}
+
+\section{The question}
+
+The \textbf{generic} cutting guide (drawings CTC3D-GEN-01 and CTC3D-GEN-02) is drawn on an ideal bone: a
+\textbf{cylinder of 16~mm} in diameter. The \textbf{custom} guide is built by the program (step~7,
+\champ{etape7\_guide.py}) on the bone segmented from the CT scan. This document answers three questions, on the example
+of the left radius of dog~A (series ``1 os filtre osseux'', bone filter):
+\begin{enumerate}
+  \item what are the parameters of the guide (its ``inputs'');
+  \item which data of the bone are used to adapt it (the ``outputs'' of the bone, useful and used);
+  \item what each quantity becomes when going from the cylinder to the real radius, and why.
+\end{enumerate}
+A last part explains how the surgeon places the pins with the guide (section~\ref{sec:broches}).
+
+The guide is a \textbf{parametric} model. Three families of quantities are involved (Figure~\ref{fig:principe}):
+\begin{itemize}
+  \item the \textbf{design parameters}: 20 values (clearance, thicknesses, diameters\dots), the same for all bones,
+        which can be changed in the application if needed;
+  \item the \textbf{data of the bone}: they come from the CORA planning (cutting planes, hinge, pins, correction) and
+        from measurements that step~7 makes on the surface of the bone;
+  \item the \textbf{computed dimensions}: length of the slots, height of the towers, position of the sleeves, extent
+        of the shell\dots{} They change from one bone to another.
+\end{itemize}
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[node distance=0.5cm and 0.7cm, every node/.style={font=\small},
+      bloc/.style={draw=ecam, thick, rounded corners, fill=ecam!8, align=center, minimum height=1.3cm, text width=4.0cm},
+      calc/.style={draw=gray!70, thick, rounded corners, fill=gray!10, align=center, minimum height=1.3cm, text width=3.2cm},
+      fl/.style={-{Stealth}, thick, ecam}]
+    \node[bloc] (p) {\textbf{Design parameters}\\ 20 values, identical\\ for all bones};
+    \node[bloc, below=of p] (o) {\textbf{Data of the bone}\\ CORA planning\\ + measurements on the bone};
+    \node[calc, right=1.2cm of $(p.east)!0.5!(o.east)$] (e) {\textbf{Step 7}\\ construction\\ of the guide};
+    \node[bloc, right=of e] (d) {\textbf{Dimensions of this guide}\\ slots, towers, sleeves,\\ shell, pins};
+    \draw[fl] (p.east) -- (e); \draw[fl] (o.east) -- (e); \draw[fl] (e) -- (d);
+  \end{tikzpicture}
+  \caption{The custom guide combines fixed parameters and the data of a bone.}
+  \label{fig:principe}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.92\textwidth]{images/cylinder_and_radius.png}
+  \caption{Same model, two bones. a) Generic guide on the 16~mm cylinder (wedge of 20°). b) Guide built on the left
+  radius of dog~A (wedge of 25.7° and derotation of 43.2°): proximal half in blue, distal half in green, breakable
+  bridges in orange, ulna in transparency.}
+  \label{fig:comparaison}
+\end{figure}
+
+\section{The starting point: the guide on a cylinder}
+
+The generic guide is used to show the model and its dimensions. It relies on simple assumptions:
+\begin{itemize}
+  \item bone = straight cylinder of width l = 16~mm (radius R = 8~mm);
+  \item closing wedge θ = 20°, hinge 2~mm from the opposite cortex, without derotation;
+  \item two pins per fragment, at d = kd × l = 1.2 × 16 = 19.2~mm from the cut for the first one and eb = 10~mm
+        further for the second one;
+  \item no neighbouring bone, no articular cartilage.
+\end{itemize}
+With these assumptions, all the dimensions can be computed by hand: inner radius of the shell R + j = 8.3~mm, slot of
+0.8 × 18~mm, tower of 4.8 × 22~mm, top of the towers at 21.3~mm from the axis, depth of the blade of 27.3~mm, shell
+82.6~mm long. On a real bone, most of these values can no longer be computed by hand: step~7 measures them on the
+bone.
+
+\section{The case: left radius of dog A}
+
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Item} & \textbf{Value} \\ \midrule
+Bone & left radius, mirrored and analysed like a right limb; 74~mm; surface of 95\,448 triangles \\
+Neighbouring bone & left ulna (107\,196 triangles) \\
+Articular cartilage & 8\,720 vertices of the surface of the radius \\
+Planning (default settings) & closing wedge, medial approach, cut at the CORA (Paley rule 1), complete osteotomy, balanced compromise of the radius \\
+Correction & θ = 25.7° (25.9° on the front view, 2.8° on the side view); derotation of 43.2° (torsion of 48.1° brought back to 3.6°) \\
+Hinge & lateral cortex, 2~mm inside the bone \\
+Angles before and after & LDRA 63.8° → 76.2°; procurvatum 25.8° → 24.1°; frontal angulation 29.8° → 0.3° \\
+\bottomrule
+\end{tabularx}
+
+The values of this document come from a construction of the guide with the code of 09/12/2026 (four pins, two per
+fragment) and the default settings of the application.
+
+\section{The design parameters (inputs of the guide)}
+
+They are the same for the cylinder and for the radius: \textbf{none was changed} for this case. They are in
+\champ{parametres.py} and can be changed in the application (panel ``Generic guide: dimensions''), within limits.
+
+\begin{longtable}{@{}lL{9.8cm}r@{}}
+\toprule
+\textbf{Symbol} & \textbf{Role} & \textbf{Value} \\ \midrule \endhead
+j & clearance between the bone and the bearing face of the shell & 0.3~mm \\
+e & thickness of the shell & 3.0~mm \\
+g & guiding height of the towers and sleeves above the shell & 10~mm \\
+p & thickness of the walls of the towers and sleeves & 2.0~mm \\
+s & thickness of the saw blade & 0.6~mm \\
+js & clearance of the blade in the slot & 0.2~mm \\
+Øb & diameter of the Kirschner pins & 1.6~mm \\
+jb & clearance of the pin in its sleeve & 0.2~mm \\
+m & extension of the shell beyond the pins & 8~mm \\
+α & half-opening of the shell around the bearing face & 75° \\
+hp & height of the breakable bridges & 5~mm \\
+c & chamfer at the entrance of the slots and sleeves & 0.5~mm \\
+δ & draft angle (placement and removal without catching) & 5° \\
+r & radius of the fillets & 0.8~mm \\
+emin & minimum printable thickness & 1.2~mm \\
+jv & minimum distance to the neighbouring bones & 1.0~mm \\
+mc & additional distance from the shell to the cartilage & 1.0~mm \\
+er & reduction guide: distance from the bar to the bone & 4~mm \\
+lr & reduction guide: length of the sleeves & 12~mm \\
+tb & reduction guide: thickness of the bar & 6~mm \\
+kd & preferred distance from the pin to the cut, in bone widths (planning) & 1.2 \\
+eb & spacing between the two pins of a fragment, along the bone (planning) & 10~mm \\
+\bottomrule
+\end{longtable}
+
+\section{The data of the bone (useful and used outputs)}
+
+To adapt the guide, step~7 only uses the data below. The first seven come from the \textbf{CORA planning} (file
+\champ{prescription.json}); the following ones are the meshes of the segmentation and the quantities \textbf{measured}
+by step~7 on the surface of the bone.
+
+\begin{longtable}{@{}L{3.6cm}L{2.4cm}L{4.4cm}L{4.85cm}@{}}
+\toprule
+\textbf{Item} & \textbf{Origin} & \textbf{Left radius} & \textbf{Used to} \\ \midrule \endhead
+Cutting planes & planning & 2 planes, 25.7° between them & place and orient the two slots \\
+Hinge (point, direction) & planning & lateral cortex, at 2~mm; axis of the angular correction & make the slots parallel to the hinge; stop of the blade of slot 2 \\
+Bearing face & planning (approach) & medial & side on which the guide is placed, placement direction, centre of the sector ± α \\
+Proximal and distal axes & planning & 25.7° between them & orient each half of the shell around its fragment \\
+Centre of the section & planning & middle of the section at the cut & centre the shell \\
+Pins P1, P2, D1 and D2 & planning & P1 and P2 at 22.1 and 28.5~mm from the cut; D1 and D2 at 9.7 and 15.3~mm; 50.0° between the pairs & sleeves; removal of each half along its pins \\
+Correction T & planning & θ + derotation (+ 0.6~mm of saw cut) & corrected bone and reduction guide \\
+Surface of the bone & segmentation & 95\,448 triangles & mould the shell with the clearance j \\
+Section in each plane & measurement & width 9.3 and 9.6~mm & length of the slots and towers \\
+Highest point of the bone in each slot & measurement & medial side & height of the towers \\
+Opposite cortex & measurement & 24.0 and 21.5~mm below the top of the towers & depth of the blade \\
+Thickness of bone along each pin & measurement & P1 9.3; P2 10.7; D1 9.4; D2 13.6~mm & height of the sleeves, drilling depth \\
+Ends of the bone & measurement & 74~mm long & shell and pins at least 10~mm away from the joints \\
+Ulna (neighbouring bone) & segmentation & 1.6~mm from the guide & clearance jv, space between the two bones left free \\
+Articular cartilage & planning & 8\,720 vertices & shell and pins kept away from it \\
+\bottomrule
+\end{longtable}
+
+\section{Parameter by parameter: from the cylinder to the radius}
+
+In the following table, the column ``Cylinder'' gives the value of the generic guide, the column ``Radius'' that of
+the guide of dog~A.
+
+\begin{longtable}{@{}L{3.3cm}L{2.9cm}L{3.3cm}L{5.75cm}@{}}
+\toprule
+\textbf{Quantity} & \textbf{Cylinder} & \textbf{Radius} & \textbf{What changes and why} \\ \midrule \endhead
+\groupe{Shell}
+Bearing face & cylinder of radius R + j = 8.3~mm & surface of the bone offset by j; measured clearance 0.33~mm & The bone is no longer a cylinder: the shell follows its real shape. This is what makes it unique: it only fits in one position. \\
+Thickness e & 3~mm & 3~mm & Unchanged. \\
+Opening ± α & 75° around the bearing face & 75° around the medial face, for each fragment & Same rule, but each half opens around the axis of its own fragment (the two axes are 25.7° apart). The opening is reduced where the shell would catch on the bone, the ulna or the cartilage. \\
+Length & 82.6~mm & 57.9~mm & Same rule (from m = 8~mm beyond P2 to m beyond D2), but never less than 10~mm from the articular ends of the bone. \\
+Draft δ & not applicable & 5° & On a real bone, some zones are ``underneath'' when the guide is placed or when a half slides out along its pins. The material is removed there, with a margin of 5°. \\
+Measured bearing surface & not applicable & 595~mm² (353 + 242) & Check: each half rests enough on the bone not to tilt. \\
+\groupe{Slots and towers}
+Angle between the slots & θ = 20° & θ = 25.7° & Result of the CORA planning. \\
+Hinge & 2~mm from the opposite cortex & 2~mm from the lateral cortex & Each slot is made parallel to the hinge: the blade reaches it at the same depth along the whole slot. \\
+Width of the slot s + js & 0.8~mm & 0.8~mm & Unchanged. \\
+Length of the slot & l + 2 = 18~mm & 11.3 and 11.6~mm & Real width of the bone in each plane (9.3 and 9.6~mm) plus 2~mm. The radius is narrower than 16~mm at this place. \\
+Thickness of the tower s + js + 2p & 4.8~mm & 4.8~mm & Unchanged. \\
+Length of the tower & 22~mm & 15.3 and 15.6~mm & Length of the slot plus two walls p. \\
+Top of the towers & R + j + e + g = 21.3~mm from the axis & j + e + g = 13.3~mm above the highest point of the bone in the slot & Same rule, applied to the real section. The guiding height of the blade remains 13~mm. \\
+Depth of the blade & 27.3~mm (to the hinge) & slot 1: 24.0~mm (opposite cortex); slot 2: 21.5~mm (hinge) & The derotation requires a complete osteotomy: slot 1 goes through the whole bone, slot 2 stops at the apex of the wedge. The values depend on the real height of the bone. \\
+Derotation & none & 43.2° & Does not change the shape of the slots. It changes the direction of pins D1 and D2 and makes the osteotomy complete. \\
+\groupe{Pins and sleeves}
+Distance from the pin to the cut & d = kd × l = 19.2~mm; d + eb = 29.2~mm & P1: 22.1; P2: 28.5~mm; D1: 9.7; D2: 15.3~mm & Preferred distance kd × width: 1.2 × 10.1 = 12.2~mm. The software keeps the placement that is easiest to carry out (the fewest penalty points) among those that respect all the rules (cartilage, ulna, slot tower, removal of the halves). The distal fragment is short: D2 must stay at least 10~mm from the end of the bone, so D1 is a little closer to the cut than the preferred distance (6.3~mm from the cutting plane, above the minimum of 2~mm). \\
+Spacing between the pins of a fragment & eb = 10~mm, one behind the other & 6.5~mm for the two pairs, one behind the other, on the centre line of the bone & Same rule: the spacing is the same for the two pairs, 10~mm if possible, otherwise 8 then 6.5~mm. Here, 6.5~mm leaves the pins centred and the distal pair away from the cut; with 10~mm, the pairs had to be offset by 2~mm and D1 moved to 4.1~mm from the cutting plane. \\
+Direction of P1 and P2 & radial, from the bearing face & from the medial face, without rotation around the bone (β = 0) & A rotation β (up to ± 45°) would move the pins away from the ulna or the cartilage; it is not needed here. \\
+Direction of D1 and D2 & parallel to the 2nd cutting plane & drilled with the inverse of the correction: 50.0° with P1 and P2 & The angle and the derotation are ``kept in memory'' in D1 and D2: after the correction, the four pins become parallel. \\
+Sleeve & Ø 5.8~mm, hole Ø 1.8~mm & same & Unchanged (Øb + jb + 2p and Øb + jb). \\
+Height of the sleeve & g above the shell & 13.3~mm above the bone & Same rule (bone under the sleeve + j + e + g), measured on the real bone. \\
+Drilling depth & not given & P1: 25.6; P2: 25.4; D1: 27.3; D2: 30.3~mm from the top of the sleeve & New item of the operating procedure (section~\ref{sec:broches}). \\
+\groupe{Parts and finishing}
+Breakable bridges p × hp & 2 × 5~mm & 2 × 5~mm & Unchanged, at the two ends of slot 1. \\
+Fillets, chamfers, emin & 0.8; 0.5; 1.2~mm & same & Unchanged. \\
+\groupe{Neighbouring bone and cartilage}
+Neighbouring bone & none & ulna, 1.6~mm from the guide & The guide stays at least jv = 1~mm away from the ulna, and no material is put between the two bones: it could be neither slid there nor fixed. \\
+Cartilage & none & guide 3.2~mm from the cartilage & The shell is removed at less than j + e + mc = 4.3~mm from the articular surfaces; the guide stays at least mc = 1~mm away from the cartilage, the pins 3~mm. \\
+\groupe{Reduction guide}
+Pins & 4 parallel pins, at ± 19.2 and ± 29.2~mm & 4 parallel pins after the real correction; measured deviation 0.003° & The real correction adds the 0.6~mm of the saw cut to θ and to the derotation: without it, the guide would not fit to within 0.1~mm. \\
+Bar & at er = 4~mm from the top of the cylinder & at 4.2~mm from the corrected bone (ulna at 7.7~mm) & The bar passes above the highest point of the bone AND of the ulna under it, plus er. \\
+Sleeves & 4 sleeves, lr = 12~mm, ends moulded on the cylinder & 4 sleeves of 12~mm, ends moulded on the corrected bone (clearance 0.33~mm) & Same rule, on the corrected bone. \\
+Length & 64.2~mm & 56.8~mm & The pins of the radius are closer to the cut than on the cylinder (D1 at 6~mm instead of 19.2~mm). \\
+\bottomrule
+\end{longtable}
+
+\section{How the surgeon places the pins}
+\label{sec:broches}
+
+The surgeon does not choose the position of the pins: \textbf{the guide carries it}. The planning places each pin
+(point and direction); step~7 builds a \textbf{sleeve} around it, whose hole is Øb + jb = 1.8~mm for a pin of 1.6~mm.
+As the shell only fits in one position, each sleeve ends up exactly in the right place and in the right direction.
+Three things make the placement accurate:
+\begin{enumerate}
+  \item \textbf{The position of the guide}: the shell is moulded on the bare bone with a clearance of 0.3~mm and rests
+        on 595~mm²; it can neither slide nor rotate if the bone is properly cleared.
+  \item \textbf{The direction}: the sleeve guides the pin over 13~mm with a clearance of 0.2~mm; the pin cannot tilt
+        by more than ± 0.9°, which is a deviation of 0.2~mm at most at the tip.
+  \item \textbf{The depth}: for each pin, the operating procedure gives the length to mark on the pin before drilling.
+        When the mark reaches the top of the sleeve, the tip goes 3~mm beyond the opposite cortex (grip in both
+        cortices). The planning has checked that there is no ulna and no cartilage up to 5~mm beyond the cortex (plus
+        3~mm of error margin).
+\end{enumerate}
+There are \textbf{two pins per fragment} (P1 and P2 proximal, D1 and D2 distal). A single pin in its sleeve lets the
+guide, then the fragment, rotate around it; two parallel pins block this rotation. After the correction, the reduction
+guide placed over the four pins only leaves the sliding along the pins, stopped by the contact of its sleeves on the
+bone.
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[x=0.36cm, y=0.36cm, every node/.style={font=\small}]
+    % bone (between the bearing face and the opposite cortex)
+    \fill[os] (0,-5) rectangle (9.3,5);
+    \draw[thick, brown!70!black] (0,-5) -- (0,5) (9.3,-5) -- (9.3,5);
+    \node[align=center] at (4.65,6.4) {bone (9.3~mm crossed)};
+    % shell and sleeve
+    \fill[guide!80] (-3.3,-6.5) rectangle (-0.3,6.5);
+    \fill[guide!80] (-13.3,-2.9) rectangle (-3.3,2.9);
+    \fill[white] (-13.3,-0.9) rectangle (-0.3,0.9);
+    \node[align=center, text=guide!70!black] at (-5.4,7.8) {shell\\ (3~mm, clearance 0.3~mm)};
+    \node[align=center, text=guide!70!black] at (-8.3,4.4) {sleeve (13.3~mm)};
+    % pin
+    \fill[gray!70] (-18,-0.8) rectangle (11.3,0.8);
+    \fill[gray!70] (11.3,-0.8) -- (12.3,0) -- (11.3,0.8) -- cycle;
+    \draw[red, very thick] (-13.3,-1.6) -- (-13.3,1.6);
+    \node[red, align=center] at (-18.6,3.4) {mark\\ on the pin};
+    \draw[red, -{Stealth}] (-17.2,2.3) -- (-13.6,1.0);
+    % dimensions
+    \draw[{Stealth}-{Stealth}] (-13.3,-8.2) -- (12.3,-8.2) node[midway, below] {25.6~mm: from the mark to the tip};
+    \draw[{Stealth}-{Stealth}] (9.3,-6.2) -- (12.3,-6.2) node[midway, below] {3~mm};
+    \draw[dashed, gray] (-13.3,-8.6) -- (-13.3,-2.9) (12.3,-8.6) -- (12.3,-0.8) (9.3,-6.6) -- (9.3,-5);
+    \node[align=center] at (12.6,7.8) {opposite\\ cortex};
+    \node[align=center] at (-13.3,-10.6) {top of the sleeve};
+  \end{tikzpicture}
+  \caption{Pin P1 of the left radius in its sleeve (diagram to scale along the pin). The pin is marked 25.6~mm from its
+  tip, then pushed in until the mark reaches the top of the sleeve.}
+  \label{fig:broche}
+\end{figure}
+
+\subsection*{The actions, in order (operating procedure of the left radius)}
+
+\begin{enumerate}
+  \item \textbf{Expose} the medial face of the radius over the whole length of the guide (medial approach).
+  \item \textbf{Clear the soft tissues}, periosteum included, over the bearing zone. The guide is moulded on the bare
+        bone of the CT scan: tissues under the shell would prevent it from seating, and all the pins would be offset.
+  \item \textbf{Place the guide} and press on each half: it must neither tilt nor rotate around the bone.
+  \item \textbf{Drill P1} (proximal pin, Ø 1.6~mm, with the power drill, slow speed) through its sleeve: mark it
+        25.6~mm from the tip, push it in up to the mark.
+  \item \textbf{Check} that the guide has not moved: with a single pin, it can still rotate around it.
+  \item \textbf{Drill P2, then D1, then D2} in the same way, marked at 25.4, 27.3 and 30.3~mm (9.1, 11.0 and 14.0~mm
+        of bone crossed). From the 2nd pin on, the guide can no longer rotate.
+  \item \textbf{Leave at least 22~mm} of each pin outside the bone: the reduction guide will slide over it after the
+        correction. Cut the excess with pin cutters.
+\end{enumerate}
+
+\begin{tabularx}{\textwidth}{@{}Xccccc@{}}
+\toprule
+\textbf{Pin} & \textbf{Bone crossed} & \textbf{Mark} & \textbf{At most} & \textbf{Guiding} & \textbf{Tip deviation} \\ \midrule
+P1 (proximal) & 9.3~mm & 25.6~mm & 27.6~mm & ± 0.9° & 0.2~mm \\
+P2 (proximal) & 9.1~mm & 25.4~mm & 27.4~mm & ± 0.9° & 0.2~mm \\
+D1 (distal) & 11.0~mm & 27.3~mm & 29.3~mm & ± 0.9° & 0.2~mm \\
+D2 (distal) & 14.0~mm & 30.3~mm & 32.3~mm & ± 0.9° & 0.2~mm \\
+\bottomrule
+\end{tabularx}
+
+{\small ``Mark'' and ``at most'': distances from the tip of the pin, read at the top of the sleeve. ``At most'': tip
+5~mm beyond the opposite cortex.}
+
+\textbf{What we have improved.} Before, the operating procedure only said ``drill the pins through the sleeves''. For
+each pin it now gives: the length to mark, the thickness of bone crossed, the depth not to exceed, the accuracy of the
+sleeve, the order of the pins with the intermediate check, the clearing of the soft tissues and the length to leave for
+the reduction guide. These values are computed for each case (file \champ{guide.json}, fields
+\champ{profondeur\_forage\_mm}, \champ{os\_traverse\_mm}, \champ{guidage\_angulaire\_deg}) and displayed at step~14 of
+the application.
+
+\section{Result and checks}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{images/guide_left_radius.png}
+  \caption{Guide of the left radius of dog~A: view of the bearing face, side view, and reduction guide on the corrected
+  bone (preview produced by step~7).}
+\end{figure}
+
+\begin{tabularx}{\textwidth}{@{}Xl@{}}
+\toprule
+\textbf{Check (measured by step 7)} & \textbf{Result} \\ \midrule
+Minimum clearance between the guide and the bone & 0.33~mm (required: 0.3~mm) \\
+Bearing surface & 595~mm² (proximal half 353, distal 242) \\
+Parts after the bridges have been cut & 2 halves \\
+Removal of each half along its pins & free (distal first, then proximal) \\
+Pins of each pair & parallel (0.0°); at least 10~mm from the ends of the bone \\
+Distance to the ulna; to the cartilage & 1.6~mm; 3.2~mm \\
+Reduction guide: bar; clearance; parallelism & 4.2~mm from the bone; 0.33~mm; 0.003° \\
+Printed cutting guide & 5.3~g; 26.3 × 61.5 × 29.2~mm; watertight STL files \\
+Warnings & none (built in 12~s) \\
+\bottomrule
+\end{tabularx}
+
+\enlargethispage{2\baselineskip}
+\section{Key points}
+
+\begin{itemize}
+  \item The \textbf{20 design parameters} do not change between the cylinder and the radius: only the dimensions that
+        depend on the bone are computed again.
+  \item The bone provides the guide with: its \textbf{surface} (shell), the \textbf{cutting planes} and the
+        \textbf{hinge} (slots), the \textbf{bearing face} and the \textbf{axes} (orientation), the \textbf{position of
+        the pins} (four sleeves), the \textbf{correction} (reduction guide), and, by measurement, the \textbf{width and
+        height of the bone} in each plane and along each pin, its \textbf{ends}, the \textbf{ulna} and the
+        \textbf{cartilage}.
+  \item The rules remain the same as on the cylinder; what changes is the measurements to which they are applied, plus
+        three constraints that do not exist on a cylinder: the \textbf{draft}, the \textbf{neighbouring bone} and the
+        \textbf{cartilage}.
+  \item The pins are placed by the guide: the surgeon clears the bone, seats the guide and drills up to the mark.
+\end{itemize}
+
+\end{document}

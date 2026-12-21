@@ -1,0 +1,144 @@
+\chapter{Step 2: separating the bones}
+\label{chap:segmentation}
+
+\begin{chapeau}
+The segmentation decides, for each voxel, which bone it belongs to. The result is an array of labels: 0 for ``no bone'',
+then one number per bone. The names (femur, tibia\ldots) come in step 3.
+\end{chapeau}
+
+\section{The difficulty: the bones touch each other}
+
+A simple threshold is not enough. At the bone threshold (226~HU), the whole limb forms a single block: in each joint, a
+few partial volume voxels connect the two bones (\cref{fig:segmentation-principe}, image 2). Raising the threshold
+separates the bones, but also erases the cancellous bone and the thin cortices. The idea of the method is to use both
+thresholds: a \emph{high} threshold to find one seed per bone, then the \emph{low} threshold to rebuild each bone in
+full.
+
+\fig{segmentation_principe.png}{The segmentation on a real slice of the knee of the greyhound: (1) the CT image; (2) at
+the threshold of 226~HU, the bones touch each other; (3) with a higher threshold, one core per bone remains; (4) each
+bone grows up to the joint. The figure is in 2D; the software works in 3D.}{fig:segmentation-principe}
+
+\need{8\baselineskip}
+\section{Preparing the volume}
+
+\subsection{Cropping}
+
+The complete volume contains the table of the scanner, air and soft tissues. The software first looks for the box that
+contains the dense bones ($\geq 500$~HU, pieces of at least 30~mm³), by working on a volume that is twice as small in
+each direction, then enlarges it by 6~mm. Everything that follows is done in this box: the memory needed is divided by
+about five.
+
+\subsection{Smoothing}
+
+The noise (about 49~HU) creates isolated voxels above the threshold. A Gaussian blur of $\sigma = 0.35$~mm is applied,
+that is, each value is replaced by a weighted mean of its neighbours:
+\begin{equation}
+  I_\sigma(\vb{x}) = \int I(\vb{y})\, \frac{1}{(2\pi\sigma^2)^{3/2}} \exp\!\left(-\frac{\norm{\vb{x}-\vb{y}}^2}{2\sigma^2}\right) \dd\vb{y}.
+\end{equation}
+The $\sigma$ is given in millimetres: the blur is the same in the three directions, even if the voxels are not cubic.
+This smoothing divides the noise by about two without erasing the joint spaces (1~mm and more).
+
+\subsection{The bone mask}
+
+The bone mask is the set $M = \{\vb{x} : I_\sigma(\vb{x}) \geq 226~\mathrm{HU}\}$. This threshold is the one that the
+Mimics software suggests for bone on CT; the framing document of the project gave 200 to 300~HU.
+
+\section{One seed per bone: the rising threshold}
+\label{sec:graines}
+
+The threshold is raised in steps of 100~HU, from 500 to 1500~HU. At each step, the software looks at the
+\emph{connected components}: the groups of voxels above the threshold that touch each other (by a face, an edge or a
+corner: 26 neighbours). When a block breaks into pieces, it is usually because a joint, less dense than the bone, has
+just given way.
+
+A block $B$ is cut at step $T$ when, among the components of $B \cap \{I_\sigma \geq T\}$, at least two
+\begin{itemize}
+  \item are large enough: at least 300~mm³;
+  \item and \textbf{persist}: they keep at least 50~mm³ at step $T + 200$~HU.
+\end{itemize}
+Each piece that is kept is then examined in turn at the next steps. It is a tree: the limb breaks into segments, which
+break again into bones. The leaves of the tree are the seeds.
+
+\begin{pourquoi}
+\textbf{Why persistence?} A real bone has a dense cortex, which stays visible when the threshold keeps rising. A
+fragment of cancellous bone disappears quickly: without this criterion, the cancellous epiphysis of a bone could become
+a seed of its own.
+\end{pourquoi}
+
+\begin{exemple}
+On the greyhound, the knee separates from 600~HU, the hip near 900~HU (the head of the femur stays stuck to the pelvis
+longer), and the bones of the tarsus near 1200 to 1400~HU.
+\end{exemple}
+
+\section{The competitive region growing}
+\label{sec:croissance}
+
+The seeds then all grow at the same time in the bone mask $M$. The \textbf{marker-based watershed} is used for this
+\cite{meyer1994}. Let us imagine the image as a relief:
+\begin{equation}
+  R(\vb{x}) = \clamp\bigl(3000 - I_\sigma(\vb{x}),\ 0,\ 4500\bigr).
+\end{equation}
+The dense zones are valleys, the joint spaces (low density) are ridges. Each seed is a source of water. The water
+rises: at each moment, the lowest voxel of the relief (the densest one) is flooded, among those that touch a zone that
+is already flooded, and it takes the colour of that zone. Two growing bones therefore meet where the density is the
+lowest between them: in the joint space.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Python, title={Principle (pseudocode)}]
+queue = neighbours of the seeds, sorted by increasing relief
+while the queue is not empty:
+    x = the voxel with the lowest relief in the queue
+    label[x] = label of the flooded neighbour that reached it
+    add to the queue the neighbours of x that are in the mask and not yet flooded
+\end{lstlisting}
+\end{minipage}
+
+The ``background'' (everything outside the mask) is also a source: it prevents the bones from spilling out of the mask.
+The calculation is done by the function \code{MorphologicalWatershedFromMarkers} of SimpleITK \cite{lowekamp2013}.
+
+\section{Joining the pieces of the same bone again}
+\label{sec:cstar}
+
+At a high threshold, an epiphysis sometimes comes away from the shaft, because the cortex of the metaphysis is thin: one
+bone then gives two seeds. But these two pieces touch over \emph{the whole section} of the bone, whereas two
+neighbouring bones only touch over a small joint surface. This is measured with a dimensionless number:
+\begin{equation}
+  \tcbhighmath{c^* = \frac{A_{\text{contact}}}{V_{\min}^{2/3}},}
+  \label{eq:cstar}
+\end{equation}
+where $A_{\text{contact}}$ is the contact area between the two pieces (the number of voxel faces that they share,
+multiplied by the area of a face) and $V_{\min}$ the volume of the smaller of the two.
+
+\begin{pourquoi}
+\textbf{Why the power 2/3?} For an object of size $L$, the volume varies as $L^3$ and a section as $L^2$, that is, as
+$V^{2/3}$. The ratio $c^*$ therefore does not depend on the size of the dog: a cut through a bone always gives a $c^*$
+of a few units, whatever the size of the bone.
+\end{pourquoi}
+
+\fig{critere_contact.pdf}{The criterion $c^*$ measured on the greyhound: the real joints stay below 2.1; one bone cut in
+two gives about 5. The joining threshold is set to 3.}{fig:critere-contact}
+
+The joining is greedy: the pair with the largest $c^*$ is merged first, then the table of contacts is updated without
+computing everything again, thanks to the exact relation
+$A_{\text{contact}}(A \cup B, C) = A_{\text{contact}}(A, C) + A_{\text{contact}}(B, C)$. This is repeated as long as a
+pair exceeds the threshold. Finally, the segments smaller than 50~mm³ are attached to the neighbour with which they have
+the largest contact (or removed if they are isolated), and the labels are renumbered by decreasing volume.
+
+\section{Result}
+
+\fig[0.82]{segmentation_resultat.png}{The bones segmented automatically in the hip-to-knee CT scan of the
+greyhound.}{fig:segmentation-resultat}
+
+\begin{exemple}
+Hip-to-knee series (728 slices): smoothing 7~s, seeds 10.5~s, growing 15~s, joining 5~s. The femur has a volume of
+100.3~cm³. For the knee-to-ankle and foot series, the segmentation takes 7 to 8~s (after cropping).
+\end{exemple}
+
+\begin{danslecode}
+\fichier{code_source/etape2_segmentation.py}: \code{recadrage()}, \code{lisser()}, \code{graines_automatiques()} (the
+tree of thresholds, inner function \code{couper()}), \code{croissance()} (watershed), \code{contacts()} (contact areas),
+\code{fusionner_surdecoupages()} (criterion $c^*$), \code{nettoyer()}, and \code{segmenter()}, which runs everything in
+sequence. Two tools are used by step 3: \code{recroissance()} (new growing in a zone, with imposed seeds) and
+\code{raffiner()} (finer seeds in a single segment). Settings: \code{SEUIL_OS_HU}, \code{SIGMA_LISSAGE_MM},
+\code{SEUIL_GRAINE_*}, \code{PERSISTANCE_HU}, \code{RAPPORT_CONTACT_FUSION}\ldots{} (\cref{ann:parametres}).
+\end{danslecode}
