@@ -119,7 +119,7 @@ def workflow():
         y += h + gap
         return haut
 
-    suivant("scan", 40, T("Scanner CT (DICOM)", "patte arrière : fémur, tibia ; patte avant : radius, ulna"))
+    suivant("scan", 40, T("Scanner CT (DICOM)", "patte arrière : fémur, tibia ; patte avant : radius"))
     suivant("seg", 40, T("Segmentation : seuillage + croissance de région", "puis modèle 3D de chaque os (STL)"))
     suivant("rep", 40, T("Repères anatomiques et lignes articulaires", "centres articulaires, condyles, plateaux, malléoles"))
     suivant("axes", 40, T("Repère de l'os (e<sub>x</sub>, e<sub>y</sub>, e<sub>z</sub>) et plans anatomiques",
@@ -178,7 +178,7 @@ def workflow():
     xs = [20, 20 + lp + 22, 20 + 2 * (lp + 22)]
     p1 = s.boite(xs[0], y2, lp, 46, T("Prescription validée", "prescription.json : coupe, correction, broches, vis"), "guides")
     p2 = s.boite(xs[1], y2, lp, 46, T("Guide de coupe", "2 moitiés, ponts, fentes ; 4 broches, même entraxe, entre les vis"), "guides")
-    p3 = s.boite(xs[2], y2, lp, 46, T("Guide de réduction", "4 manchons parallèles ; guide de l'ulna pour le radius"), "guides")
+    p3 = s.boite(xs[2], y2, lp, 46, T("Guide de réduction", "4 manchons parallèles"), "guides")
     y3 = y2 + 46 + 18
     p4 = s.boite(xs[2], y3, lp, 46, T("Contrôles indépendants", "jeu, pose et retrait, os voisins, cartilage"), "guides")
     p5 = s.boite(xs[1], y3, lp, 46, T("Fichiers", "STL, plans 2D cotés, mode opératoire"), "guides")
@@ -212,7 +212,7 @@ def mode_operatoire():
         ("2 · Pose et broches", "le guide ne s'emboîte que d'une façon ; forer les 2 broches proximales puis les 2 distales, marquées à la profondeur de forage", "bloc"),
         ("3 · Coupe", "par chaque fente, jusqu'à la profondeur de lame indiquée (charnière ou corticale opposée)", "bloc"),
         ("4 · Séparer", "couper les 2 ponts ; retirer les moitiés, puis le coin d'os en fermeture", "bloc"),
-        ("5 · Os voisin", "couper la fibula si elle croise le plan ; pour le radius, couper l'ulna avec son propre guide", "bloc"),
+        ("5 · Os voisin", "couper la fibula si elle croise le plan", "bloc"),
         ("6 · Corriger", "fermer ou ouvrir (écart en mm donné) et tourner jusqu'à ce que les 4 broches soient parallèles", "chirurgien"),
         ("7 · Guide de réduction", "l'enfiler sur les 4 broches jusqu'au contact de l'os et le garder pressé", "guides"),
         ("8 · Fixation provisoire", "broches croisées ou pince, puis retrait du guide de réduction (ou plaque glissée sous la barre si sa zone est réservée)", "bloc"),
@@ -241,7 +241,7 @@ def niveaux_validation():
          "On impose à un os sain une déformation connue, puis on vérifie que le logiciel la retrouve et la corrige. "
          "Erreur d'angle inférieure à 0,01° ; plus de 2 300 cas (stratégies et guides) sans erreur.", "fait"),
         ("Niveau 2 : robustesse (en partie)",
-         "Os posé au hasard et en miroir, seuil ± 50 HU, faux scanner de forme connue, os du lévrier, radius et ulna "
+         "Os posé au hasard et en miroir, seuil ± 50 HU, faux scanner de forme connue, os du lévrier, radius "
          "du cas A de Zurich. Reste à faire : d'autres races, des os vraiment déformés, l'humérus sur scanner.", "partiel"),
         ("Niveau 3 : essais physiques et cliniques (à faire)",
          "Imprimer des coupons puis les guides, les essayer sur des os imprimés, mesurer l'erreur finale et comparer "

@@ -1,0 +1,1715 @@
+% Design report of the PMD2 project CT-CORA3D (ECAM, Master in Health Engineering, 2026-2027), English version
+% Overleaf compiler: pdfLaTeX. Figures in images/; editable draw.io diagrams in schemas/.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm, headheight=14pt]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage[labelsep=colon, font=small, labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{float}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[skins]{tcolorbox}
+\usepackage{placeins}
+\usepackage{multicol}
+\usepackage[hidelinks]{hyperref}
+
+% no hyphenation at line ends
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em
+
+\definecolor{ecam}{RGB}{31,80,125}
+\definecolor{orangeclair}{RGB}{253,240,226}
+\definecolor{orangefonce}{RGB}{184,97,26}
+\definecolor{bleuclair}{RGB}{232,240,248}
+
+\titleformat{\section}{\Large\bfseries\color{ecam}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{ecam}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.4em}
+\setlist{itemsep=2pt, topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em plus 0.2em}
+\renewcommand{\arraystretch}{1.25}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small CT-CORA3D, PMD2 project}
+\rhead{\small Design report}
+\cfoot{\thepage}
+
+% boxes
+\newtcolorbox{info}{colback=bleuclair, colframe=ecam, boxrule=0.6pt, arc=2mm, left=2mm, right=2mm, top=1mm, bottom=1mm}
+\newtcolorbox{attention}{colback=orangeclair, colframe=orangefonce, boxrule=0.6pt, arc=2mm, left=2mm, right=2mm,
+  top=1mm, bottom=1mm}
+
+\newcommand{\fichier}[1]{\texttt{\small #1}}
+\newcommand{\vb}[1]{\boldsymbol{#1}}
+\newcommand{\degre}{\ensuremath{^\circ}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\nolinkurl{https://doi.org/#1}}}
+\newcommand{\Tmax}{T_{\max}}
+
+% a simple figure: #1 width (fraction of \linewidth), #2 file, #3 caption, #4 label
+\newcommand{\fig}[4]{%
+  \begin{figure}[htbp]\centering
+  \includegraphics[width=#1\linewidth]{images/#2}
+  \caption{#3}\label{#4}
+  \end{figure}}
+
+% float placement: more figures on text pages, fewer half-empty float pages
+\renewcommand{\topfraction}{0.85}\renewcommand{\textfraction}{0.1}\renewcommand{\floatpagefraction}{0.75}
+
+\begin{document}
+
+% ======================================================================================== title page
+\begin{titlepage}
+  \centering
+  {\large\bfseries Project Medical Devices 2\par}
+  \vspace{1.6cm}
+  \includegraphics[width=0.42\textwidth]{images/logo_ecam.png}\par
+  \vspace{1.8cm}
+  {\fontsize{30}{36}\selectfont\bfseries\color{ecam} CT-CORA3D\par}
+  \vspace{0.6cm}
+  {\Large\bfseries From CT scan to printable cutting guide:\\[2pt] planning the correction of a deformed bone in the dog\par}
+  \vspace{2.2cm}
+  {\large
+  \begin{tabular}{ll}
+    AHMIDOUCH Mohamed-Amine & 22182 \\
+    BIKASS Imane & 22231 \\
+    VERSTAPPEN Dorian & 21257 \\
+  \end{tabular}\par}
+  \vfill
+  {\normalsize
+  \textbf{Professors:} MAAREF Bechir, BORI Edoardo, AUVINET Edouard\\[2pt]
+  \textbf{Option:} Health Engineering\\[2pt]
+  \textbf{Submission date:} 18 December 2026\\[10pt]
+  Academic year 2026-2027\par}
+\end{titlepage}
+
+{\small\setlength{\columnsep}{1.2em}\setlength{\parskip}{0pt}
+% stretchable right margin: table of contents lines aligned left, without large gaps between words
+\makeatletter\renewcommand{\@tocrmarg}{2.55em plus 1fil}
+% sections: same stretchable margin, bold and without leader dots
+\renewcommand*{\l@section}[2]{\addpenalty{-\@highpenalty}\vskip 0.8em plus 1pt{\bfseries\def\@dotsep{1000}\@dottedtocline{1}{0em}{1.5em}{#1}{#2}}\nobreak}\makeatother
+\begin{multicols}{2}
+\tableofcontents
+\end{multicols}}
+\newpage
+
+% ======================================================================================== 1
+\section{Introduction}
+
+\subsection{The clinical problem: bone deformities in dogs}
+
+In dogs, a growth disorder, a trauma or a malunited fracture can deform a long bone. The bone becomes tilted, bowed
+or twisted on itself. The most frequent cases affect the hind limb (bowed femur associated with patellar luxation,
+excessively tilted tibia, \emph{pes varus} of the Dachshund) and the forelimb (radius bowed after premature closure of
+a physis of the forearm) \cite{brower2017,petazzoni2012,fox2006}. The deformity disturbs limb alignment, loads the
+joints unevenly and can cause lameness and early joint wear.
+
+To correct it, the veterinary surgeon performs a \textbf{corrective osteotomy}: the bone is cut, the distal fragment is
+brought back to the right orientation, then fixed, usually with a screwed plate. The whole challenge is to know
+\textbf{where to cut, how to cut and how much to rotate or shift} the fragment. An error of a few degrees, an
+unplanned translation or a poorly corrected torsion can leave a residual deformity and require a second operation.
+
+\subsection{Planning from medical imaging}
+
+The surgeon prepares the osteotomy on radiographs, on a CT scan, or on both. On frontal and lateral radiographs, the
+surgeon places anatomical landmarks, draws the axes of the bone segments and measures angles. Planning relies on
+Paley's CORA method (\emph{Center of Rotation of Angulation}) \cite{paley2002} to locate the deformity and choose the
+cut. This approach has three limits:
+\begin{itemize}
+  \item the analysis is done by hand, view by view, whereas a deformity is often \textbf{oblique}: it has both a
+  frontal and a sagittal component \cite{kim2017};
+  \item \textbf{torsion} is hard to see on a radiograph: a twisted bone and a limb simply badly positioned on the
+  table give almost the same image \cite{apelt2005};
+  \item preparing patient-specific surgical guides requires a 3D reconstruction and computer-aided design work, done
+  by hand by an experienced operator.
+\end{itemize}
+
+We therefore chose to start from the \textbf{CT scan}, in DICOM format. The scan gives the bone in three dimensions:
+its landmarks can be measured in a frame attached to the bone, the deformity can be computed in space and the torsion
+can be studied separately.
+
+\subsection{Project objective}
+
+The objective of CT-CORA3D is to \textbf{automate the whole design chain} of a patient-specific surgical guide, from
+the CT images to files ready to print. From a planning validated by the surgeon, the software builds a
+\textbf{cutting guide} and a \textbf{reduction guide}, held by four Kirschner pins (two per fragment). It also
+produces dimensioned 2D drawings and a surgical procedure.
+
+As the team workflow states (figure~\ref{fig:workflow}, section~\ref{sec:workflow}), the aim is \textbf{not} to tell
+the surgeon the best place to cut. The software provides geometric assistance: it measures, computes the consequences
+of a choice, checks that it is feasible according to written rules and generates the corresponding parts. The surgeon
+keeps the decision: osteotomy type, cut level, acceptance of the strategy.
+
+\subsection{Project framework and scope}
+
+This project is carried out within the PMD2 course of the Master in Health Engineering at ECAM Brussels, during the
+academic year 2026-2027. Table~\ref{tab:os} summarises the bones handled. The pelvic limb (femur and tibia) is the core
+of the project; the thoracic limb (radius) was added later, when a first real forelimb case was given to us.
+
+\begin{table}[htbp]
+\centering\small
+\caption{The bones the software can plan (status on 01/12/2026).}
+\label{tab:os}
+\begin{tabularx}{0.92\linewidth}{lYY}
+\toprule
+\textbf{Bone} & \textbf{On a segmented CT scan} & \textbf{On the synthetic bone (demonstration)} \\
+\midrule
+femur, tibia (hind limb) & can be planned, guides built & can be planned, guides built \\
+radius (forelimb) & can be planned, guides built (case A) & can be planned, guides built \\
+humerus (forelimb) & automatic landmarks not yet reliable & can be planned, guides built \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The method targets \textbf{single-apex} (uniapical) deformities: the bone is described by two straight segments whose
+axes cross at a CORA. Multi-apex deformities, very complex geometries and cases where the landmarks cannot be found
+reliably are flagged as out of scope rather than forced into a simplified model. In the femur, only distal deformities
+are handled; deformities of the neck (coxa vara or valga, anteversion) call for another osteotomy.
+
+The application is a \textbf{research prototype}. The results in this report are computation and simulation results:
+validation by printing, tests on bone and comparison with a surgeon is still needed before any clinical use.
+
+\subsection{Available data}
+
+\begin{itemize}
+  \item \textbf{A healthy greyhound}: three CT scans (hip to knee, knee to ankle, foot), 0.625~mm slices. The femur
+  and the tibia are healthy: deformities are simulated on them.
+  \item \textbf{A synthetic bone}: femur, tibia, fibula, then humerus and radius, generated by computer. Its landmarks
+  and angles are known exactly, which makes it possible to measure the error of the software.
+  \item \textbf{Two clinical cases from Zurich}, anonymised (case A and case B). Case A is a CT scan of both forelimbs
+  of a dog with a deformed radius (586 slices, 0.5~mm spacing): it is the first real case planned. Case B is a CT scan
+  of the spine, in which the femurs are cut off: it is not used for the CORA method.
+\end{itemize}
+
+\subsection{Report outline}
+
+The report follows the team workflow. Section~\ref{sec:etat} presents the anatomical and surgical principles and the
+state of the art. Section~\ref{sec:fonctionnel} describes the need, the workflow and the application. Part~1 of the
+workflow, the planning, covers sections~\ref{sec:scanner} (from the scan to the measurements) and~\ref{sec:cora}
+(CORA planning in 3D). Part~2, the generation of the guides, is described in section~\ref{sec:guides}.
+Sections~\ref{sec:essais} and~\ref{sec:limites} present the numerical tests, the limits and the next steps. Each part
+starts with its assumptions, listed in a table. Appendix~\ref{ann:T} details the computation of the offset $T$;
+appendix~\ref{ann:complements} gathers the detailed tables (application steps, checks, tests).
+
+% ======================================================================================== 2
+\section{State of the art and biomechanical principles}
+\label{sec:etat}
+
+This section recalls the anatomical and surgical notions used in the rest of the report, then positions the project
+with respect to published work.
+
+\subsection{Describing a long bone deformity}
+
+A long bone deformity is described by three components. In the \textbf{frontal plane}, a medial deviation of the
+distal fragment is a \emph{varus}, a lateral one a \emph{valgus}. In the \textbf{sagittal plane}, an angulation with
+cranial convexity is a \emph{procurvatum}, the opposite a \emph{recurvatum}. Finally, \textbf{torsion} is a relative
+rotation of the proximal and distal ends about the long axis of the bone.
+
+These components are often combined: a tibia can show valgus, procurvatum and torsion. A planning that only corrected
+the frontal view would leave a sagittal or torsional deformity. The 3D model avoids reducing a spatial geometry to two
+successive planar corrections.
+
+\subsection{Anatomical axes, mechanical axes and joint angles}
+
+The \textbf{anatomical axis} follows the centre of the diaphysis. The \textbf{mechanical axis} joins the centres of the
+proximal and distal joints. The \textbf{joint orientation lines} (JOL) pass through landmarks of the joint surfaces;
+the angle between a JOL and the axis gives a joint angle. We follow the conventions of the reference publications:
+anatomical axis for the femur \cite{tomlinson2007}, mechanical axis for the tibia \cite{dismukes2007,dismukes2008},
+frontal and sagittal axes of Fox and Kwon for the radius \cite{fox2006,kwon2022}, Wood's mechanical axis for the
+humerus \cite{wood2014}. The same convention must be kept for the measurement and for the reference value: comparing
+an angle measured on the anatomical axis with a norm defined on the mechanical axis would be wrong.
+
+\subsection{Corrective osteotomy: opening, closing and neutral wedges}
+\label{sec:coins}
+
+The osteotomy changes the relative orientation of two fragments. Three geometries are offered to the surgeon
+(figure~\ref{fig:coins}):
+\begin{itemize}
+  \item \textbf{the closing wedge}: two saw cuts delimit a wedge of bone, removed on the convex side; the two cut
+  surfaces close and stay in contact, but the bone gets shorter;
+  \item \textbf{the opening wedge}: a single cut, on the concave side; the fragments are spread apart, which lengthens
+  the bone and leaves a gap to fill (graft);
+  \item \textbf{the neutral wedge}: the hinge is in the middle of the bone; one half closes and the other opens, so the
+  length changes little.
+\end{itemize}
+
+If the cut does not go through the whole bone, a thin layer of cortex is kept as a \textbf{hinge}: it keeps the
+fragments in contact and acts as the centre of rotation. If the osteotomy is complete, stability comes from the pins,
+the reduction guide and then the plate.
+
+\fig{0.9}{bissectrice_coins.pdf}{(a) The deformity plane: proximal axis $\vb{u}$ and distal axis $\vb{v}$, CORA,
+transverse bisector. (b) The closing wedge and its base. (c) The opening wedge and the gap it creates. The position of
+the hinge $H$ and the entry side of the blade set the geometry of the correction.}{fig:coins}
+
+\subsection{Paley's CORA method}
+
+Paley's method \cite{paley2002} represents the deformed bone by two straight segments, each with its own axis. The two
+axes cross at the \textbf{CORA}, and the angle between them is the deformity angle (figure~\ref{fig:cora}). To correct,
+the distal fragment is rotated about an \textbf{angulation correction axis} (ACA), perpendicular to the deformity
+plane. The positions of the ACA and of the cut decide whether a translation is also needed. Paley derives three rules
+from this (figure~\ref{fig:regles}):
+\begin{enumerate}
+  \item \textbf{rule 1}: the cut and the ACA pass through the CORA; the rotation realigns the axes without
+  translation;
+  \item \textbf{rule 2}: the cut is made at another level, but the ACA stays at the CORA; the axes are realigned, and
+  the distal fragment slides along the cut: this is a necessary \emph{translation at the osteotomy};
+  \item \textbf{rule 3}: both the cut and the ACA are away from the CORA; the rotation corrects the angle, but the axes
+  stay parallel and offset. This offset should generally be avoided.
+\end{enumerate}
+Rule 2 is used when the cut cannot be made at the CORA, for example when it is too close to a joint or leaves too
+little bone to fix the plate.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\linewidth]{images/methode_cora.png}
+\caption{Principle of the CORA method: (a) the axes of the two segments cross at the CORA and form the angle $\theta$;
+(b) by cutting at the CORA and straightening around this point, the two axes are aligned again.}
+\label{fig:cora}
+\end{figure}
+
+\fig{0.98}{regles_paley.pdf}{Paley's three rules on a schematic bone (dashed: the bone before correction). (a) Rule 1:
+cut and ACA at the CORA. (b) Rule 2: cut at the distance $d_1$ from the CORA, ACA at the CORA: the axes are realigned,
+but the fragment slides along the cut. (c) Rule 3: cut at $d_1$ and rotation about a hinge placed on the cut: no
+sliding, but the axes stay offset.}{fig:regles}
+
+\subsection{3D planning and patient-specific guides}
+
+Virtual planning simulates the correction before surgery on the real geometry of the patient. 3D printing then makes
+it possible to manufacture guides whose bearing surface fits the bone, with slots for the saw and sleeves for the
+pins. Several veterinary teams use them: saw guides for the forearm \cite{worth2019}, osteotomy and reduction guides
+for the distal femur \cite{hall2019}, systems with repositioning guides and custom plates
+\cite{carwardine2021,dearmond2022}, guides for the tibia of small dogs and the \emph{pes varus} of the Dachshund
+\cite{jeon2023,bright2024}. The published accuracies are around 2\degre. These studies show the value of a cutting
+guide combined with a reduction guide, but the design is still done by hand, case by case, in CAD software.
+
+\subsection{Reference values}
+\label{sec:references}
+
+To know whether an angle is abnormal, it is compared with a reference value. The project built a \textbf{reference
+table by breed} from three sources: Petazzoni and Jaeger for the frontal plane \cite{petazzoni2008}, Aghapour et al.
+for the sagittal plane and femoral torsion \cite{aghapour2021}, Brühschwein et al. for tibial torsion
+\cite{bruhschwein2023t}. This table is incomplete:
+\begin{itemize}
+  \item large breeds (Golden Retriever, Labrador, German Shepherd, Rottweiler) only have the frontal femur;
+  \item small breeds only have the sagittal plane and torsion;
+  \item the frontal tibia (mMPTA, mMDTA) only exists as a general value, all breeds combined.
+\end{itemize}
+The rule adopted is simple: if the exact breed and the value exist, they are used; otherwise, the software shows the
+alert ``no reliable reference for this breed'' and uses the general value from the literature, and says so.
+
+Two precautions complete this rule. First, the published values are often measured on radiographs, with landmarks
+placed by hand, whereas our landmarks are found in 3D: we correct this \textbf{definition offset}
+(section~\ref{sec:comparaison}). Second, when the opposite limb is healthy and scanned, it remains the best reference,
+provided that natural asymmetry or a bilateral condition is taken into account.
+
+\subsection{Decisions adopted for the project}
+
+\begin{itemize}
+  \item start from the CT scan to obtain the 3D geometry and be able to measure torsion;
+  \item measure the angles from explicit landmarks, in a frame attached to each bone;
+  \item apply the CORA method in 3D for the angulation, instead of adding two 2D corrections;
+  \item treat torsion separately, as a rotation about the long axis;
+  \item keep the surgeon in the loop: osteotomy type, cut level, translation tolerance, validation;
+  \item produce a cutting guide and a reduction guide, because guiding the cut is not enough to control the
+  repositioning;
+  \item automatically check the clearance, seating, removal, collisions and consistency of the correction before
+  offering a file to print.
+\end{itemize}
+
+% ======================================================================================== 3
+\section{Functional analysis and system workflow}
+\label{sec:fonctionnel}
+
+This section describes what the system must do and for whom, then how the team workflow shares the work between the
+software and the surgeon.
+
+\subsection{Need and main function}
+
+The need can be stated as follows: \emph{from the CT scan of a dog's limb, help the surgeon prepare a corrective
+osteotomy and produce patient-specific guides that reproduce the cut and hold the fragments in the planned position.}
+The main function is therefore to turn images and a validated strategy into printable 3D files, while making the
+computations understandable and flagging the cases where the assumptions of the model are not met.
+
+\begin{info}
+\textbf{Principle of responsibility.} The software measures, computes, simulates, checks and generates. The surgeon
+interprets the results, chooses or changes the strategy and validates the prescription. The application is not an
+autonomous clinical decision system.
+\end{info}
+
+\subsection{Main user and interactions}
+
+The user is the veterinary surgeon, or a trained operator who prepares the planning under the surgeon's control. The
+user steps in at several points: choice of the bone, check of the landmarks, choice of the reference (breed or
+opposite limb), choice of the osteotomy type, review of the simulation, possible choice of another cut level and of a
+translation tolerance, then validation of the guides. A change sends the user back to the step concerned, without
+restarting the whole chain from the scan.
+
+\subsection{Inputs and outputs}
+
+Table~\ref{tab:entrees} lists the data the system needs.
+
+\begin{table}[htbp]
+\centering\small
+\caption{The inputs of the system.}
+\label{tab:entrees}
+\begin{tabularx}{\linewidth}{l Y Y}
+\toprule
+\textbf{Category} & \textbf{Input data} & \textbf{Use} \\
+\midrule
+Imaging & CT series in DICOM format, ideally both limbs & volume reconstruction, bone segmentation \\
+Anatomy & bone treated, joint landmarks, neighbouring bones (fibula, patella) & axes, angles, bearing surface, obstacles \\
+References & table by breed, or healthy opposite limb & comparison of the angles, target of the correction \\
+Surgeon's decisions & osteotomy type, CORA-to-cut distance $d_1$, tolerance $\Tmax$ & strategy simulated then prescribed \\
+Manufacturing & pin diameter, blade thickness, clearances, thicknesses & dimensions of slots, sleeves and shells \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The outputs are: one mesh per bone, the landmarks and measurements, the correction prescription, the corrected bone,
+the STL files of the cutting guide and of the reduction guide, dimensioned 2D drawings, a surgical procedure and a
+check report that flags refusals.
+
+\subsection{Main functions and constraints}
+
+Table~\ref{tab:fonctions} turns the need into functions to fulfil and constraints to respect.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Main functions (FP) and constraints (FC). These are design criteria of the prototype, not validated clinical
+specifications.}
+\label{tab:fonctions}
+\begin{tabularx}{\linewidth}{l l Y}
+\toprule
+\textbf{ID} & \textbf{Function} & \textbf{Expected result or constraint} \\
+\midrule
+FP1 & Import the CT data & read the DICOM series, check their geometry, list the series \\
+FP2 & Isolate the bones & segment and name each bone, separate neighbouring bones, produce watertight meshes \\
+FP3 & Measure the anatomy & landmarks, axes, joint angles and torsion \\
+FP4 & Characterise the deformity & compare with the references, check the single-apex case, correction type \\
+FP5 & Plan the correction & CORA, true angle, deformity plane, ACA, hinge, Paley rule \\
+FP6 & Assist the decision & simulate, quantify the translation, show the alerts; leave the validation to the surgeon \\
+FP7 & Generate the guides & cutting guide, reduction guide, drawings and surgical procedure \\
+FC1 & Geometric safety & no material inside the bone, between two bones or on cartilage; fitting and removal possible \\
+FC2 & Manufacturability & clearances, minimum thicknesses, pin diameters, watertight parts \\
+FC3 & Traceability & parameters, program version, checks and files kept for each case \\
+FC4 & Local data & all computation stays on the computer, nothing is sent over the Internet \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{The workflow: from imaging to guides}
+\label{sec:workflow}
+
+Figure~\ref{fig:workflow} shows the team workflow (version 3). It has two parts. \textbf{Part 1} prepares and validates
+the osteotomy planning. \textbf{Part 2} turns this prescription into printable parts. The guides are generated only
+from a validated planning.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.97\linewidth, height=0.86\textheight, keepaspectratio]{images/workflow.pdf}
+\caption{The project workflow (version 3). Blue: computations of the software; orange: decisions of the surgeon; grey:
+alerts and out-of-scope cases; green: generation of the parts. Part 2 is detailed in figure~\ref{fig:workflow2}.}
+\label{fig:workflow}
+\end{figure}
+
+Part 1 starts with \textbf{measurements}: segmentation, landmarks, axes, angles and torsion. Two questions follow: does
+the deformity have a single apex, and which angles are outside the norms? Only then does the software look for the
+CORA, the true angle and the direction of the ACA; the surgeon then chooses the osteotomy type. \textbf{Rule 1} is
+applied by default, and the correction is simulated. If the surgeon wants to cut elsewhere, the surgeon gives the
+distance $d_1$ between the CORA and the cut and a tolerance $\Tmax$; the software computes the translation $T$, chooses
+rule 2 or rule 3 (section~\ref{sec:regle23}) and runs the simulation again. When the surgeon asks for no more changes,
+the prescription is frozen and part 2 starts.
+
+\subsection{Decision points and out-of-scope cases}
+
+The workflow prevents the algorithm from going on alone in a poorly characterised case:
+\begin{itemize}
+  \item \textbf{usable CT series}: a scout view alone or an incomplete series cannot rebuild the volume; the complete
+  slices are needed;
+  \item \textbf{complete bone}: if a joint end is outside the field of view, the bone is refused for the CORA method;
+  \item \textbf{single apex}: a bone that deviates at several places is out of scope; the software does not force a
+  single CORA on it;
+  \item \textbf{reference available}: without a reliable value for the breed, an alert is shown;
+  \item \textbf{torsion only}: there is no CORA; the correction is a derotation about the long axis;
+  \item \textbf{feasible guide}: a wedge whose blade would have to pass between two bones, or through an unusual
+  approach, is refused with an explanation, and the other wedge type is suggested;
+  \item \textbf{surgeon's validation}: if the simulation is not satisfactory, the osteotomy type or level is changed
+  and the computation is run again.
+\end{itemize}
+
+\subsection{The application}
+\label{sec:application}
+
+The workflow is carried out in a desktop application (macOS and Windows) with two tabs. The \textbf{CT Segmentation}
+tab reads the series, segments and names the bones, and shows them in slices and in 3D. The \textbf{CORA Planning} tab
+runs part 1 in 14 steps, in the order of the workflow (table~\ref{tab:etapes}, appendix~\ref{ann:complements}), then
+builds the guides at step 14. Each step shows the bone in 3D with a text that explains the computation and cites its
+sources (figure~\ref{fig:capture}). The interface is in French.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{images/capture_angle_vrai.png}
+\caption{Step 9 of the application (French interface) on a tibia with 15\degre{} of varus and 10\degre{} of
+procurvatum: the deformity lies in an oblique plane (pink) and the true angle is 17.8\degre.}
+\label{fig:capture}
+\end{figure}
+
+The heavy computations (segmentation, meshes, guides) are written in Python; the planning is written in JavaScript and
+runs in the window, so that it reacts at once when a setting changes. A small local server links the two. It only
+listens to the computer itself: no data goes to the Internet. On Mac, the standalone application contains Python and
+all its libraries; on Windows, a launcher installs the libraries at the first start.
+
+% ======================================================================================== 4
+\section{Part 1: from the CT scan to bone measurements}
+\label{sec:scanner}
+
+This section follows the first boxes of the workflow: read the scan, isolate each bone, place it in its own frame,
+then measure it.
+
+\subsection{Assumptions of this part}
+
+The measurements of this section rely on the assumptions of table~\ref{tab:hyp-scanner}. For each one, the last column
+says why it is reasonable and what happens if it is wrong.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Assumptions of part~1: from the CT scan to bone measurements.}
+\label{tab:hyp-scanner}
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+\textbf{No.} & \textbf{Assumption} & \textbf{Why we make it, and what happens if it is wrong} \\
+\midrule
+H1 & The scanner is calibrated in Hounsfield units; its slices are parallel and evenly spaced. & This is the case for a clinical scanner. The software sorts the slices by position and checks their spacing: an irregular series is flagged instead of being distorted. \\
+H2 & Bone is clearly denser than soft tissue (threshold 226~HU), and two neighbouring bones are separated by a less dense joint space. & True in an adult dog. A low-density bone (young dog, osteoporosis) or osteophytes linking two bones would merge them: the user then separates them by clicking points. \\
+H3 & The reconstructed surface follows the cortex within about 0.2~mm. & Measured on a synthetic scan of known shape (+0.16~mm). The 0.3~mm clearance of the shell covers this error; a larger error would prevent the guide from seating. \\
+H4 & A left limb is the mirror image of a right limb. & The dog is symmetric: the left limb is mirrored and the same angle definitions apply. The signs of the angles are checked after mirroring. \\
+H5 & The landmarks found automatically match the landmarks placed by hand on a radiograph, up to a definition offset $\Delta$ that is the same on all bones. & $\Delta$ is measured once on the synthetic bone (section~\ref{sec:comparaison}). A very deformed bone can mislead the detection: the landmarks stay visible and can be revised at step~1. \\
+H6 & An angle measured in projection in the frontal or sagittal plane of the bone frame equals the angle on a well-centred radiograph. & Published norms are measured on radiographs. A badly oriented frame would distort the angles: it is built on the long axis and the joint landmarks, not on the position of the dog. \\
+H7 & The reference values (healthy opposite bone, or breed norms) describe the dog's bone; a deviation of more than two standard deviations flags a deformity. & This is clinical practice. For a breed without norms, the reference is approximated (case A: unknown breed, Maltese norms): the correction target becomes uncertain. \\
+H8 & The deformity has a single apex: one CORA per bone. & This is the most frequent case. A bone that deviates at several levels is out of scope: the software does not force a single CORA on it. \\
+H9 & The measured torsion follows the definition and the sign of the reference table. & The published CT definitions are used (Al Aiyan, Brühschwein, Kroner). With the opposite sign, a normal torsion would be read as a deformity. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Reading the DICOM data}
+
+A CT scan is a series of slices. Each DICOM file contains the pixels of the slice and metadata: position and
+orientation of the slice, pixel size, thickness, and conversion coefficients to Hounsfield units. The order of the
+files must not be inferred from their names: the software sorts the slices by their position along the slice normal,
+then checks that the spacing between slices is regular. The values are converted to \textbf{Hounsfield units} (HU):
+\begin{equation}
+  HU = 1000\,\frac{\mu - \mu_{\text{water}}}{\mu_{\text{water}} - \mu_{\text{air}}},
+\end{equation}
+where $\mu$ is the attenuation coefficient of the tissue. Water is 0~HU, air about $-1000$~HU, bone from a few hundred
+to more than 1500~HU. A $4 \times 4$ matrix then maps voxel indices to scanner millimetres.
+
+\subsection{Segmentation: thresholding and region growing}
+
+A threshold alone is not enough. At the bone threshold (226~HU), the whole limb forms a single block: in each joint, a
+few partial-volume voxels connect the two bones (figure~\ref{fig:segmentation}, image 2). Raising the threshold
+separates the bones but erases the cancellous bone. The software therefore uses both:
+\begin{enumerate}
+  \item \textbf{one seed per bone}: the threshold rises in steps of 100~HU, from 500 to 1500~HU; when a block splits
+  into pieces that are large enough and persist as the threshold keeps rising, a joint has just given way; the final
+  pieces are the seeds;
+  \item \textbf{competitive region growing}: all seeds grow at the same time inside the bone mask (226~HU), by a
+  watershed \cite{meyer1994} computed with SimpleITK \cite{lowekamp2013}; two growing bones meet where the density is
+  lowest, that is, in the joint space.
+\end{enumerate}
+Each bone is then \textbf{named} by written rules (size, shape, position, density): femur, tibia, fibula, patella,
+fabellae for the hind limb; humerus and radius for the forelimb. The user can rename a bone or split it by clicking
+points.
+
+\fig{0.95}{segmentation_principe.png}{Segmentation on a slice of the greyhound's knee: (1) the CT image; (2) at the
+226~HU threshold, the bones touch; (3) with a higher threshold, one core per bone remains; (4) each bone grows up to the
+joint. The figure is in 2D; the software works in 3D.}{fig:segmentation}
+
+\subsection{Surface reconstruction and STL export}
+
+The surface of each bone is extracted by \emph{marching cubes} \cite{lorensen1987}, then smoothed without shrinking and
+decimated. A low threshold places the surface slightly too far out: on a synthetic scan of known shape, the offset is
+$+0.60$~mm. The software therefore refines the position of each point halfway between the density of the bone and that
+of the neighbouring tissue: the offset falls to $+0.16$~mm. Each mesh is checked (closed, oriented, without holes) and
+written as STL. The STL only holds the shape: landmarks, transformations and measurements are kept separately, in JSON
+files.
+
+\subsection{A frame attached to each bone}
+
+Each bone receives an orthonormal frame $(\vb{e}_x, \vb{e}_y, \vb{e}_z)$: $X$ lateral, $Y$ proximal, $Z$ caudal. The
+frontal plane is the $(x, y)$ plane, the sagittal plane the $(z, y)$ plane. The frame is built from the long axis of the
+bone and its joint landmarks; it therefore does not depend on the position of the dog in the scanner. A left limb is
+mirrored to be treated as a right limb, keeping the correct signs of the angles. For the radius, each joint (elbow,
+carpus) is read in its own frame, like a radiograph centred on it: otherwise the torsion of the forearm would distort
+the angles by more than 5\degre.
+
+\subsection{Anatomical landmarks}
+
+The landmarks are found automatically, with the definition of the reference article (figure~\ref{fig:reperes}). For the
+\textbf{femur}: centre of the head (robustly fitted sphere), top of the greater trochanter, distal and caudal points of
+the condyles (common tangents), epicondyles, bottom of the trochlea. For the \textbf{tibia}: intercondylar eminence,
+centres and edges of the plateaus, caudal points of the condyles, grooves of the cochlea, malleoli. For the
+\textbf{radius}: joint surfaces of the elbow and carpus, found by contact with the neighbouring bones. An automatic
+detection must always remain visible and revisable: the landmarks are shown at step 1 of the CORA tab.
+
+\fig{0.9}{reperes_femur.png}{The landmarks found automatically on the greyhound's femur, seen from the front, from the
+side and from above.}{fig:reperes}
+
+\subsection{Measuring the joint angles}
+
+The angles are measured in projection, as on a radiograph: from the front we keep $(x, y)$, from the side $(z, y)$. For
+two projected vectors $\vb{a}$ and $\vb{b}$:
+\begin{equation}
+  \angle(\vb{a}, \vb{b}) = \arccos\frac{\vb{a}\cdot\vb{b}}{\lVert\vb{a}\rVert\,\lVert\vb{b}\rVert},
+  \qquad
+  \measuredangle(\vb{a}, \vb{b}) = \operatorname{atan2}\bigl(a_1 b_2 - a_2 b_1,\ \vb{a}\cdot\vb{b}\bigr).
+\end{equation}
+The first formula gives the unsigned angle; the second keeps the direction of rotation and distinguishes, for example,
+a varus from a valgus. Table~\ref{tab:angles} lists the measured angles.
+
+\begin{table}[htbp]
+\centering\small
+\caption{The joint angles measured by the software.}
+\label{tab:angles}
+\begin{tabularx}{\linewidth}{l l Y}
+\toprule
+\textbf{Bone} & \textbf{Angles} & \textbf{General definition} \\
+\midrule
+femur & aLPFA, aLDFA & frontal: anatomical axis and head-to-greater-trochanter line (proximal), condylar line (distal) \cite{tomlinson2007} \\
+ & aCdDFA & sagittal: trochlea-to-caudal-condyles line and anatomical axis \\
+tibia & mMPTA, mMDTA & frontal: mechanical axis and plateau line (proximal), distal joint surface line (distal) \cite{dismukes2007} \\
+ & mCaPTA, mCrDTA & sagittal: cranial and caudal edges of the plateau, then of the distal surface \cite{dismukes2008} \\
+radius & MPRA, LDRA & frontal: radial axis and the elbow and carpal lines \cite{fox2006,kwon2022} \\
+ & CrPRA, CdDRA & sagittal, with two axes (proximal and distal) because the radius is naturally bowed \\
+humerus & mMPHA, mLDHA, mCaPHA, mCrDHA & mechanical axis, frontal and sagittal \cite{wood2014,jeong2020} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Measuring the torsion}
+
+Torsion is the signed angle, seen along the long axis $\vb{n}$, between a proximal transverse axis $\vb{a}$ and a
+distal transverse axis $\vb{b}$ (figure~\ref{fig:torsion}). Both axes are projected on the plane perpendicular to
+$\vb{n}$, then the signed angle is measured:
+\begin{equation}
+  \vb{a}_\perp = \vb{a} - (\vb{a}\cdot\vb{n})\,\vb{n}, \qquad
+  \vb{b}_\perp = \vb{b} - (\vb{b}\cdot\vb{n})\,\vb{n}, \qquad
+  \tau = \operatorname{atan2}\bigl((\vb{a}_\perp \times \vb{b}_\perp)\cdot\vb{n},\ \vb{a}_\perp\cdot\vb{b}_\perp\bigr).
+\end{equation}
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.42\linewidth]{images/torsion.pdf}
+\caption{Torsion $\tau$: the angle, seen along the axis of the bone, between a proximal transverse axis and a distal
+transverse axis.}
+\label{fig:torsion}
+\end{figure}
+
+The choice of the transverse axes follows the published CT definitions: for the femur, the anteversion of Al Aiyan et
+al. (neck axis against the caudal condylar line) \cite{alaiyan2021}; for the tibia, the method of Brühschwein et al.
+(caudal condylar line against the anterocochlear axis) \cite{bruhschwein2023t}. On the greyhound, these definitions give
+an anteversion of 25.1\degre{} and a tibial torsion of $-7.9\degre$, both normal; the simpler definitions of the first
+prototype gave two false external torsions.
+
+\begin{attention}
+\textbf{The sign of torsion is not universal.} For the tibia, the software counts an internal torsion as negative (like
+Longo et al. \cite{longo2022}), whereas Brühschwein et al. count an external torsion as negative. The measurement and
+the reference table must use the same direction, otherwise a normal torsion would be read as a deformity. The team's
+reference table therefore gives both values.
+\end{attention}
+
+\subsection{Single apex? Comparison with the references and correction type}
+\label{sec:comparaison}
+
+Step 6 of the application brings together three questions of the workflow.
+
+\textbf{Single apex?} Before going on, we ask whether the bone deviates at one place or at several. The method looks for
+one CORA per bone. A bone that deviates at several places cannot be described by two axes: it is out of scope and the
+software does not force a single CORA on it.
+
+\textbf{Comparison with the references.} Each angle is compared with its reference value (section~\ref{sec:references}).
+A deviation of more than two standard deviations flags a deformity and gives its size. For example, the aLPFA of the
+greyhound is 114.2\degre{} for a norm of $103.2 \pm 6.4\degre$: the deviation is 1.7 standard deviations, so the angle
+remains normal. Since our 3D landmarks do not have exactly the definition of landmarks placed by hand on a radiograph,
+we measure the \textbf{definition offset} once and for all on the synthetic bone, whose ``radiographic'' landmarks are
+known:
+\begin{gather}
+  \Delta = \text{angle (detected landmarks)} - \text{angle (model landmarks)}, \nonumber \\
+  \text{normal value used} = \text{published value} + \Delta.
+\end{gather}
+The offset is small in the frontal plane (less than 1.3\degre) and larger in the sagittal plane (up to 9.5\degre),
+because the sagittal joint lines are short: 1~mm on a rounded edge changes the angle by 2 to 3\degre.
+
+\textbf{Correction type.} Three situations are possible: \emph{angulation only}, \emph{torsion only}, or
+\emph{angulation and torsion}. A torsion alone has no CORA: Paley's method does not apply, and the correction is a
+derotation about the long axis. In the two other cases, the CORA planning of section~\ref{sec:cora} applies, with the
+possible derotation in the same osteotomy.
+
+% ======================================================================================== 5
+\section{Part 1: CORA planning in three dimensions}
+\label{sec:cora}
+
+Once the bone is measured and the deformity recognised, it must be located and the correction computed. This section
+takes up Paley's method, but in three dimensions.
+
+\subsection{Assumptions of this part}
+
+The planning relies on the assumptions of table~\ref{tab:hyp-cora}, numbered after those of the previous section.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Assumptions of part~1: CORA planning in three dimensions.}
+\label{tab:hyp-cora}
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+\textbf{No.} & \textbf{Assumption} & \textbf{Why we make it, and what happens if it is wrong} \\
+\midrule
+H10 & Each fragment is described by a straight axis; the deformity is an angulation at one point, the CORA, plus a possible torsion. & This is Paley's model. The radius, naturally bowed, has two sagittal axes and a compromise search (section~\ref{sec:cora}). \\
+H11 & The bone and its fragments are rigid solids: the correction is a rigid transformation of the distal fragment (rotation, derotation, possible translation). & Cortical bone is very stiff compared with the forces of surgery. The plasticity of a young bone and remodelling after healing are not modelled. \\
+H12 & The cut is an exact plane; the blade removes 0.6~mm of bone. & The slot guides the blade (assumption G4). The removed thickness is compensated in the corrected position used for the reduction guide. \\
+H13 & The 2 to 3~mm bone bridge at the hinge bends without breaking, and the fragment rotates about it. & Usual value for an incomplete osteotomy, to be reviewed with the surgeon. With a derotation, the hinge cannot twist on itself: the osteotomy is complete. \\
+H14 & The angular correction and the derotation are done in a fixed order: for a closing wedge, derotation first; for an opening wedge, after the opening. & Two rotations about different axes do not commute. The derotation angle is recomputed for this order; another order in theatre would give another position. \\
+H15 & The formula $T = 2\,d_1\tan(\omega/2)$ also applies to the closing and neutral wedges. & Design assumption (section~\ref{sec:regle23}): $T$ only depends on $d_1$ and $\omega$. It remains to be checked on canine 3D models. \\
+H16 & The soft tissues (muscles, tendons, vessels, skin) do not prevent the correction. & They are not in the model; only the structures of the approach are named. A large correction can be limited by them: the surgeon judges. \\
+H17 & The dog is adult (closed physes), and the joint cartilage is known or approximated. & The open physes of a growing dog are not taken into account: a growing dog is out of scope. The cartilage is approximated from the length of the bone. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{The proximal and distal axes}
+
+The deformed bone is seen as two straight segments. As in Paley's work, the axis of each segment is built from the
+joint line of its end and the normal joint angle. The software offers two references:
+\begin{itemize}
+  \item \textbf{healthy bone}: if the opposite limb is healthy, the position of its axis relative to its joint lines is
+  transferred onto the deformed bone;
+  \item \textbf{normal values}: without a healthy bone, the axis is built in each view by rotating the joint line by the
+  normal angle, then the two 2D directions are combined into a 3D direction.
+\end{itemize}
+
+The proximal axis is written $L_p(s) = \vb{p} + s\,\vb{u}$ and the distal axis $L_d(t) = \vb{q} + t\,\vb{v}$, where
+$\vb{u}$ and $\vb{v}$ are unit vectors pointing distally.
+
+\subsection{The CORA in 3D}
+
+In 3D, two measured axes almost never cross exactly: they pass beside each other. We therefore look for the two closest
+points, $P_p$ on the proximal axis and $P_d$ on the distal axis, by minimising
+$\lVert \vb{p} + s\vb{u} - \vb{q} - t\vb{v} \rVert^2$. With $\vb{w}_0 = \vb{p} - \vb{q}$, $a = \vb{u}\cdot\vb{u}$,
+$b = \vb{u}\cdot\vb{v}$, $c = \vb{v}\cdot\vb{v}$, $d = \vb{u}\cdot\vb{w}_0$ and $e = \vb{v}\cdot\vb{w}_0$:
+\begin{equation}
+  s^* = \frac{b\,e - c\,d}{a\,c - b^2}, \qquad t^* = \frac{a\,e - b\,d}{a\,c - b^2}, \qquad
+  C = \frac{P_p + P_d}{2}.
+\end{equation}
+The CORA $C$ is the midpoint of the common perpendicular to the two axes (figure~\ref{fig:perp}), and
+$\delta = \lVert P_p - P_d \rVert$ tells by how much the axes miss each other. If the angle between the axes is less
+than 0.5\degre, or if the CORA falls outside the bone, no osteotomy at the CORA is possible: the software says so
+instead of offering an absurd cut. This is the case for the healthy bones of the greyhound.
+
+\fig{0.62}{perpendiculaire_commune.pdf}{The CORA in 3D: the midpoint of the common perpendicular to the two axes, which
+do not cross exactly.}{fig:perp}
+
+\subsection{The true angle of the deformity}
+
+The true angle is the angle between the two directions:
+\begin{equation}
+  \theta = \arccos(\vb{u}\cdot\vb{v}).
+\end{equation}
+If the proximal axis is vertical and the frontal and sagittal components are $F$ and $S$, one can show that
+\begin{equation}
+  \tan^2\theta = \tan^2 F + \tan^2 S.
+\end{equation}
+For $F = 15\degre$ and $S = 10\degre$, the true angle is 17.8\degre, not 25\degre: the components do not add up
+(figure~\ref{fig:angle-vrai}). The software computes $\theta$ directly in 3D; this formula is used as a check.
+
+\fig{0.9}{angle_vrai.pdf}{Left: the projections $F$ and $S$ and the true angle $\theta$. Right: the true angle as a
+function of $F$ for several values of $S$: it is always smaller than the sum $F + S$.}{fig:angle-vrai}
+
+\subsection{\texorpdfstring{Deformity plane, axis $\vb{k}$ and bisector}{Deformity plane, axis k and bisector}}
+
+The two axes define the deformity plane. Three directions are then used:
+\begin{equation}
+  \vb{k} = \frac{\vb{u}\times\vb{v}}{\lVert\vb{u}\times\vb{v}\rVert}, \qquad
+  \vb{b} = \frac{\vb{u} + \vb{v}}{\lVert\vb{u} + \vb{v}\rVert}, \qquad
+  \vb{c} = \frac{\vb{u} - \vb{v}}{\lVert\vb{u} - \vb{v}\rVert}.
+\end{equation}
+$\vb{k}$ is perpendicular to the deformity plane: it is the \textbf{direction of the ACA}. $\vb{b}$ is the normal of the
+bisecting plane, which splits the angle between the segments. $\vb{c}$ is the \textbf{transverse bisector}, in the
+deformity plane, pointing to the convex side. At this stage, the direction of the ACA is known, but not yet its
+position: the choice of this position relative to the CORA leads to Paley's rules.
+
+\subsection{Rotating the distal fragment: Rodrigues' formula}
+
+The angular correction rotates the distal fragment by an angle $\theta$ about the unit axis $\vb{k}$. Rodrigues'
+formula \cite{rodrigues1840} gives the rotation matrix:
+\begin{equation}
+  \mathbf{R}(\vb{k}, \theta) = \mathbf{I} + \sin\theta\,[\vb{k}]_\times + (1 - \cos\theta)\,[\vb{k}]_\times^2,
+  \qquad
+  [\vb{k}]_\times = \begin{pmatrix} 0 & -k_z & k_y \\ k_z & 0 & -k_x \\ -k_y & k_x & 0 \end{pmatrix}.
+\end{equation}
+For a rotation about a point $Q$ of the ACA, a point $X$ of the distal fragment goes to $X' = Q + \mathbf{R}(X - Q)$.
+If a translation is added, the final transformation is a rigid transformation $X' = \mathbf{R}X + \vb{t}$, and two
+transformations compose as
+$(\mathbf{R}_A, \vb{t}_A)\circ(\mathbf{R}_B, \vb{t}_B) = (\mathbf{R}_A\mathbf{R}_B,\ \mathbf{R}_A\vb{t}_B + \vb{t}_A)$.
+
+\subsection{Correcting the torsion: a separate rotation}
+
+If the torsion must be corrected, the distal fragment also rotates about its long axis, by an angle $\alpha$. This
+derotation is not the angular correction: the axis, the reference and the target are not the same. Since two rotations
+about different axes do not commute, the order is fixed: for a closing wedge, the derotation is done about the distal
+axis, before closing; for an opening wedge, about the realigned axis, after opening. The angle $\alpha$ is found
+numerically (secant method) so that the torsion measured after the correction equals the target; two or three
+iterations are enough. No derotation is done below 1\degre. A derotation requires a complete osteotomy: a cortical hinge
+cannot twist on itself. Longo et al. showed the value of planning derotation osteotomies this way on CT
+\cite{longo2022}.
+
+\subsection{Osteotomy type and hinge position}
+
+The surgeon chooses the osteotomy type: \textbf{opening}, \textbf{closing} or \textbf{neutral}. This choice only moves
+the hinge along the transverse bisector: on the concave side for a closing wedge, on the convex side for an opening
+wedge, in the middle for the neutral wedge. The blade always enters on the side opposite the hinge. By default, the
+hinge is 2~mm inside the cortex opposite the wedge: the remaining bone bridge (at most 3~mm) is thin enough to bend
+without breaking and keeps the fragments in contact. Beyond 3~mm, it no longer bends and the osteotomy becomes
+complete. This value is a parameter of the prototype, to be reviewed with the surgeon.
+
+At the distance $D$ from the hinge, along the bisector, the base of the closing wedge and the gap of the opening wedge
+are:
+\begin{equation}
+  B_{\text{closing}} = 2D\tan\frac{\theta}{2}, \qquad O_{\text{opening}} = 2D\sin\frac{\theta}{2}.
+\end{equation}
+For a tibia 16~mm wide, a hinge at 2~mm and $\theta = 20\degre$, both are about 4.9~mm.
+
+To help the surgeon, the software compares the two wedges criterion by criterion, in a fixed order, and shows its
+recommendation: access through a usual approach, hinge preserved, rule 1 rather than rule 2, closing wedge thick enough
+for two slots, reasonable opening (at most 40~\% of the width), and failing that the closing wedge, which is more stable.
+The surgeon has the final say.
+
+\subsection{Rule 1 by default and simulation}
+
+By default, the cut plane and the ACA pass through the CORA (rule 1): the rotation about $\vb{k}$ realigns the axes
+without translation. The osteotomy type only changes the position of the hinge and the change in length. The software
+does move the cut if needed: a cut line must stay at least 5~mm from the cartilage, and a closing wedge must not remove
+any.
+
+The correction is then \textbf{simulated} (steps 12 and 13): the application shows the deformed bone and the corrected
+bone, the cut planes, the hinge, the size of the wedge, the pins, the possible translation and the angles after
+correction in both planes. The surgeon checks that the cut does not cross a joint area, that each fragment keeps enough
+bone for the plate and that the strategy is compatible with the surgical approach.
+
+\subsection{Cutting elsewhere: rule 2 or rule 3}
+\label{sec:regle23}
+
+If the surgeon rejects the proposal, the surgeon enters two parameters:
+\begin{itemize}
+  \item $d_1$, the distance between the CORA and the cut plane, along the bisector (proximally or distally);
+  \item $\Tmax$, the translation tolerance, given as a percentage of the local width $W$ of the bone to suit every size
+  of dog: $\Tmax[\text{mm}] = \dfrac{p_{\max}}{100}\,W$.
+\end{itemize}
+The software then computes the translation with the formula of Barksfield and Monsell \cite{barksfield2015}:
+\begin{equation}
+  T = 2\,d_1\tan\frac{\omega}{2},
+\end{equation}
+where $\omega$ is the correction angle. This formula comes from two symmetric right triangles of angle $\omega/2$ (full
+derivation in appendix~\ref{ann:T}). The decision follows the workflow:
+\begin{itemize}
+  \item if $T > \Tmax$: \textbf{rule 2}. The ACA stays at the CORA (virtually, outside the cut); the distal fragment
+  rotates, then slides by $T$ along the cut plane, which realigns the distal axis with the proximal axis;
+  \item if $T \le \Tmax$: \textbf{rule 3}. The ACA is the hinge, placed on the cut; the fragment only rotates, without
+  sliding. The axes stay parallel but offset, and the surgeon judges this offset acceptable.
+\end{itemize}
+By default, $\Tmax = 0$: rule 3 is never chosen without an explicit request.
+
+For rule 2, the software does not stop at the 2D formula: it computes the transformation in 3D. Every point of the
+transverse bisector realigns the axes; among them, it takes the one that keeps the faces of the osteotomy in contact,
+and measures the sliding on the resulting transformation. A translation of more than 25~\% of the bone width triggers an
+alert, and of more than 50~\% a refusal: the bone contact would become insufficient.
+
+\begin{attention}
+\textbf{An adaptation specific to the project.} The decision by the threshold $\Tmax$ is not a new definition of Paley's
+rules: it is a choice of the workflow, which only accepts the offset of rule 3 if it stays below a tolerance set by the
+surgeon. The formula of Barksfield and Monsell was validated by simulation on nine human bones, for opening osteotomies
+in the frontal plane. We extend it to the closing and neutral wedges, because $T$ only depends on $d_1$ and $\omega$:
+the osteotomy type moves the hinge across the bone and changes the length, not the offset between the axes. This
+extension is a design assumption, to be checked on canine 3D models. The clinical value of $\Tmax$ remains to be set
+with a surgeon.
+\end{attention}
+
+\subsection{Specific features of the forelimb}
+
+The same method applies to the thoracic limb, with a few adaptations:
+\begin{itemize}
+  \item \textbf{the radius is naturally bowed} forwards (normal procurvatum of about 17\degre{} \cite{duncan2022}). A
+  single axis does not describe it: the software takes one frontal axis and two sagittal axes, like Fox and Kwon
+  \cite{fox2006,kwon2022}, and corrects the excess curvature, not the whole curvature;
+  \item \textbf{the CORA by registration}: on a bowed bone, two straight lines can place the CORA outside the bone; with
+  the ``healthy bone'' reference, the software registers the healthy bone on each segment, and the axis of the rotation
+  between the two registrations gives the CORA;
+  \item \textbf{a compromise for the radius}: the radius of case A is deformed at two levels (diaphysis and carpus); a
+  single wedge cannot bring all the angles back within the norms, and the software looks for the compromise that
+  minimises the number of angles outside the norms and the largest deviation;
+  \item \textbf{the humerus} follows the logic of the tibia (mechanical axis, four angles \cite{wood2014,jeong2020}); it
+  can only be planned on the synthetic bone.
+\end{itemize}
+
+\subsection{The prescription}
+
+When the surgeon validates the simulation, the parameters are frozen in a \textbf{prescription}
+(\fichier{prescription.json}). It is the link between the planning and the geometry of the parts. It contains: the bone
+and its side, the deformity (CORA, true angle, plane), the strategy (osteotomy type, rule chosen, hinge), the cut planes
+and their depth, the full correction ($4\times4$ matrix and derotation), the pins and their position after correction,
+the bearing face of the guide, the constraints and the alerts. Each value is stored with its unit and its sign
+convention. An incomplete or inconsistent prescription is refused.
+
+% ======================================================================================== 6
+\section{Part 2: design of the surgical guides}
+\label{sec:guides}
+
+Part 2 of the workflow turns the validated prescription into parts to print. This section describes these parts, how
+they are built and the checks they must pass.
+
+\subsection{Assumptions of this part}
+
+The design of the parts adds its own assumptions to those of part~1. They are sorted by part: the cutting guide
+(table~\ref{tab:hyp-coupe}), the Kirschner pins (table~\ref{tab:hyp-broches}) and the reduction guide
+(table~\ref{tab:hyp-reduction}). Most of them are checked by step~7 on each guide; the others depend on the surgeon's
+technique or on manufacturing, and remain to be checked by tests.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Assumptions of part~2: the cutting guide.}
+\label{tab:hyp-coupe}
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+\textbf{No.} & \textbf{Assumption} & \textbf{Why we make it, and what happens if it is wrong} \\
+\midrule
+G1 & The surgeon clears the soft tissues, periosteum included, over the whole bearing area: the shell sits on bare bone, as on the CT scan. & The guide is moulded on the bone of the scan. Tissue under the shell would prevent it from seating, and all slots and pins would be offset. \\
+G2 & The shell fits in one position only. & It hugs the bone over ± 75° around the bearing face, with a 0.3~mm clearance and a minimum bearing area, checked by step~7. On an almost cylindrical bone, it could still rotate: the pins fix it. \\
+G3 & The printed guide is rigid and keeps its dimensions within ± 0.1~mm, even after sterilisation. & Usual value for sintered polyamide PA12. Not checked: test parts are planned (section~\ref{sec:limites}). \\
+G4 & The 0.6~mm blade stays in the plane of its slot and stops at the given depth. & 0.8~mm slot guiding over 13~mm: the blade cannot tilt by more than 0.9\degre. The depth is marked on the blade; going beyond it would cut the hinge. \\
+G5 & The neighbouring bones (fibula, patella) stay in place relative to the planned bone. & They are segmented on the same scan. No guide is built between the bone and a neighbour: such a guide could neither be fitted nor fixed. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Assumptions of part~2: the Kirschner pins.}
+\label{tab:hyp-broches}
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+\textbf{No.} & \textbf{Assumption} & \textbf{Why we make it, and what happens if it is wrong} \\
+\midrule
+B1 & The Kirschner pins (Ø 1.6~mm, stainless steel) stay straight: they do not bend during the reduction. & The free part is short (about 22~mm outside the bone). A long pin or a strong lateral force would bend it (the deflection grows as the cube of the length): the pins are not used as levers. \\
+B2 & Each pin follows the axis of its sleeve during drilling. & Clearance of 0.2~mm over 13~mm of guidance: at most 0.9\degre{} and 0.2~mm of offset at the tip. The pin enters at less than 50\degre{} from the bone normal, so as not to slip on the cortex. \\
+B3 & Each pin holds in both cortices and no longer moves in the bone: pin and fragment form a single solid. & The tip goes 3~mm beyond the opposite cortex (length to mark given). In a low-density bone, or after several drillings at the same place, the pin could become loose. \\
+B4 & A 1.6~mm hole does not weaken the fragment if it is at least 2~mm from the cut planes, 10~mm from the ends of the bone and 3~mm from the cartilage. & Project rules, checked by the planning and by step~7. The margins are to be confirmed with the surgeon, especially near the cut (D1 of the radius of case~A is 6.3~mm from the cut plane). \\
+B5 & A pin in a sleeve is a cylindrical joint; two parallel pins form a prismatic joint. & The 0.2~mm clearances are neglected in this count of motions (section~\ref{sec:pourquoi4}). This is what requires two pins per fragment: with only one, the fragment rotates about it. \\
+B6 & The two pins of a fragment, drilled through the same guide, are parallel to each other. & Their sleeves are parallel in the guide (measured deviation: 0.0\degre). Two non-parallel pins would prevent the guide from coming off and the reduction guide from sliding on. \\
+B7 & The tips reach neither a neighbouring bone, nor the cartilage, nor a large vessel. & Neighbouring bones and cartilage are checked up to 8~mm beyond the opposite cortex (5~mm planned and 3~mm of drilling error). Vessels and nerves are not modelled: the approach and a retractor protect them. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Assumptions of part~2: the reduction guide.}
+\label{tab:hyp-reduction}
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+\textbf{No.} & \textbf{Assumption} & \textbf{Why we make it, and what happens if it is wrong} \\
+\midrule
+R1 & The surgeon can bring the distal fragment to the planned position. & The reduction guide does not create the correction, it checks and holds it: it only slides on if the four pins are parallel. Soft tissues that are too stiff can prevent it (assumption H16). \\
+R2 & Four parallel pins and a guide slid down to the bone give the planned position. & The distal pins are drilled with the inverse of the correction: they only become parallel to the proximal pins in the corrected position. The sliding along the pins remains (R3). \\
+R3 & The sliding along the pins, the only motion the guide does not block, is held by the bearing of the sleeves on the bone and by the surgeon until the plate is screwed. & Towards the guide, the bone stops against the sleeves; in the other direction, nothing stops it mechanically. The surgeon presses the guide against both fragments while the plate is applied and screwed. \\
+R4 & The thickness removed by the saw (0.6~mm) closes the closing wedge as planned. & The reduction guide is built on the real corrected position, saw kerf included. A thicker kerf would give a small offset, which the guide flags by not sliding on. \\
+R5 & The plate is centred on the cut and its screws are perpendicular to the bone, at the distances given by the surgeon. & The pins then pass between the screws, wherever the plate is placed around the bone. Without these distances, a pin may block a screw hole: remove it before screwing. A screw inclined along the bone is not covered. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{From the prescription to the guide}
+
+The guide is a \textbf{parametric model}, like a CAD part driven by a table: 22 design dimensions (clearance, thickness,
+blade, pins, bridges, reduction guide, etc.) can be set in the application, within safety limits. All the other
+dimensions follow from the bone: length of the slots, height of the towers, extent of the shell, position of the pins.
+A new scan gives a new guide, built with the same rules.
+
+Figure~\ref{fig:workflow2} details part 2 of the workflow: the parameters that come from part 1, the construction steps,
+the possible refusals and the validation loop with the surgeon. The following sections take up these steps one by one.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth, height=0.88\textheight, keepaspectratio]{images/workflow_partie2.pdf}
+\caption{The workflow of part 2: generation of the guides from the validated prescription. White: computations of the
+software; yellow: choices of the surgeon; red: alerts and refusals; blue: remarks; dashed: steps still to be done.}
+\label{fig:workflow2}
+\end{figure}
+
+\subsection{The parts built}
+
+The software builds two parts (figures~\ref{fig:rendus} and~\ref{fig:radius}):
+
+\begin{enumerate}
+  \item \textbf{The cutting guide} is placed on the bone before the osteotomy. It is a shell moulded on the bone, which
+  fits in one position only. It carries one slot per saw cut (one for an opening wedge, two for a closing wedge) and one
+  sleeve per pin, that is four sleeves. It is made of two halves, proximal and distal, linked by two small breakable
+  bridges at both ends of the first slot.
+  \item \textbf{The reduction guide} is placed after the cut and the correction: a rigid bar with four parallel
+  sleeves, which slides onto the four pins and holds the fragments in the corrected position.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tabular}{cccc}
+\includegraphics[height=5.2cm]{images/rendu_face.png} &
+\includegraphics[height=5.2cm]{images/rendu_profil.png} &
+\includegraphics[height=5.2cm]{images/rendu_reduction.png} &
+\includegraphics[height=5.2cm]{images/rendu_fermeture.png} \\
+\small (a) bearing face & \small (b) side view & \small (c) reduction guide & \small (d) closing wedge
+\end{tabular}
+\caption{The guides built by the software on a tibia (synthetic bone). (a) to (c): opening wedge placed on the medial
+face. (a) The cutting guide seen from its bearing face (blue: proximal half; green: distal half; orange: breakable
+bridges). (b) The side view, with two pins per fragment. (c) After the cut and the correction, the pins are parallel
+and the reduction guide (purple) slides onto them down to the bone. (d) The cutting guide of a closing wedge, with its
+two slots.}
+\label{fig:rendus}
+\end{figure}
+
+\fig{0.98}{guide_radius.png}{The guides of a radius of the synthetic forelimb bone (closing wedge with derotation): the
+cutting guide seen from its bearing face and from the side, then the reduction guide after the correction.}{fig:radius}
+
+\subsection{The bearing surface: modelling with distance fields}
+
+The guide is built by \textbf{implicit modelling}. On a grid with a 0.3~mm step, we compute the signed distance $d(X)$
+from each point to the bone surface: negative inside the bone, zero on the surface, positive outside. The shell is the
+layer
+\begin{equation}
+  j \le d(X) \le j + e,
+\end{equation}
+with a clearance $j = 0.3$~mm and a thickness $e = 3$~mm by default. The other shapes (slot towers, sleeves) also have a
+known signed distance, and the construction operations become simple computations:
+\begin{equation}
+  F_{\text{union}} = \min(F_1, F_2), \qquad F_{\text{intersection}} = \max(F_1, F_2), \qquad
+  F_{\text{difference}} = \max(F_1, -F_2).
+\end{equation}
+A ``smooth'' union rounds the joints between the shell and the towers (0.8~mm fillets), to avoid sharp corners that
+crack. The final field is turned into a surface, then the fine cuts (slots, pin holes, chamfers, separation of the two
+halves) are made by exact Boolean operations \cite{manifold} (figure~\ref{fig:construction},
+appendix~\ref{ann:complements}).
+
+\subsection{Slots, towers and cutting depth}
+
+Each slot is 0.8~mm wide, for a 0.6~mm blade, exactly in the prescribed plane. It is cut into a \textbf{tower} that
+rises $g = 10$~mm above the shell: the blade is guided over at least 13~mm, which limits its tilt to about
+$\arctan(0.2/13) \approx 0.9\degre$.
+
+The danger of a guided cut is going too far and breaking the hinge. The software therefore computes, for each slot, the
+\textbf{blade depth} $D = h_{\text{top}} - h_{\text{stop}}$: the distance from the top of the tower to the hinge
+(incomplete cut) or to the opposite cortex (complete cut). It is given to the surgeon to a tenth of a millimetre, in the
+surgical procedure and on the dimensioned drawing; the surgeon marks it on the blade.
+
+\subsection{Two pins per fragment}
+
+The sleeves guide the drilling of the Kirschner pins (1.6~mm, 1.8~mm holes). The guide carries \textbf{two pins per
+fragment}: two proximal (P1, P2) and two distal (D1, D2). The pins fix the cutting guide, give a visual reference for
+the correction and carry the reduction guide.
+
+The two pins of a fragment are placed one behind the other along the bone, or side by side at the same level if the
+fragment is too short (over at most 60~\% of the bone width). The \textbf{spacing}, the distance between the axes of the
+two pins (exact even on a curved bone), is \textbf{always the same for both pairs}: the reduction guide is symmetric and
+the technique is the same on both fragments. The surgeon chooses the mode: \textbf{imposed} (exactly the value $e_b$;
+if it is impossible, the automatic spacing is taken and flagged) or \textbf{automatic} (the software tries $e_b$, 10, 8
+and 6.5~mm and, if the screws are given, once and twice the distance between two screws, then keeps the least costly).
+
+\paragraph{The plate screws.} The surgeon can also give the plate: number of screws on each side of the cut $n_v$,
+distance between two screws $p_v$, central gap without screws $c_v$, screw diameter and bone margin $m_v$ (1.5~mm). The
+$k$\textsuperscript{th} screw is at $c_v/2 + (k-1)\,p_v$ from the cut, perpendicular to the bone. Along the corrected
+bone, a pin occupies the interval between its entry into and exit from the bone: the software keeps this interval at
+least $m_v$ away from each screw, radii included. This criterion does not depend on where the plate is placed around the
+bone; it therefore holds in the worst case, a plate placed exactly over the reduction guide, where screws and pins are
+in the same plane. Step~7 repeats this check on the built guide. When the screws are placed exactly on the pins of the
+placement without screws, the pins pass between the screws (1.5 to 1.8~mm of bone kept), with a common spacing.
+
+\paragraph{An ergonomic placement.} Many positions meet the safety rules given below. The software keeps the one that is
+simplest to fit: each position receives penalty points, and the one with the fewest is kept.
+\begin{itemize}
+  \item \textbf{Distance to the cut}: the preferred distance of the first pin is 1.2 times the bone width. Each
+  millimetre closer costs 2 points (the bone bridge between the hole and the cut gets thinner and may crack); each
+  millimetre further costs 1 point (the guide and the incision get longer).
+  \item \textbf{Centring}: 3 points per millimetre of offset of the pair from the centre line of the bone, because the
+  pin goes through less bone; 10 points for a side-by-side pair, whose pins each pass at half the spacing from this
+  line.
+  \item \textbf{Spacing}: 2 points per millimetre below $e_b$, because two close pins hold the rotation less well; 1
+  point per millimetre above (longer guide).
+  \item \textbf{Rotation}: 1 point per degree of rotation of the pins around the bone up to 20\degre, then 3 points per
+  degree. At 0\degre, the surgeon drills straight, perpendicular to the bearing face; beyond 20\degre, the pin enters
+  far from the face exposed by the approach.
+\end{itemize}
+These weights are choices of the team, to be reviewed with a surgeon. On the strategy campaign (924 wedges), both pairs
+now have the same spacing in all placed wedges (819 out of 915 before), the pairs whose first pin is less than 12~mm
+from the cut go from 93 to 33 and the centred pairs from 627 to 702. In exchange, the pins are slightly more often
+rotated around the bone (6.4\degre{} on average instead of 5.0\degre). On the radius of case~A, pin D1 moves from 4.1
+to 6.3~mm from the cut plane.
+
+The trick is to drill the distal pins with the \textbf{inverse of the correction}. If $\vb{d}$ is the direction of the
+proximal pins and $\mathbf{R}_T$ the full rotation (angle and derotation):
+\begin{equation}
+  \vb{d}_{\text{dist}} = \mathbf{R}_T^{-1}\,\vb{d}
+  \quad\Longrightarrow\quad
+  \mathbf{R}_T\,\vb{d}_{\text{dist}} = \vb{d}.
+\end{equation}
+After the correction, the four pins are parallel, and only if the correction is the right one
+(figure~\ref{fig:broches}). For rule 2, the position of the pins and the spacing of the sleeves of the reduction guide
+follow the full transformation (rotation and translation), not only the angle.
+
+Each pin follows rules: go through at least 5~mm of bone, stay 2~mm from the cut planes and 3~mm from the cartilage,
+avoid the neighbouring bones, enter at less than 50\degre{} from the bone normal, and let the halves of the guide come
+off. The software also gives the \textbf{drilling depth} of each pin: from the top of the sleeve to 3~mm beyond the
+opposite cortex. The surgeon marks this length on the pin.
+
+\fig{0.6}{broches.pdf}{Two pins per fragment: the distal pins D1 and D2 are drilled with the inverse of the
+correction; they become parallel to the proximal pins P1 and P2 when the planned correction is reached.}{fig:broches}
+
+\subsection{Why four pins and not two}
+\label{sec:pourquoi4}
+
+A first version of the project placed a single pin per fragment (two in all), to make fewer holes in the bone. We came
+back to \textbf{four pins}, and this is now the only choice of the software. The reasoning is that of mechanical
+joints.
+
+\paragraph{1. One pin does not hold a fragment.} A pin held in a sleeve forms a \textbf{cylindrical joint}: it blocks
+four degrees of freedom, but the fragment can still rotate about it and slide along it. Two parallel pins in two
+sleeves form a \textbf{prismatic joint}: the rotation is blocked, only the sliding remains.
+
+\paragraph{2. Counting the motions.} The proximal fragment is held by the limb; we look at what the distal fragment can
+still do when the reduction guide is slid on (table~\ref{tab:ddl}). With two pins, the chain is
+``cylindrical joint (P1), bar, cylindrical joint (D1)'', with parallel axes: \textbf{three free motions} remain, the
+rotation about the pins ($R_y$), a sideways offset ($T_z$, the bar pivots about P1 and carries the distal fragment
+sideways) and the sliding along the pins ($T_y$). With four pins, the chain becomes ``prismatic joint, bar, prismatic
+joint'', in the same direction: only $T_y$ remains.
+
+\begin{table}[htbp]
+\centering
+\caption{Motions of the distal fragment when the reduction guide is slid on (proximal fragment held; $x$ along the
+bone, $y$ along the pins, $z$ across both).}
+\label{tab:ddl}
+\small
+\begin{tabularx}{\textwidth}{@{}lYcc@{}}
+\toprule
+& \textbf{Motion} & \textbf{2 pins} & \textbf{4 pins} \\
+\midrule
+$T_x$ & translation along the bone & blocked & blocked \\
+$T_y$ & sliding along the pins & free & \textbf{free} \\
+$T_z$ & sideways offset (the bar pivots about P1) & free & blocked \\
+$R_x$ & rotation about the bone (torsion) & blocked & blocked \\
+$R_y$ & rotation about the pins & free & blocked \\
+$R_z$ & tilt in the plane of the pins & blocked & blocked \\
+\midrule
+& \textbf{free motions} & \textbf{3 out of 6} & \textbf{1 out of 6} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{3. These errors cannot be seen.} The surgeon's reference is the parallelism of the pins. Yet a rotation of
+the fragment about its own pin, or a sideways offset, does not change the direction of this pin: the pins stay
+parallel although the fragment has moved. With two pins, only friction and the bearing of the sleeves on the bone resist
+these motions, for the whole time of the fixation. With four pins, they are blocked by the geometry of the guide,
+without depending on the bearing.
+
+\paragraph{4. Why not three?} A ``1 + 2'' configuration (one proximal pin, two distal) is not enough: the proximal
+fragment remains a cylindrical joint about P1, so the bar and the whole distal fragment can still rotate about P1. Two
+pins are needed in \textbf{each} fragment.
+
+\paragraph{5. Why not more?} A third pin per fragment adds nothing: with two pins, only the sliding along the pins
+remains, and one more parallel pin does not block it. This last motion cannot be blocked by a slid-on guide: the pins
+must be parallel for the guide to slide on, and a guide slid onto parallel pins can always slide along them. Towards the
+guide, the stop of the sleeves on the bone holds it; in the other direction, the surgeon presses the guide against both
+fragments until the plate is screwed. This sliding would also be visible to the eye: it would make a step in the cortex,
+at the cut.
+
+\paragraph{6. What it costs.} Two more holes per fragment, two more drillings, and a slightly longer guide (four sleeves
+instead of two). On a very short fragment, the two pins are placed side by side. On the strategy campaign (924 planned
+wedges, section~\ref{sec:resultats}), the four pins find their place in 915 wedges; the 9 others are short distal
+fragments (cut moved towards the end or very distal apex), flagged by an alert. With one pin per fragment, 4 wedges were
+in this case. This cost is small compared with the gain: the planned position is held by the guide, and not only by the
+surgeon's hand.
+
+\subsection{The reduction guide: holding, not creating, the displacement}
+
+The reduction guide is built on the \textbf{corrected} bone: a bar at least 4~mm above the bone and two parallel 12~mm
+sleeves that bear on the bone. It only slides onto the four pins if they are parallel, down to contact with the bone;
+it then blocks all motions of the fragments, except the sliding along the pins. For a closing wedge, each saw cut
+removes the thickness of the blade $s$: when the surfaces close, the distal fragment moves forward by another $s$. The
+software takes this into account ($\vb{t}_{\text{real}} = \vb{t} - s\,\vb{n}_1$); otherwise, a guide fitted to a tenth
+of a millimetre would not slide on.
+
+\begin{info}
+The reduction guide \textbf{does not create} the displacement: it holds it. The rotation and, for rule 2, the
+translation are performed by the surgeon during the reduction manoeuvre, until the four pins are parallel. There is no
+adjustable slide: a part that would actively impose the translation would be a new architecture, to be designed and
+validated separately.
+\end{info}
+
+For an opening wedge, the surgical procedure also gives the gap to reach between the two cut faces, in millimetres on
+the cortex where the blade entered: the surgeon opens up to this gap, then until the four pins are parallel. The
+opening is then filled (graft) according to the surgeon's usual practice.
+
+The plate is applied directly, with the reduction guide in place: it is centred on the cut and its screws pass between
+the pins (section~\ref{sec:pourquoi4} and the plate screws above). Once the plate is screwed, the reduction guide and
+the pins are removed. As an option, if the surgeon gives the length of the plate, the software reserves a zone for it
+on the approach face: the pins and sleeves stay out of this zone, the bar passes above it, and the plate slides under
+the bar.
+
+\subsection{Fitting constraints and independent checks}
+
+A guide that hugs the bone perfectly in CAD can be impossible to fit. The following constraints are imposed during the
+construction:
+\begin{itemize}
+  \item \textbf{no undercut}: the whole guide must be able to be placed by translation along its bearing face, and each
+  half must be able to come off by sliding along its two pins (5\degre{} draft);
+  \item \textbf{nothing between two bones}: between the tibia and the fibula, there are muscles and a membrane; no part
+  can be slid there, no hole drilled and no blade can come out there. This space is forbidden, and a wedge whose blade
+  would have to pass there is refused. This rule comes from feedback: a guide placed on the fibula side passed all the
+  geometric checks, but was impossible to fit;
+  \item \textbf{cartilage and neighbouring bones}: no part of the guide less than 1.5~mm from the cartilage or less than
+  1~mm from a neighbouring bone;
+  \item \textbf{no parts that are too thin}: lips thinner than 1.2~mm, which would break when printed, are removed.
+\end{itemize}
+
+Each guide is then verified by \textbf{independent checks}, which do not use the computations of its construction
+(table~\ref{tab:controles}, appendix~\ref{ann:complements}). If an essential check fails, the alert ``DO NOT PRINT'' is
+given.
+
+\subsection{Planned surgical procedure}
+
+The software writes the surgical procedure of each case, with its values (depths, order of removal of the halves,
+opening gap). It is summarised in figure~\ref{fig:mode}. This procedure has not yet been tried: it remains to be
+confirmed by physical tests and by a surgeon.
+
+\fig{0.9}{mode_operatoire.pdf}{The planned course of the operation with the guides.}{fig:mode}
+
+\subsection{Digital deliverables}
+
+For each case, the generation produces:
+\begin{itemize}
+  \item \fichier{guide\_coupe.stl}: the cutting guide, in two halves linked by the breakable bridges;
+  \item \fichier{guide\_reduction.stl}: the reduction bar and its four sleeves;
+  \item \fichier{os\_corrige.stl}: the bone in the target position;
+  \item \fichier{prescription.json} and \fichier{guide.json}: the planning, the checks and the alerts;
+  \item a dimensioned 2D drawing in A3 format (PDF and PNG), with the views, a section through the sleeves, the depths,
+  the parts list and the surgical procedure.
+\end{itemize}
+
+% ======================================================================================== 7
+\section{Numerical tests and results}
+\label{sec:resultats}
+\label{sec:essais}
+
+This section presents the tests run on the computer, what they show and what they do not show.
+
+\subsection{Validation strategy}
+
+Without a patient, we tested the software on cases whose answer we knew. The validation has three levels
+(figure~\ref{fig:niveaux}): \textbf{simulated cases} to check that the computations are right, \textbf{robustness}
+tests to check that they stay stable when the data change, then \textbf{physical and clinical tests} to check that they
+are useful in the operating room. The first two levels are under way; the third remains to be done.
+
+\fig{0.8}{niveaux_validation.pdf}{The three validation levels and their status on 01/12/2026.}{fig:niveaux}
+
+\subsection{Automatic tests}
+
+The project contains six test suites (table~\ref{tab:tests}, appendix~\ref{ann:complements}) that can be run again with
+one command (\fichier{tests/tout\_tester.py}); they all passed on 09/12/2026, in about 105~s.
+
+\subsection{Segmentation and landmarks}
+
+\begin{itemize}
+  \item \textbf{Surface position} (synthetic scan): offset of $+0.16$~mm after refinement, for a target of less than
+  0.5~mm.
+  \item \textbf{Sensitivity to the threshold} (greyhound, threshold $\pm 50$~HU): the surface moves by 0.1 to 0.2~mm on
+  average.
+  \item \textbf{Identification}: on the three scans of the greyhound, all the bones of the pelvic limb are recognised;
+  on case A, the humerus and the radius of both sides are recognised and complete.
+  \item \textbf{Landmarks}: on the synthetic bone placed in four random positions (two mirrored), the side is recognised
+  8 times out of 8, the landmarks are less than 1~mm from the exact landmarks and the frontal angles within
+  1.3\degre. On the greyhound, all the angles of the complete bones are within the norms.
+\end{itemize}
+
+The sagittal angles rely on short joint lines: a small error on a point changes the angle more than on a long line.
+Visual checking of the landmarks remains essential.
+
+\subsection{CORA planning}
+
+\begin{itemize}
+  \item \textbf{Synthetic bone, 264 simulated deformities}: the angle is recovered with a maximum error of
+  0.0065\degre.
+  \item \textbf{Greyhound bones with test deformities}: error below 0.001\degre; after the simulated correction, the
+  angles return to those of the healthy bone, and a torsion of 15\degre{} is corrected within 0.01\degre.
+  \item \textbf{Strategy campaign} (run again on 9 December with four pins): 462 cases, that is 924 wedges (162
+  clinical presets with moved cuts, extreme hinges and growing dogs, 300 randomly drawn deformities, forelimb included),
+  checked by 9 rules written in advance. The pin rules (two per fragment, parallel after the correction) are met in
+  the 924 wedges; the four pins find their place in 915 wedges. 436 cases out of 462 are error-free: the 26 others are
+  radii whose angles after the correction deviate by more than 1\degre{} from the healthy bone (cut moved by 15~mm,
+  large randomly drawn deformities). This point, unrelated to the pins, remains to be studied. The recommended wedges
+  follow published practice: in the tibia, closing for a valgus and opening for a varus; in the femur, rather closing
+  \cite{petazzoni2012,brower2017}.
+\end{itemize}
+
+Recovering an imposed angle with a very small error validates the computation within the assumptions of the model. It
+does not prove that the landmarks of a diseased bone will be exact, nor that the printed guide will fit without play.
+
+\subsection{Guide generation campaigns}
+
+The campaigns build hundreds of guides and check them automatically. They were mostly used
+to \textbf{find errors}: at the beginning, only 46 cases out of 480 were error-free (figure~\ref{fig:campagne},
+appendix~\ref{ann:complements}). Each type of error was fixed in the code, then the campaigns were run again. The first
+three campaigns below date from the version with one pin per fragment:
+\begin{itemize}
+  \item 640 cases out of 640 error-free, including 320 drawn at random with a seed never used during development;
+  \item 520 cases out of 520 error-free on the simplified guide (320 cases where each parameter is at an extreme value,
+  200 random cases): 425 guides built, and 95 intended refusals (wedges forced although the fibula is in the path of the
+  blade);
+  \item forelimb (synthetic bone), 400 cases: the 208 humeri are built without error; 382 cases out of 400 are clean,
+  and the 18 others are radii flagged as borderline (pin too close to the carpus for a very distal apex);
+  \item case A from Zurich: the guides of both radii (left and right) built without alert.
+\end{itemize}
+The campaign was run again with \textbf{four pins} (two per fragment) and the ergonomic placement, on 108 cases of the
+synthetic bone (24 femurs, 44 tibiae, 24 radii, 16 humeri):
+\begin{itemize}
+  \item four pins placed in the 108 cases, the two pins of each pair parallel, and removal of both halves guaranteed
+  everywhere;
+  \item 95 guides built and 13 intended refusals (wedges forced although a neighbouring bone is in the path of the
+  blade);
+  \item 105 cases out of 108 error-free; the 3 others are radii whose angles after correction deviate from the healthy
+  bone (2.5 to 3.8\degre), a point of the radius planning unrelated to the pins;
+  \item left radius of case A: the distal pair first fell 8.7~mm from the end of the bone. The planning now checks, like
+  step~7, that each pin stays at least 10~mm from the end of the bone: the guide is built without alert.
+\end{itemize}
+
+\subsection{Dimensional checks and performance}
+
+On the built guides, the measured guide-to-bone clearance is 0.29 to 0.33~mm for a target clearance of 0.30~mm. The
+guides stay at least 1~mm from the neighbouring bones and 1.5~mm from the cartilage, the angles after the correction are
+exact within 0.016\degre{} and the pins are parallel after the simulated correction. Generating a guide takes about
+fifteen seconds (median; from 9 to 25~s depending on the bone, the grid and the computer); this is not a guarantee on
+every machine.
+
+\subsection{Interpretation of the results}
+
+The results are encouraging for the \textbf{internal consistency} of the chain: the geometric parameters are computed
+correctly, and the guides are generated without violating the coded checks, within the limits of the cases tested. The
+campaigns also showed their own limit: a guide that is ``valid'' on paper can be impossible to fit, and it was a user's
+eye that revealed it. Print files have been prepared (generic guide, radius guide of case A), but no guide has yet been
+tried on a bone. The computed accuracies are therefore not the clinical accuracy: the real error will mostly come from
+the segmentation and landmarks on a diseased bone, from printing, sterilisation, fitting and the surgical technique.
+
+% ======================================================================================== 8
+\section{Limits, risks and outlook}
+\label{sec:limites}
+
+This section gathers what the prototype cannot do yet and the steps that remain before clinical use. Most of these
+limits come from an assumption of parts~1 and~2 (tables~\ref{tab:hyp-scanner} to~\ref{tab:hyp-reduction}) that has not
+yet been checked on a real dog.
+
+\subsection{Anatomical and algorithmic limits}
+
+\begin{itemize}
+  \item \textbf{Few dogs.} The greyhound is healthy and its deformities are simulated; only one real deformed case has
+  been planned (the radius of case A), and its breed is not known, which changes the reference values. A very deformed
+  bone, an implant or a small dog could mislead the landmark detection.
+  \item \textbf{A single apex}, and in the femur only distal deformities; no dome osteotomy.
+  \item \textbf{Incomplete references}: few breeds covered, values measured on radiographs, different sign conventions
+  for tibial torsion.
+  \item \textbf{The humerus on CT} cannot be planned: on the two humeri of case A, almost symmetric, the automatic
+  landmarks gave up to 28\degre{} of difference on a sagittal angle.
+  \item \textbf{The cartilage} is approximated from the length of the bone, growing dogs (open physes) are out of
+  scope, and the neighbouring bones are only avoided if they have been segmented.
+\end{itemize}
+
+\subsection{Limits of the translation model}
+
+The relation $T = 2\,d_1\tan(\omega/2)$ estimates the translation in a simplified planar case. The study of Barksfield
+and Monsell deals with opening osteotomies of the human lower limb: using it for a dog, an oblique correction, a closing
+wedge or a neutral wedge is an extrapolation. For rule 2, the software measures the sliding on the 3D transformation, but
+the decision between rules 2 and 3 uses the 2D formula. The tolerance $\Tmax$ must be documented, justified and validated
+with the clinical team, with regard to joint alignment and the stability of the fixation.
+
+\subsection{Mechanical limits of the guides}
+
+\begin{itemize}
+  \item \textbf{The guides have not been tried.} The 0.2~mm clearance of the slots and sleeves must be tuned on small
+  test parts (coupons); resistance to sterilisation remains to be checked (sintered polyamide PA12 or sterilisable
+  resin).
+  \item \textbf{The soft tissues} (muscles, nerves, vessels) are not modelled: the approach must clear the whole bearing
+  area. The plate is only taken into account if its length is given.
+  \item \textbf{The translation of rule 2} is obtained by hand: the protocol must still specify how to check it before
+  engaging the reduction guide.
+\end{itemize}
+
+\subsection{Status and data}
+
+CT-CORA3D is a research prototype, not a medical device. No guide must be used on an animal without validation of the
+prescription by a veterinary surgeon, physical tests and validation of manufacturing and sterilisation. All computation
+stays on the computer; the names found in the DICOM headers are written neither in the reports nor in the files
+produced, and the public code repository only contains the demonstration cases.
+
+\subsection{Outlook}
+
+\begin{enumerate}
+  \item Print coupons to tune the clearances of the slots and sleeves, then complete guides.
+  \item Try the guides on printed bones, then measure the final error (angle, torsion, translation) by scanning the
+  corrected bone.
+  \item Compare the landmarks and plans of the software with an independent planning made by a surgeon, on real cases.
+  \item Extend the reference table by breed, and confirm the breed of case A.
+  \item Check the translation formula on canine 3D models and set an acceptable value of $\Tmax$.
+  \item Make the humerus landmarks on CT reliable, to plan it like the radius.
+\end{enumerate}
+
+% ======================================================================================== 9
+\section{Conclusion}
+
+CT-CORA3D links, in a single application, the CT scan of a dog's limb to surgical guides ready to print. The work
+follows the team workflow in two parts. Part 1 reads the DICOM, segments and names the bones, builds a frame attached to
+each bone, measures the joint angles and the torsion, compares them with the references, then applies the CORA method in
+3D: CORA, true angle, direction of the ACA and separate derotation. Rule 1 is applied by default; if the surgeon wants to
+cut elsewhere, the translation $T$ is compared with the surgeon's tolerance $\Tmax$ to choose between rule 2 and rule 3.
+Part 2 turns the validated prescription into a cutting guide in two halves, a reduction guide, with two pins per
+fragment, independent checks, a dimensioned drawing and a surgical procedure.
+
+The project now covers the femur, the tibia and the radius on real scans, and the humerus on the synthetic bone. On the
+simulated cases, the computations are exact to a few thousandths of a degree, and more than two thousand cases pass all
+the checks written in advance. These results validate the consistency of the chain, not its clinical accuracy. The next
+steps are no longer only about software: the guides must be printed and tried on bones, tolerances such as $\Tmax$ must
+be set with a surgeon, and our plannings must be compared with the surgeon's on real patients.
+
+% ======================================================================================== references
+\clearpage
+\begin{thebibliography}{99}
+\small\setlength{\itemsep}{0.25em}
+
+\bibitem{paley2002} Paley D. \emph{Principles of Deformity Correction}. Springer, 2002. \doi{10.1007/978-3-642-59373-4}
+
+\bibitem{tomlinson2007} Tomlinson J, Fox D, Cook JL, Keller GG. Measurement of femoral angles in four dog breeds.
+\emph{Veterinary Surgery} 2007;36:593-598. \doi{10.1111/j.1532-950X.2007.00309.x}
+
+\bibitem{dismukes2007} Dismukes DI, Tomlinson JL, Fox DB, Cook JL, Song KJ. Radiographic measurement of the proximal
+and distal mechanical joint angles in the canine tibia. \emph{Veterinary Surgery} 2007;36:699-704.
+\doi{10.1111/j.1532-950X.2007.00323.x}
+
+\bibitem{dismukes2008} Dismukes DI, Fox DB, Tomlinson JL, Essman SC. Radiographic measurement of canine tibial angles
+in the sagittal plane. \emph{Veterinary Surgery} 2008;37:300-305. \doi{10.1111/j.1532-950X.2008.00381.x}
+
+\bibitem{petazzoni2008} Petazzoni M, Jaeger GH. \emph{Atlas of Clinical Goniometry and Radiographic Measurements of the
+Canine Pelvic Limb}. 2nd ed. Merial, 2008.
+
+\bibitem{aghapour2021} Aghapour M, Bockstahler B, Vidoni B. Evaluation of the femoral and tibial alignments in dogs: a
+systematic review. \emph{Animals} 2021;11(6):1804. \doi{10.3390/ani11061804}
+
+\bibitem{bruhschwein2023t} Brühschwein A, Schmitz B, Zöllner M, Reese S, Meyer-Lindenberg A. Three-dimensional
+computed tomographic angular measurements of the canine tibia using a bone-centered coordinate system.
+\emph{Frontiers in Veterinary Science} 2023;10:1154144. \doi{10.3389/fvets.2023.1154144}
+
+\bibitem{alaiyan2021} Al Aiyan A, Richardson K, Manchi G, Ginja M, Brunnberg L. Measurement of the femoral anteversion
+angle in medium and large dog breeds using computed tomography. \emph{Frontiers in Veterinary Science} 2021;8:540406.
+\doi{10.3389/fvets.2021.540406}
+
+\bibitem{longo2022} Longo F, Nicetto T, Knell SC, Evans RB, Isola M, Pozzi A. Three-dimensional volume rendering
+planning, surgical treatment, and clinical outcomes for femoral and tibial detorsional osteotomies in dogs.
+\emph{Veterinary Surgery} 2022;51(7):1126-1141. \doi{10.1111/vsu.13882}
+
+\bibitem{apelt2005} Apelt D, Kowaleski MP, Dyce J. Comparison of computed tomographic and standard radiographic
+determination of tibial torsion in the dog. \emph{Veterinary Surgery} 2005;34(5):457-462.
+
+\bibitem{barksfield2015} Barksfield RC, Monsell FP. Predicting translational deformity following opening-wedge
+osteotomy for lower limb realignment. \emph{Strategies in Trauma and Limb Reconstruction} 2015;10:167-173.
+\doi{10.1007/s11751-015-0232-4}
+
+\bibitem{fox2006} Fox DB, Tomlinson JL, Cook JL, Breshears LM. Principles of uniapical and biapical radial deformity
+correction using dome osteotomies and the center of rotation of angulation methodology in dogs. \emph{Veterinary
+Surgery} 2006;35(1):67-77. \doi{10.1111/j.1532-950X.2005.00114.x}
+
+\bibitem{kwon2022} Kwon et al. Joint angles of the radius (MPRA, LDRA, CrPRA, CdDRA) of healthy dogs of six breeds,
+on radiographs. \emph{Frontiers in Veterinary Science} 2022;8:774993.
+
+\bibitem{duncan2022} Duncan et al. Normal curvature of the radius of small non-chondrodystrophic dogs, on orthogonal
+radiographs, 2022. \url{https://pubmed.ncbi.nlm.nih.gov/36054008/}
+
+\bibitem{wood2014} Wood MC, Fox DB, Tomlinson JL. Determination of the mechanical axis and joint orientation lines in
+the canine humerus: a radiographic cadaveric study. \emph{Veterinary Surgery} 2014;43(4):414-417.
+\doi{10.1111/j.1532-950X.2014.12134.x}
+
+\bibitem{jeong2020} Jeong J, Kim E, Jeong Y, Jeong SM, Lee HB, Kwon Y. Measurement of thoracic limb joint reference
+angles in purebred Shih-Tzu dogs by computed tomography. \emph{Journal of Veterinary Clinics} 2020.
+\url{https://koreascience.kr/article/JAKO202025164427302.page}
+
+\bibitem{kim2017} Kim SY, Snowdon KA, DeCamp CE. Single oblique osteotomy for correction of antebrachial angular and
+torsional deformities in a dog. \emph{Journal of the American Veterinary Medical Association} 2017;251(3):333-339.
+\doi{10.2460/javma.251.3.333}
+
+\bibitem{petazzoni2012} Petazzoni M, Nicetto T, Vezzoni A, Piras A, Palmer R. Treatment of pes varus using locking
+plate fixation in seven Dachshund dogs. \emph{Veterinary and Comparative Orthopaedics and Traumatology}
+2012;25(3):231-238. \doi{10.3415/VCOT-11-03-0035}
+
+\bibitem{brower2017} Brower BE, Kowaleski MP, Peruski AM, et al. Distal femoral lateral closing wedge osteotomy as a
+component of comprehensive treatment of medial patellar luxation and distal femoral varus in dogs. \emph{Veterinary
+and Comparative Orthopaedics and Traumatology} 2017;30(1):20-27. \doi{10.3415/VCOT-16-07-0103}
+
+\bibitem{worth2019} Worth AJ, Crosse KR, Kersley A. Computer-assisted surgery using 3D printed saw guides for acute
+correction of antebrachial angular limb deformities in dogs. \emph{Veterinary and Comparative Orthopaedics and
+Traumatology} 2019;32(3):241-249. \doi{10.1055/s-0039-1678701}
+
+\bibitem{hall2019} Hall EL, Baines S, Bilmont A, Oxley B. Accuracy of patient-specific three-dimensional-printed
+osteotomy and reduction guides for distal femoral osteotomy in dogs with medial patella luxation. \emph{Veterinary
+Surgery} 2019;48(4):584-591. \doi{10.1111/vsu.13126}
+
+\bibitem{carwardine2021} Carwardine DR, Gosling MJ, Burton NJ, O'Malley FL, Parsons KJ. Three-dimensional-printed
+patient-specific osteotomy guides, repositioning guides and titanium plates for acute correction of antebrachial limb
+deformities in dogs. \emph{Veterinary and Comparative Orthopaedics and Traumatology} 2021;34(1):43-52.
+\doi{10.1055/s-0040-1709702}
+
+\bibitem{dearmond2022} De Armond CC, Lewis DD, Kim SE, Biedrzycki AH. Accuracy of virtual surgical planning and custom
+three-dimensionally printed osteotomy and reduction guides for acute uni- and biapical correction of antebrachial
+deformities in dogs. \emph{Journal of the American Veterinary Medical Association} 2022;260(13):1-9.
+\doi{10.2460/javma.21.09.0419}
+
+\bibitem{jeon2023} Jeon JW, Kang KW, Kim WK, Jung C, Kang BJ. Three-dimensional-printed patient-specific guides for
+tibial deformity correction in small-breed dogs. \emph{American Journal of Veterinary Research} 2023;84(12).
+\doi{10.2460/ajvr.23.06.0146}
+
+\bibitem{bright2024} Bright S, Schofield I, Oxley B. Surgical correction of pes varus deformity in dachshunds using
+three-dimensional-printed patient-specific guide system: nine tibiae in seven cases (2018-2022). \emph{Journal of
+Small Animal Practice} 2024;65(12):894-905. \doi{10.1111/jsap.13789}
+
+\bibitem{meyer1994} Meyer F. Topographic distance and watershed lines. \emph{Signal Processing} 1994;38(1):113-125.
+
+\bibitem{lowekamp2013} Lowekamp BC, Chen DT, Ibáñez L, Blezek D. The design of SimpleITK. \emph{Frontiers in
+Neuroinformatics} 2013;7:45. \doi{10.3389/fninf.2013.00045}
+
+\bibitem{lorensen1987} Lorensen WE, Cline HE. Marching cubes: a high resolution 3D surface construction algorithm.
+\emph{Computer Graphics} 1987;21(4):163-169. \doi{10.1145/37402.37422}
+
+\bibitem{rodrigues1840} Rodrigues O. Des lois géométriques qui régissent les déplacements d'un système solide dans
+l'espace. \emph{Journal de mathématiques pures et appliquées} 1840;5:380-440.
+
+\bibitem{manifold} Lalish E, et al. \emph{Manifold}, a geometry library with robust Boolean operations (open-source
+software). \url{https://github.com/elalish/manifold}
+
+\end{thebibliography}
+
+% ======================================================================================== appendix A
+\clearpage
+\appendix
+\section{\texorpdfstring{Mathematical derivation of the offset $T$}{Mathematical derivation of the offset T}}
+\label{ann:T}
+
+This appendix details the formula $T = 2\,d_1\tan(\omega/2)$ used in section~\ref{sec:regle23}. For an angular
+correction, the correction angle $\omega$ is the true angle $\theta$ of the deformity.
+
+The aim is to compute the offset $T$ along the cut from three data. $F$ is the angle measured in the frontal plane, $S$
+the angle measured in the sagittal plane and $d_1$ the distance between the CORA and the cut plane, measured along the
+3D bisector.
+
+\subsection*{1. Read the diagram and find the true angle $\theta$}
+
+In the left diagram of figure~\ref{fig:angle-vrai}, $\vb{u}$ is the proximal axis and $\vb{v}$ is the distal axis. They
+cross at the CORA. The angle $F$ is read in the frontal projection $(x, y)$, the angle $S$ in the sagittal projection
+$(z, y)$ and the angle $\theta$ between the two axes in space.
+
+We take a point on the distal axis at a height $h > 0$ below the CORA. In the frame of the diagram, the proximal axis is
+vertical. At this height, the point is offset by $\Delta x$ in the frontal view and by $\Delta z$ in the sagittal view.
+In each view, we apply the definition of the tangent in a right triangle.
+\[
+  \tan(F) = \frac{\Delta x}{h} \qquad \text{and} \qquad \tan(S) = \frac{\Delta z}{h}.
+\]
+The two displacements $\Delta x$ and $\Delta z$ are perpendicular. By Pythagoras' theorem, the total offset at this
+height is
+\[
+  r = \sqrt{(\Delta x)^2 + (\Delta z)^2}.
+\]
+In the plane that contains both axes, $r$ is the side opposite the angle $\theta$, and $h$ is the adjacent side. Hence
+\begin{align*}
+  \tan(\theta) &= \frac{r}{h}, \\
+  \tan^2(\theta) &= \frac{(\Delta x)^2 + (\Delta z)^2}{h^2} \\
+  &= \left(\frac{\Delta x}{h}\right)^2 + \left(\frac{\Delta z}{h}\right)^2.
+\end{align*}
+We recognise the tangents of $F$ and $S$.
+\[
+  \boxed{\tan^2(\theta) = \tan^2(F) + \tan^2(S)}
+\]
+Since $0 \le \theta < 90\degre$ in this construction, $\tan(\theta)$ is positive or zero. We therefore take the positive
+root.
+\[
+  \boxed{\tan(\theta) = \sqrt{\tan^2(F) + \tan^2(S)}}
+\]
+
+\subsection*{2. Expand the double-angle tangent formula}
+
+The addition formula shows the link between the tangent of the whole angle $\theta$ and that of its half-angle
+$\theta/2$. We start from the theoretical addition formula of the tangent.
+\[
+  \tan(a + b) = \frac{\tan(a) + \tan(b)}{1 - \tan(a)\tan(b)}.
+\]
+We take $a = \theta/2$ and $b = \theta/2$, since
+\[
+  a + b = \frac{\theta}{2} + \frac{\theta}{2} = \theta.
+\]
+We then replace each $a$ and each $b$ by $\theta/2$.
+\begin{align*}
+  \tan(\theta) &= \tan\left(\frac{\theta}{2} + \frac{\theta}{2}\right) \\
+  &= \frac{\tan(\theta/2) + \tan(\theta/2)}{1 - \tan(\theta/2)\tan(\theta/2)} \\
+  &= \boxed{\frac{2\tan(\theta/2)}{1 - \tan^2(\theta/2)}}.
+\end{align*}
+In the numerator, two identical terms are added. In the denominator, the product of the two identical terms gives the
+square.
+
+\textbf{In the frontal plane}\par\nopagebreak
+We take $a = b = F/2$, so $a + b = F$. We obtain
+\[
+  \tan(F) = \frac{\tan(F/2) + \tan(F/2)}{1 - \tan(F/2)\tan(F/2)} = \boxed{\frac{2\tan(F/2)}{1 - \tan^2(F/2)}}.
+\]
+
+\textbf{In the sagittal plane}\par\nopagebreak
+We take $a = b = S/2$, so $a + b = S$. We obtain
+\[
+  \tan(S) = \frac{\tan(S/2) + \tan(S/2)}{1 - \tan(S/2)\tan(S/2)} = \boxed{\frac{2\tan(S/2)}{1 - \tan^2(S/2)}}.
+\]
+If these two expressions are substituted into the relation of the diagram, each whole fraction is squared.
+\[
+  \tan^2(\theta) = \frac{4\tan^2(F/2)}{\bigl[1 - \tan^2(F/2)\bigr]^2} + \frac{4\tan^2(S/2)}{\bigl[1 - \tan^2(S/2)\bigr]^2}.
+\]
+This equality expresses the same relation with the frontal and sagittal half-angles. Since our starting data are $F$ and
+$S$, we use the expression of step 1 to compute the true angle.
+
+\subsection*{3. Apply the arctangent, then halve the angle}
+
+In step 1, we obtained the tangent of the true angle. We apply the arctangent to find the angle itself.
+\[
+  \tan(\theta) = \sqrt{\tan^2(F) + \tan^2(S)}
+  \quad\Longrightarrow\quad
+  \boxed{\theta = \arctan\left(\sqrt{\tan^2(F) + \tan^2(S)}\right)}.
+\]
+We then divide the angle obtained by two.
+\[
+  \boxed{\frac{\theta}{2} = \frac{1}{2}\arctan\left(\sqrt{\tan^2(F) + \tan^2(S)}\right)}
+\]
+For example, for the point shown on the graph of figure~\ref{fig:angle-vrai}, $F = 15\degre$ and $S = 10\degre$. We
+obtain $\theta \approx 17.8\degre$, then $\theta/2 \approx 8.9\degre$. This half-angle is the one used in the cut
+triangle.
+
+\subsection*{\texorpdfstring{4. Find the geometric formula of $T$}{4. Find the geometric formula of T}}
+
+We work in the plane that contains both axes, where the true angle $\theta$ is seen. We start from the CORA and move a
+distance $d_1$ along the 3D bisector. At this point, the cut plane is perpendicular to the bisector.
+
+We obtain two identical right triangles. In each, the side adjacent to the angle $\theta/2$ is $d_1$, and the opposite
+side is $T/2$, measured along the cut. We apply the definition of the tangent.
+\[
+  \tan\left(\frac{\theta}{2}\right) = \frac{\text{opposite side}}{\text{adjacent side}} = \frac{T/2}{d_1}.
+\]
+We multiply by $d_1$ to obtain half the offset, then by 2 to obtain the total offset.
+\[
+  \frac{T}{2} = d_1\tan\left(\frac{\theta}{2}\right)
+  \quad\Longrightarrow\quad
+  \boxed{T = 2\,d_1\tan\left(\frac{\theta}{2}\right)}.
+\]
+The factor 2 comes from the two triangles. Each one represents half of the offset between the intersections of the axes
+with the cut. This is the construction of Barksfield and Monsell, applied in the plane that contains both axes in 3D
+\cite[p.~168, fig.~1]{barksfield2015}.
+
+\subsection*{\texorpdfstring{5. Write the final relation between $T$, $F$, $S$ and $d_1$}{5. Write the final relation between T, F, S and d1}}
+
+In the geometric formula $T = 2\,d_1\tan(\theta/2)$, we replace $\theta/2$ by the expression obtained in step 3.
+\[
+  \boxed{T = 2\,d_1\tan\left[\frac{1}{2}\arctan\left(\sqrt{\tan^2(F) + \tan^2(S)}\right)\right]}
+\]
+The order of computation reads from the inside out. We combine the two views, find $\theta$ with the arctangent, divide
+this angle by two, then take its tangent and multiply by $2\,d_1$. If $d_1$ is expressed in millimetres, $T$ is obtained
+in millimetres along the cut.
+
+% ======================================================================================== appendix B
+\clearpage
+\section{Supplements: application, construction and checks}
+\label{ann:complements}
+
+This appendix gathers the detailed tables cited in the body of the report: the steps of the application
+(section~\ref{sec:application}), the construction chain of the guides (section~\ref{sec:guides}), the checks made on
+each guide, the automatic test suites and the errors found by the first guide campaign (section~\ref{sec:essais}).
+
+\begin{table}[H]
+\centering\small
+\caption{The 14 steps of the CORA Planning tab and their place in the workflow.}
+\label{tab:etapes}
+\begin{tabularx}{\linewidth}{r l Y}
+\toprule
+& \textbf{Step} & \textbf{Corresponding part of the workflow} \\
+\midrule
+1 & The case & bone, landmarks, side \\
+2, 3 & Frontal: joint lines and angles & frontal data collection \\
+4 & Sagittal: lines and angles & sagittal data collection \\
+5 & Torsion & data collection: torsion \\
+6 & Comparison with the references & single apex? comparison with the norms; correction type \\
+7, 8 & Frontal then sagittal: axes and CORA & location of the CORA in each view \\
+9 & True angle (3D) & true angle and deformity plane \\
+10 & Bisector and ACA & direction $\vb{k}$ of the ACA, bisector \\
+11 & Osteotomy and Paley rule & osteotomy type, hinge, rule 1, 2 or 3 \\
+12 & Simulation of the correction & visual simulation, with derotation and pins \\
+13 & Check & angles after correction, in both planes \\
+14 & Cutting guides & part 2: prescription, guides, checks, files \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\fig{0.9}{construction_guide.pdf}{The construction chain of the guides, from the prescription to the
+files.}{fig:construction}
+
+\begin{table}[H]
+\centering\small
+\caption{The checks made on each guide (file \fichier{guide.json}).}
+\label{tab:controles}
+\begin{tabularx}{\linewidth}{l Y}
+\toprule
+\textbf{Check} & \textbf{Method} \\
+\midrule
+guide-to-bone clearance & exact distance from each vertex of the guide to the triangles of the bone \\
+no interpenetration & volume of the guide-bone intersection, which must be zero \\
+bearing & area of the guide close to the bone, for the guide and for each half \\
+removal without hitting the bone & ray casting along the pins, from thousands of points of each half \\
+neighbours and cartilage & distances from the guide, the pins and the sleeves to the neighbouring bones and the cartilage \\
+depths & blade depth of each slot, drilling depth of each pin \\
+reduction guide & parallel sleeves, bar above the corrected bone, clearance with the bone and the neighbours \\
+files & STL read back as by printing software: watertight and oriented \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{The automatic test suites.}
+\label{tab:tests}
+\begin{tabularx}{\linewidth}{l Y}
+\toprule
+\textbf{Test} & \textbf{What it checks} \\
+\midrule
+full chain & reading and segmentation of a synthetic DICOM scan of known shape (shuffled files, noise, blur) \\
+landmarks & landmarks on the synthetic bone placed at random and mirrored, and on the greyhound bones \\
+guides & closing guides, opening guides with derotation, with plate zone, neighbouring bone and cartilage; 4 pins \\
+parameters & same values and same limits of the guide parameters in Python and in JavaScript \\
+planning (synthetic bone) & 24 cases, forelimb included, and 504 variants, with torsion \\
+planning (segmented bones) & greyhound bones as they are, then with six test deformities each \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\fig{0.8}{campagne_guides.png}{The errors found then fixed during the first guide campaign.}{fig:campagne}
+
+\end{document}

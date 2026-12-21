@@ -69,6 +69,9 @@
   \caption{#3}\label{#4}
   \end{figure}}
 
+% placement des flottants : plus de figures sur les pages de texte, moins de pages de flottants à moitié vides
+\renewcommand{\topfraction}{0.85}\renewcommand{\textfraction}{0.1}\renewcommand{\floatpagefraction}{0.75}
+
 \begin{document}
 
 % ======================================================================================== page de titre
@@ -114,7 +117,7 @@
 Chez le chien, une anomalie de croissance, un traumatisme ou une fracture mal consolidée peut déformer un os long.
 L'os devient penché, arqué ou vrillé sur lui-même. Les cas les plus fréquents touchent la patte arrière (fémur courbé
 qui accompagne la luxation de la rotule, tibia trop incliné, \emph{pes varus} du teckel) et la patte avant (radius
-arqué après une fermeture trop précoce de la physe de l'ulna) \cite{brower2017,petazzoni2012,fox2006}. La déformation
+arqué après une fermeture trop précoce d'une physe de l'avant-bras) \cite{brower2017,petazzoni2012,fox2006}. La déformation
 perturbe l'alignement du membre, répartit mal les charges sur les articulations et peut provoquer une boiterie et une
 usure articulaire précoce.
 
@@ -159,7 +162,7 @@ de la stratégie.
 
 Ce projet est réalisé dans le cadre du cours PMD2 du master en ingénierie de la santé de l'ECAM Bruxelles, durant
 l'année académique 2026-2027. Le tableau~\ref{tab:os} résume les os traités. Le membre pelvien (fémur et tibia) est le cœur
-du projet ; le membre thoracique a été ajouté ensuite (radius, avec un guide pour l'ulna) quand un premier vrai cas de
+du projet ; le membre thoracique a été ajouté ensuite (radius) quand un premier vrai cas de
 patte avant nous a été transmis.
 
 \begin{table}[htbp]
@@ -171,7 +174,7 @@ patte avant nous a été transmis.
 \textbf{Os} & \textbf{Sur un scanner segmenté} & \textbf{Sur l'os fictif (démonstration)} \\
 \midrule
 fémur, tibia (patte arrière) & planifiable, guides construits & planifiable, guides construits \\
-radius et ulna (patte avant) & planifiable, guides construits (cas A) & planifiable, guides construits \\
+radius (patte avant) & planifiable, guides construits (cas A) & planifiable, guides construits \\
 humérus (patte avant) & repères automatiques pas encore fiables & planifiable, guides construits \\
 \bottomrule
 \end{tabularx}
@@ -192,7 +195,7 @@ toute utilisation clinique.
 \begin{itemize}
   \item \textbf{Un lévrier sain} : trois scanners (hanche-genou, genou-cheville, pied), coupes de 0,625~mm. Le fémur et
   le tibia sont sains : les déformations y sont simulées.
-  \item \textbf{Un os fictif} : fémur, tibia, fibula, puis humérus, radius et ulna, fabriqués par ordinateur. Ses
+  \item \textbf{Un os fictif} : fémur, tibia, fibula, puis humérus et radius, fabriqués par ordinateur. Ses
   repères et ses angles sont connus exactement, ce qui permet de mesurer l'erreur du logiciel.
   \item \textbf{Deux cas cliniques de Zurich}, rendus anonymes (cas A et cas B). Le cas A est un scanner des deux
   pattes avant d'un chien dont le radius est déformé (586 coupes, pas de 0,5~mm) : c'est le premier vrai cas planifié.
@@ -378,7 +381,7 @@ Le tableau~\ref{tab:entrees} liste les données dont le système a besoin.
 \textbf{Catégorie} & \textbf{Données d'entrée} & \textbf{Utilisation} \\
 \midrule
 Imagerie & séries CT au format DICOM, idéalement les deux membres & reconstruction du volume, segmentation des os \\
-Anatomie & os traité, repères articulaires, os voisins (fibula, ulna, rotule) & axes, angles, surface d'appui, obstacles \\
+Anatomie & os traité, repères articulaires, os voisins (fibula, rotule) & axes, angles, surface d'appui, obstacles \\
 Références & table par race, ou membre opposé sain & comparaison des angles, cible de la correction \\
 Décisions du chirurgien & type d'ostéotomie, distance $d_1$ CORA-coupe, tolérance $\Tmax$ & stratégie simulée puis prescrite \\
 Fabrication & diamètre des broches, épaisseur de lame, jeux, épaisseurs & dimensions des fentes, manchons et coques \\
@@ -545,7 +548,7 @@ mais efface l'os spongieux. Le logiciel se sert donc des deux :
   articulaire.
 \end{enumerate}
 Chaque os est ensuite \textbf{nommé} par des règles écrites (taille, forme, position, densité) : fémur, tibia, fibula,
-rotule, fabelles pour la patte arrière ; humérus, radius, ulna pour la patte avant. L'utilisateur peut renommer un os
+rotule, fabelles pour la patte arrière ; humérus et radius pour la patte avant. L'utilisateur peut renommer un os
 ou le séparer en cliquant des points.
 
 \fig{0.95}{segmentation_principe.png}{La segmentation sur une coupe du genou du lévrier : (1) l'image du scanner ; (2)
@@ -697,7 +700,7 @@ H13 & Le pont d'os de 2 à 3~mm à la charnière plie sans casser, et le fragmen
 H14 & La correction angulaire et la dérotation se font dans un ordre fixé : en fermeture, dérotation d'abord ; en ouverture, après l'ouverture. & Deux rotations autour d'axes différents ne commutent pas. L'angle de dérotation est recalculé pour cet ordre ; un autre ordre au bloc donnerait une autre position. \\
 H15 & La formule $T = 2\,d_1\tan(\omega/2)$ s'applique aussi à la fermeture et au coin neutre. & Hypothèse de conception (section~\ref{sec:regle23}) : $T$ ne dépend que de $d_1$ et de $\omega$. Elle reste à vérifier sur des modèles 3D canins. \\
 H16 & Les tissus mous (muscles, tendons, vaisseaux, peau) n'empêchent pas la correction. & Ils ne sont pas dans le modèle ; seules les structures de l'abord sont citées. Une grande correction peut être limitée par eux : le chirurgien en juge. \\
-H17 & Le chien est adulte (physes fermées), et le cartilage articulaire est connu ou approché. & Chez un chien en croissance, les physes sont approchées par des fractions de la longueur de l'os : à vérifier sur le scanner, où elles sont visibles. \\
+H17 & Le chien est adulte (physes fermées), et le cartilage articulaire est connu ou approché. & Les physes ouvertes d'un chien en croissance ne sont pas prises en compte : un chien en croissance est hors périmètre. Le cartilage est approché à partir de la longueur de l'os. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -807,8 +810,7 @@ Pour un tibia de 16~mm de large, une charnière à 2~mm et $\theta = 20\degre$, 
 
 Pour aider le chirurgien, le logiciel compare les deux coins critère par critère, dans un ordre fixé, et affiche sa
 recommandation : accès par un abord usuel, charnière conservée, règle 1 plutôt que règle 2, coin de fermeture assez
-épais pour deux fentes, ouverture raisonnable (au plus 40~\% de la largeur), compensation d'une différence de longueur
-entre les membres, et à défaut la fermeture, plus stable. Le chirurgien garde le dernier mot.
+épais pour deux fentes, ouverture raisonnable (au plus 40~\% de la largeur), et à défaut la fermeture, plus stable. Le chirurgien garde le dernier mot.
 
 \subsection{Règle 1 par défaut et simulation}
 
@@ -874,8 +876,6 @@ La même méthode s'applique au membre thoracique, avec quelques adaptations :
   \item \textbf{un compromis pour le radius} : le radius du cas A est déformé à deux niveaux (diaphyse et carpe) ; un
   seul coin ne peut pas remettre tous les angles dans les normes, et le logiciel cherche le compromis qui minimise le
   nombre d'angles hors normes et le plus grand écart ;
-  \item \textbf{l'ulna, deuxième os} : elle reste intacte pendant la planification du radius, puis est coupée par un
-  trait simple avec son propre petit guide ; son bout distal suit le radius corrigé ;
   \item \textbf{l'humérus} suit la logique du tibia (axe mécanique, quatre angles \cite{wood2014,jeong2020}) ; il n'est
   planifiable que sur l'os fictif.
 \end{itemize}
@@ -915,7 +915,7 @@ G1 & Le chirurgien dégage les tissus mous, périoste compris, sur toute la zone
 G2 & La coque ne s'emboîte que dans une seule position. & Elle épouse l'os sur ± 75° autour de la face d'appui, avec un jeu de 0,3~mm et une surface d'appui minimale, contrôlée par l'étape~7. Sur un os presque cylindrique, elle pourrait encore tourner : les broches la fixent. \\
 G3 & Le guide imprimé est indéformable et respecte ses cotes à ± 0,1~mm, même après la stérilisation. & Valeur habituelle du polyamide PA12 fritté. Non vérifié : des pièces de test sont prévues (section~\ref{sec:limites}). \\
 G4 & La lame de 0,6~mm reste dans le plan de sa fente et s'arrête à la profondeur donnée. & Fente de 0,8~mm guidant sur 13~mm : la lame ne peut pas s'incliner de plus de 0,9\degre. La profondeur est repérée sur la lame ; la dépasser couperait la charnière. \\
-G5 & Les os voisins (fibula, ulna, rotule) restent à leur place par rapport à l'os planifié. & Ils sont segmentés sur le même scanner. Aucun guide n'est construit entre l'os et un voisin : un tel guide ne pourrait ni être posé, ni être fixé. \\
+G5 & Les os voisins (fibula, rotule) restent à leur place par rapport à l'os planifié. & Ils sont segmentés sur le même scanner. Aucun guide n'est construit entre l'os et un voisin : un tel guide ne pourrait ni être posé, ni être fixé. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -978,7 +978,7 @@ pointillés, les étapes qui restent à faire.}
 
 \subsection{Les pièces construites}
 
-Le logiciel construit jusqu'à trois pièces (figures~\ref{fig:rendus} et~\ref{fig:radius}) :
+Le logiciel construit deux pièces (figures~\ref{fig:rendus} et~\ref{fig:radius}) :
 
 \begin{enumerate}
   \item \textbf{Le guide de coupe} se pose sur l'os avant l'ostéotomie. C'est une coque moulée sur l'os, qui ne
@@ -987,8 +987,6 @@ Le logiciel construit jusqu'à trois pièces (figures~\ref{fig:rendus} et~\ref{f
   aux deux bouts de la première fente.
   \item \textbf{Le guide de réduction} se pose après la coupe et la correction : une barre rigide avec quatre manchons
   parallèles, qui s'enfile sur les quatre broches et tient les fragments dans la position corrigée.
-  \item \textbf{Le guide de l'ulna}, pour une correction du radius : une seule fente (une section simple), deux
-  moitiés, sans guide de réduction.
 \end{enumerate}
 
 \begin{figure}[htbp]
@@ -1009,8 +1007,7 @@ avec ses deux fentes.}
 \end{figure}
 
 \fig{0.98}{guide_radius.png}{Les guides d'un radius de l'os fictif de la patte avant (coin de fermeture avec
-dérotation) : le guide de coupe vu de sa face d'appui et de profil, puis le guide de réduction après la correction.
-L'ulna (en gris) est l'os voisin : elle est coupée par son propre guide.}{fig:radius}
+dérotation) : le guide de coupe vu de sa face d'appui et de profil, puis le guide de réduction après la correction.}{fig:radius}
 
 \subsection{La surface d'appui : une modélisation par champs de distance}
 
@@ -1210,7 +1207,7 @@ pendant la construction :
 \begin{itemize}
   \item \textbf{pas de contre-dépouille} : le guide entier doit pouvoir se poser en translation par sa face d'appui, et
   chaque moitié doit pouvoir sortir en glissant le long de ses deux broches (dépouille de 5\degre) ;
-  \item \textbf{rien entre deux os} : entre le tibia et la fibula, ou entre le radius et l'ulna, il y a des muscles et
+  \item \textbf{rien entre deux os} : entre le tibia et la fibula, il y a des muscles et
   une membrane ; on ne peut ni y glisser une pièce, ni y forer, ni y faire sortir la lame. Cet espace est interdit, et
   un coin dont la lame devrait y passer est refusé. Cette règle vient d'un retour : un guide posé du côté de la fibula
   passait tous les contrôles géométriques, mais était impossible à poser ;
@@ -1275,7 +1272,7 @@ commande (\fichier{tests/tout\_tester.py}) ; elles passaient toutes le 09/12/202
   moins de 0,5~mm.
   \item \textbf{Sensibilité au seuil} (lévrier, seuil $\pm 50$~HU) : la surface bouge de 0,1 à 0,2~mm en moyenne.
   \item \textbf{Identification} : sur les trois scanners du lévrier, tous les os du membre pelvien sont reconnus ; sur
-  le cas A, l'humérus, le radius et l'ulna des deux côtés sont reconnus et complets.
+  le cas A, l'humérus et le radius des deux côtés sont reconnus et complets.
   \item \textbf{Repères} : sur l'os fictif posé dans quatre positions au hasard (deux en miroir), le côté est reconnu
   8 fois sur 8, les repères sont à moins de 1~mm des repères exacts et les angles de face à moins de 1,3\degre. Sur le
   lévrier, tous les angles des os complets sont dans les normes.
@@ -1316,7 +1313,7 @@ Les trois premières campagnes ci-dessous datent de la version à une broche par
   au hasard) : 425 guides construits, et 95 refus voulus (coins forcés alors que la fibula est sur le trajet de la lame) ;
   \item patte avant (os fictif), 400 cas : les 208 humérus sont construits sans erreur ; 382 cas sur 400 sont propres,
   et les 18 autres sont des radius signalés comme limites (broche trop près du carpe pour un apex très distal) ;
-  \item cas A de Zurich : quatre guides (radius et ulna, des deux côtés) construits sans alerte.
+  \item cas A de Zurich : les guides des deux radius (gauche et droit) construits sans alerte.
 \end{itemize}
 La campagne a été relancée avec \textbf{quatre broches} (deux par fragment) et le placement ergonomique, sur 108 cas de
 l'os fictif (24 fémurs, 44 tibias, 24 radius, 16 humérus) :
@@ -1369,8 +1366,8 @@ clinique. La plupart de ces limites viennent d'une hypothèse des parties~1 et~2
   signe différentes pour la torsion tibiale.
   \item \textbf{L'humérus sur scanner} n'est pas planifiable : sur les deux humérus du cas A, presque symétriques, les
   repères automatiques donnaient jusqu'à 28\degre{} d'écart sur un angle de profil.
-  \item \textbf{Cartilages et physes} sont approchés à partir de la longueur de l'os, et les os voisins ne sont évités
-  que s'ils ont été segmentés.
+  \item \textbf{Le cartilage} est approché à partir de la longueur de l'os, les chiens en croissance (physes ouvertes)
+  sont hors périmètre, et les os voisins ne sont évités que s'ils ont été segmentés.
 \end{itemize}
 
 \subsection{Limites du modèle de translation}
@@ -1423,7 +1420,7 @@ construit un repère propre à chaque os, mesure les angles articulaires et la t
 applique la méthode CORA en 3D : CORA, angle vrai, direction de l'ACA et dérotation séparée. La règle 1 est appliquée
 par défaut ; si le chirurgien veut couper ailleurs, la translation $T$ est comparée à sa tolérance $\Tmax$ pour choisir
 entre la règle 2 et la règle 3. La partie 2 transforme la prescription validée en un guide de coupe en deux moitiés,
-un guide de réduction et, pour le radius, un guide de l'ulna, avec deux broches par fragment, des
+un guide de réduction, avec deux broches par fragment, des
 contrôles indépendants, un plan coté et un mode opératoire.
 
 Le projet couvre maintenant le fémur, le tibia et le radius sur de vrais scanners, et l'humérus sur l'os fictif. Sur

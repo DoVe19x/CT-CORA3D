@@ -1,0 +1,296 @@
+% Requirements specification of the PMD2 project CT-CORA3D (ECAM, Master in Health Engineering), English version
+% Overleaf compiler: pdfLaTeX.
+% the 2D drawings are PDF version 1.7: allow it to avoid a warning at compilation
+\ifdefined\pdfminorversion \pdfminorversion=7 \fi
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{pdflscape} % landscape pages for the 2D drawings (the page also rotates on screen)
+\usepackage[labelsep=colon]{caption}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+% no hyphenation at line ends
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em
+
+\definecolor{ecam}{RGB}{30,60,140}
+\titleformat{\section}{\Large\bfseries\color{ecam}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{ecam}}{\thesubsection}{0.6em}{}
+\setlist{itemsep=2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em plus 0.2em}
+\renewcommand{\arraystretch}{1.25}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small CT-CORA3D requirements specification}
+\rhead{\small PMD2 project, ECAM}
+\cfoot{\thepage}
+
+\newcommand{\exigence}[3]{\textbf{#1} & #2 & #3 \\ \midrule}
+
+% a 2D drawing (A3 sheet) on a full landscape page: #1 file, #2 caption, #3 label
+% (trim removes the white margins of the sheet around the frame)
+\newcommand{\planpleinepage}[3]{%
+  \begin{landscape}
+    \centering\vspace*{\fill}
+    \captionsetup{type=figure}% figure caption outside a float; the link ``figure n'' lands at the top of the drawing
+    \includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio,trim=13mm 5.5mm 6mm 5.5mm,clip]{#1}
+    \caption{#2}\label{#3}
+    \vspace*{\fill}
+  \end{landscape}}
+
+\begin{document}
+
+% ------------------------------------------------------------------ title page
+\begin{titlepage}
+  \centering
+  \includegraphics[width=0.38\textwidth]{images/logo_ecam.png}\par\vspace{2.2cm}
+  {\Huge\bfseries\color{ecam} Requirements specification\par}\vspace{0.6cm}
+  {\LARGE CT-CORA3D\par}\vspace{0.3cm}
+  {\large 3D planning of corrective osteotomies of the dog's hind limb\\ and 3D printed surgical guides\par}
+  \vfill
+  {\large\bfseries Group\par}\vspace{0.2cm}
+  {\large Dorian Verstappen\\ Imane Bikass\\ Mohamed-Amine Ahmidouch\par}\vspace{1cm}
+  {\large PMD2 project, Master in Health Engineering\par}\vspace{0.2cm}
+  {\large ECAM Brussels Engineering School, academic year 2026-2027\par}\vspace{0.2cm}
+  {\large Version 1.4, 18 December 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ------------------------------------------------------------------ 1
+\section{Context and objective}
+
+Some dogs have deformities of the long bones of the hind limb (femur, tibia): the bone is tilted, bowed or twisted,
+which makes the animal lame and wears its joints (patellar luxation, stifle osteoarthritis). The treatment is a
+\textbf{corrective osteotomy}: the surgeon cuts the bone at the deformity, straightens it, then fixes it with a plate.
+
+The difficulty is to know \textbf{where} to cut, \textbf{how much} to correct and \textbf{how} to reproduce this plan
+during the operation. The reference method is the \textbf{CORA method} (Paley), usually applied on 2D radiographs,
+which is inaccurate when the deformity is oblique or twisted.
+
+\paragraph{Project objective.} Develop a software chain that, from the CT scan of the dog:
+\begin{enumerate}
+  \item rebuilds the bones in 3D;
+  \item measures the deformity and plans the correction in 3D (CORA method);
+  \item designs two patient-specific surgical guides that can be 3D printed: a \textbf{cutting guide} and a
+        \textbf{reduction guide}.
+\end{enumerate}
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[node distance=0.55cm, every node/.style={font=\small},
+      etape/.style={draw=ecam, thick, rounded corners, fill=ecam!8, align=center, minimum height=1.1cm, text width=2.3cm},
+      fleche/.style={-{Stealth}, thick, ecam}]
+    \node[etape] (a) {CT scan\\(DICOM)};
+    \node[etape, right=of a] (b) {Bones in 3D\\(segmentation)};
+    \node[etape, right=of b] (c) {Anatomical\\landmarks};
+    \node[etape, right=of c] (d) {3D CORA\\planning};
+    \node[etape, right=of d] (e) {Printable\\guides};
+    \draw[fleche] (a) -- (b); \draw[fleche] (b) -- (c); \draw[fleche] (c) -- (d); \draw[fleche] (d) -- (e);
+  \end{tikzpicture}
+  \caption{Processing chain of CT-CORA3D.}
+\end{figure}
+
+% ------------------------------------------------------------------ 2
+\section{Project scope}
+
+\begin{tabularx}{\textwidth}{@{}XX@{}}
+\toprule
+\textbf{Included} & \textbf{Out of scope} \\ \midrule
+Reading DICOM CT scans & Performing the surgery \\
+Segmentation and identification of the hind limb bones (femur, tibia, fibula, patella) & Clinical validation on animals \\
+Measurement of joint angles and torsion & Design of the osteosynthesis plate \\
+Planning of the correction (opening or closing wedge, derotation) & Certification as a medical device \\
+Design of the cutting and reduction guides (STL files, 2D drawings) & Printing and sterilisation of the guides \\
+Desktop application (Mac, Windows) & Forelimb (radius, ulna) \\ \bottomrule
+\end{tabularx}
+
+% ------------------------------------------------------------------ 3
+\section{Users and needs}
+
+\begin{itemize}
+  \item \textbf{Veterinary surgeon}: obtain a reliable correction plan and a guide that fits the bone in only one way,
+        without manual computation.
+  \item \textbf{Engineer or student}: check each step (landmarks, angles, guide) and change the parameters.
+  \item \textbf{Environment}: personal computer, without Internet connection; CT scans of dog hind limbs (greyhound)
+        and a synthetic bone (3D model of a femur and a tibia) for the tests.
+\end{itemize}
+
+% ------------------------------------------------------------------ 4
+\section{Functional requirements}
+
+\begin{longtable}{@{}p{1.1cm}p{9.6cm}p{4.3cm}@{}}
+\toprule
+\textbf{No.} & \textbf{Requirement} & \textbf{Verification} \\ \midrule \endhead
+\exigence{F1}{Read a DICOM CT series and convert it to a 3D volume.}{Comparison with 3D Slicer}
+\exigence{F2}{Segment the bones and name them automatically (femur, tibia, fibula, patella, tarsal bones\ldots).}{Visual check, real cases}
+\exigence{F3}{Export each bone as a watertight 3D mesh (STL).}{Watertightness test}
+\exigence{F4}{Place the anatomical landmarks automatically (joints, diaphyseal axes).}{Comparison with a known model}
+\exigence{F5}{Measure the joint angles and the torsion, and compare them with published norms.}{Tests on healthy bones}
+\exigence{F6}{Find the CORA, the true angle of the deformity in 3D and the cut plane.}{Known test deformities}
+\exigence{F7}{Suggest the wedge type (opening or closing) and the surgical approach, refusing any guide that cannot be fitted (for example between the tibia and the fibula).}{Case campaign}
+\exigence{F8}{Place the reduction pins away from the cartilage and the neighbouring bones.}{Automatic checks}
+\exigence{F9}{Design the cutting guide (two halves linked by breakable bridges) and the reduction guide.}{Geometric checks}
+\exigence{F10}{Produce the print files (STL), a dimensioned 2D drawing and a surgical procedure.}{Review}
+\exigence{F11}{Present each step in a step-by-step interface, with explanations.}{User test}
+\bottomrule
+\end{longtable}
+\addtocounter{table}{-1} % this long table has no caption: it does not count in the numbering
+
+% ------------------------------------------------------------------ 5
+\section{Performance requirements}
+
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+\textbf{No.} & \textbf{Criterion} & \textbf{Target value} \\ \midrule
+P1 & Accuracy of the bone surface (mesh) & $< 0.3$ mm \\
+P2 & Error on the planned correction angle & $< 2^\circ$ \\
+P3 & Clearance between the guide and the bone & $0.3$ mm \\
+P4 & Residual angle and translation after simulated correction & $< 0.01^\circ$ and $< 0.5$ mm \\
+P5 & Minimum distance between a pin and the cartilage & $\geq 3$ mm \\
+P6 & Guide construction time & less than one minute \\
+\bottomrule
+\end{tabularx}
+
+% ------------------------------------------------------------------ 6
+\section{Constraints}
+
+\begin{itemize}
+  \item \textbf{Material}: guides printable in PA12 (laser sintering) or in sterilisable resin.
+  \item \textbf{Surgery}: the guide is placed on a face reachable through a usual approach; it is never placed
+        between the bone and a neighbouring bone (between the tibia and the fibula, for example).
+  \item \textbf{Software}: offline operation, on Mac and Windows; code in Python and JavaScript.
+  \item \textbf{Data}: the owners' data (names in the DICOM files) stay on the computer and are never published.
+  \item \textbf{Drawing standards}: A3 drawings, following ISO conventions (first angle projection, title block, parts
+        list), supplied in DWG, DXF and PDF.
+\end{itemize}
+
+% ------------------------------------------------------------------ 7
+\section{Generic guide and 2D drawings}
+\label{sec:generique}
+
+All the guides are derived from the same parametric model, the \textbf{generic guide}. Its design dimensions (shell
+thickness, slot width, sleeve diameter\ldots) are adjustable parameters. For each dog, the software takes this model,
+moulds its bearing faces on the segmented bone and recomputes the dimensions that depend on the bone (slot length,
+pin position, wedge angle).
+
+The generic guide has two parts to print:
+\begin{itemize}
+  \item the \textbf{cutting guide} (figure~\ref{fig:plancoupe}): a shell placed on the bone, slots that guide the saw
+        blade (two slots for a closing wedge) and four sleeves for the pins (two per fragment). Its two halves are
+        linked by two breakable bridges, which the surgeon cuts with pliers after cutting the bone;
+  \item the \textbf{reduction guide} (figure~\ref{fig:planreduction}): a bar and four parallel sleeves, slid onto the
+        pins to hold the bone in its corrected position while the plate is applied.
+\end{itemize}
+
+Both drawings were made in the computer-aided drafting software CADCraft, without the bone, for a bone 16~mm wide and
+a 20° closing wedge. Each drawing fits on an A3 sheet at scale 2:1 and exists in DWG, DXF and PDF. Each dimension gives
+the actual size, followed by the symbol of the parameter in brackets. Table~\ref{tab:parametres} lists the main
+parameters.
+
+\begin{center}
+  \captionsetup{type=table}% table caption without a float: the table stays at this place in the text
+  \renewcommand{\arraystretch}{1.1}
+  \caption{Main parameters of the generic guide (default values).}
+  \label{tab:parametres}
+  \begin{tabularx}{\textwidth}{@{}lXl@{}}
+  \toprule
+  \textbf{Symbol} & \textbf{Parameter} & \textbf{Value} \\ \midrule
+  j & Clearance between the bone and the shell & 0.3~mm \\
+  e & Shell thickness & 3~mm \\
+  $\alpha$ & Half-opening of the shell around the bearing face & 75° \\
+  g & Guiding height of the slots and sleeves above the shell & 10~mm \\
+  p & Wall of the slot towers and of the sleeves & 2~mm \\
+  s + js & Slot width (0.6~mm blade and 0.2~mm clearance) & 0.8~mm \\
+  Øb + jb & Sleeve hole (1.6~mm pin and 0.2~mm clearance) & 1.8~mm \\
+  hp & Height of the breakable bridges & 5~mm \\
+  kd & Distance from the pins to the cut (× bone width) & 1.2 \\
+  eb & Spacing between the two pins of a fragment & 10~mm \\
+  er & Reduction guide: distance from the bar to the bone & 4~mm \\
+  lr & Reduction guide: sleeve length & 12~mm \\
+  tb & Reduction guide: bar thickness & 6~mm \\
+  \bottomrule
+  \end{tabularx}
+\end{center}
+
+% the two drawings: one landscape page each, with reduced side margins to enlarge the drawing
+\newgeometry{left=1.2cm,right=1.2cm,top=2.3cm,bottom=2.3cm}
+\setlength{\headwidth}{\textwidth}
+\planpleinepage{images/plan_guide_coupe.pdf}{2D drawing of the generic cutting guide (drawing CTC3D-GEN-01): view of
+  the bearing face and sections B-B, C-C and D-D. Drawing reduced to fit the page: the scale 2:1 applies to the A3 sheet
+  printed at 100~\%.}{fig:plancoupe}
+\planpleinepage{images/plan_guide_reduction.pdf}{2D drawing of the generic reduction guide (drawing CTC3D-GEN-02):
+  section A-A, top view and section B-B. Drawing reduced to fit the page: the scale 2:1 applies to the A3 sheet printed
+  at 100~\%.}{fig:planreduction}
+\restoregeometry
+\setlength{\headwidth}{\textwidth}
+
+% ------------------------------------------------------------------ 8
+\section{Example of expected result}
+
+Figure~\ref{fig:guide} shows the generic guide fitted to a femur of the 3D model (synthetic bone), deformed by 21° (16°
+in the frontal view and 15° in the side view): the cutting guide placed on the bone, then the reduction guide holding
+the corrected bone. The patella and the fabellae, which the guide and the pins must avoid, are in grey. For each case,
+the software also produces the dimensioned 2D drawing of the guide fitted to the bone.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{images/guide_femur.png}
+  \caption{Cutting guide (blue and green) and reduction guide (purple) of a femur.}
+  \label{fig:guide}
+\end{figure}
+
+% ------------------------------------------------------------------ 9
+\section{Deliverables}
+
+\begin{enumerate}
+  \item The CT-CORA3D application (source code and installable application).
+  \item The 2D drawings of the generic guide (DWG, DXF and PDF).
+  \item The printable guides (STL) and their 2D drawings for the cases studied.
+  \item A technical report and an oral presentation.
+\end{enumerate}
+
+% ------------------------------------------------------------------ 10
+\section{Schedule}
+
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+\textbf{Phase} & \textbf{Content} & \textbf{Deadline} \\ \midrule
+1 & DICOM reading, segmentation, meshes & 23 October 2026 \\
+2 & Anatomical landmarks and measurements & 6 November 2026 \\
+3 & 3D CORA planning & 20 November 2026 \\
+4 & Design of the guides and 2D drawings & 9 December 2026 \\
+5 & Real cases, validation, report & \textit{To do} \\
+\bottomrule
+\end{tabularx}
+
+% ------------------------------------------------------------------ 11
+\section{Risks}
+
+\begin{tabularx}{\textwidth}{@{}XX@{}}
+\toprule
+\textbf{Risk} & \textbf{Planned measure} \\ \midrule
+Wrong segmentation (bones stuck together, poor quality scan) & Manual correction possible in the interface \\
+Normal values that differ between breeds & Choice of the reference (publications, breed) in the interface, veterinary validation \\
+Guide impossible to fit & Automatic refusal and suggestion of another wedge type \\
+3D printing error & Check of the clearance on a test part \\ \bottomrule
+\end{tabularx}
+
+\end{document}

@@ -1,0 +1,589 @@
+% User guide for the surgeon, English version (PMD2 project CT-CORA3D, ECAM).
+% Overleaf compiler: pdfLaTeX. Diagrams in TikZ in this file.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage{amssymb}
+\usepackage{newunicodechar}
+\newunicodechar{Ø}{\O}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{×}{\ensuremath{\times}}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage[labelsep=colon]{caption}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[hidelinks]{hyperref}
+
+% no hyphenation at line ends
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em
+
+\definecolor{ecam}{RGB}{30,60,140}
+\definecolor{os}{RGB}{232,220,196}
+\definecolor{osbord}{RGB}{160,140,105}
+\definecolor{broche}{RGB}{47,109,181}
+\definecolor{vis}{RGB}{110,110,110}
+\definecolor{plaque}{RGB}{190,195,205}
+\definecolor{alerte}{RGB}{190,30,30}
+\definecolor{fond}{RGB}{238,243,251}
+\definecolor{fondalerte}{RGB}{253,240,226}
+\definecolor{bordalerte}{RGB}{184,97,26}
+\titleformat{\section}{\Large\bfseries\color{ecam}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{ecam}}{\thesubsection}{0.6em}{}
+\setlist{itemsep=2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em plus 0.2em}
+\renewcommand{\arraystretch}{1.3}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small CT-CORA3D: user guide for the surgeon}
+\rhead{\small PMD2 project, ECAM}
+\cfoot{\thepage}
+
+% a label of the (French) interface, with its English meaning
+\newcommand{\app}[1]{``\textsf{#1}''}
+\newcommand{\Ov}{\ensuremath{\mbox{\O}_v}}
+\newcommand{\fichier}[1]{\texttt{\small #1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newtcolorbox{encadre}[1]{colback=fond,colframe=ecam,fonttitle=\bfseries,title={#1},boxrule=0.6pt,arc=2pt,left=6pt,right=6pt}
+\newtcolorbox{attention}[1]{colback=fondalerte,colframe=bordalerte,fonttitle=\bfseries,title={#1},boxrule=0.6pt,arc=2pt,left=6pt,right=6pt}
+
+\begin{document}
+
+% ------------------------------------------------------------------ title page
+\begin{titlepage}
+  \centering
+  \includegraphics[width=0.38\textwidth]{images/logo_ecam.png}\par\vspace{2.2cm}
+  {\Huge\bfseries\color{ecam} User guide for the surgeon\par}\vspace{0.6cm}
+  {\LARGE CT-CORA3D\par}\vspace{0.3cm}
+  {\large From the CT scan to the printed guides:\\ planning a corrective osteotomy and using the guides in theatre\par}
+  \vfill
+  {\large\bfseries Group\par}\vspace{0.2cm}
+  {\large Dorian Verstappen\\ Imane Bikass\\ Mohamed-Amine Ahmidouch\par}\vspace{1cm}
+  {\large PMD2 project, Master in Health Engineering\par}\vspace{0.2cm}
+  {\large ECAM Brussels Engineering School, academic year 2026-2027\par}\vspace{0.2cm}
+  {\large Version 1.0, 18 December 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\begin{encadre}{At a glance}
+\begin{enumerate}
+  \item \textbf{Segment} the CT scan in the first tab: one coloured, named 3D model per bone.
+  \item \textbf{Plan} the correction in the second tab, in 14 steps: landmarks, angles, torsion, CORA, true angle,
+        osteotomy and Paley rule, simulation, check.
+  \item \textbf{Choose} the strategy in the left panel: reference, osteotomy type, cut level, and, if you wish, your
+        plate screws and the pin spacing.
+  \item \textbf{Build} the guides at step 14: a cutting guide (two halves, four pin sleeves) and a reduction guide.
+        Read the checks: nothing is printed if an essential check fails.
+  \item \textbf{Print}, then in theatre: fit the cutting guide, drill four pins, cut, correct until the four pins are
+        parallel, slide on the reduction guide, then apply the plate \textbf{directly}, centred on the cut, with the
+        reduction guide in place.
+\end{enumerate}
+\end{encadre}
+
+\begin{attention}{Research prototype}
+CT-CORA3D is a research prototype, not a certified medical device. The software measures, computes, simulates, checks and
+generates; \textbf{you} interpret the results, choose the strategy and validate the plan. No guide must be used on an
+animal before physical tests (printed bones), validation of the printing and of the sterilisation, and validation of
+the plan by a veterinary surgeon.
+\end{attention}
+
+% ------------------------------------------------------------------ 1
+\section{What the software does}
+
+CT-CORA3D plans a corrective osteotomy of a long bone of the dog from a CT scan, with Paley's CORA method applied in
+three dimensions, then designs two patient-specific guides that can be 3D printed.
+
+\begin{tabularx}{\textwidth}{@{}L{4.2cm}X@{}}
+\toprule
+\textbf{Bone} & \textbf{Status} \\ \midrule
+Femur, tibia & can be planned on a segmented CT scan; guides built \\
+Radius & can be planned on a segmented CT scan; guides built \\
+Humerus & automatic landmarks not yet reliable on a CT scan: synthetic bone only \\
+\bottomrule
+\end{tabularx}
+
+The method handles \textbf{single-apex} deformities (one CORA per bone), with or without torsion, in an
+\textbf{adult} dog (closed physes). In the femur, only distal deformities are handled. Multi-apex deformities and
+growing dogs are out of scope: the software says so instead of forcing a plan.
+
+The \textbf{interface is in French}. In this guide, each label is quoted as it appears on screen, in French, followed
+by its meaning in English when needed.
+
+% ------------------------------------------------------------------ 2
+\section{Before you start}
+
+\paragraph{The CT scan.}
+\begin{itemize}
+  \item A complete axial series (not a scout view alone), in DICOM format.
+  \item The \textbf{whole bone}, with both joints in the field of view: the CORA method needs the proximal and the
+        distal joint. A bone cut by the edge of the field is refused.
+  \item Thin slices (about 0.5 to 1~mm) give a more accurate surface.
+  \item Ideally \textbf{both limbs}: a healthy opposite limb is the best reference.
+\end{itemize}
+
+\paragraph{The plate (optional but recommended).} If you know which plate you will use, measure it now
+(section~\ref{sec:vis}): the software can then place the pins between the screws.
+
+\paragraph{The computer.} macOS, or Windows 10 or 11; 8~GB of RAM at least (16~GB for large scans). Everything runs on
+the computer: no data is sent over the Internet.
+
+% ------------------------------------------------------------------ 3
+\section{Starting the application}
+
+\begin{itemize}
+  \item \textbf{Mac}: double-click on \fichier{CT-CORA3D.app}.
+  \item \textbf{Windows}: double-click on \fichier{Lancer sur Windows.bat}. At the first start, the libraries are
+        installed (a few minutes, Internet needed once).
+\end{itemize}
+
+The window has two tabs: \app{Segmentation CT} and \app{Planification CORA} (CORA planning). Without a scan of your
+own, the application opens on the delivered examples: three segmented series of a healthy greyhound and a synthetic
+bone, useful to learn the software.
+
+% ------------------------------------------------------------------ 4
+\section{Tab 1: segmenting the CT scan}
+
+\begin{enumerate}
+  \item \textbf{Load the scan.} Copy the DICOM folder of the examination into the \fichier{dicom/} folder of the
+        project, or point the application to another folder with \app{Changer de dossier…} (change folder). The series
+        found are listed under \app{Données DICOM}. Click a series: it is shown in axial, coronal and sagittal slices.
+  \item \textbf{Segment.} Click \app{Segmenter la série}. The software separates and names each bone (femur, tibia,
+        fibula, patella, fabellae; humerus, radius for the forelimb) and writes one watertight 3D model per bone. It
+        takes about 30 to 60 seconds.
+  \item \textbf{Check.} Scroll through the slices: each bone has its own colour. Click a bone to see its name, why it
+        got this name, its volume and its sensitivity to the threshold.
+  \item \textbf{Correct if needed.} Wrong name: choose the right name, then \app{Renommer} (rename). Two bones in one
+        segment: \app{Séparer…} (split), then click one point inside each bone. The points are kept and reused in the
+        next computations.
+  \item \textbf{Go to the planning.} Select the bone to correct, then click \app{Planifier CORA sur cet os →} (plan
+        CORA on this bone).
+\end{enumerate}
+
+\begin{attention}{Check the segmentation before planning}
+The guide is moulded on this surface. A bone merged with its neighbour, a missing joint end or a wrong side gives a
+wrong guide. Do not go on until each bone is correct.
+\end{attention}
+
+% ------------------------------------------------------------------ 5
+\section{Tab 2: the CORA planning}
+
+\subsection{The screen}
+
+\begin{itemize}
+  \item \textbf{Left panel}: \app{1 · Choisir le cas} (the case: segmented bone or synthetic bone),
+        \app{2 · Stratégie et guide} (your choices, section~\ref{sec:strategie}) and
+        \app{3 · Suivre la planification} (the 14 steps).
+  \item \textbf{Centre}: the bone in 3D, with the axes, planes, pins and guides of the current step. Rotate it with the
+        mouse.
+  \item \textbf{Right}: the explanation of the step, with its values and its sources.
+\end{itemize}
+
+The planning is recomputed at once when you change a setting. A changed value is shown with a coloured frame; the
+button \app{Valeurs par défaut} (default values) resets the guide dimensions.
+
+\subsection{The 14 steps and what to check}
+
+\begin{longtable}{@{}r L{4.6cm} L{10.3cm}@{}}
+\toprule
+& \textbf{Step (on screen)} & \textbf{What to check} \\ \midrule \endhead
+1 & \app{Le cas} (the case) & The bone, its side and its \textbf{landmarks}. Each landmark must sit at the right
+anatomical place. If one is clearly misplaced, stop: every angle depends on it. \\
+2, 3 & \app{Frontal : lignes articulaires}, \app{Frontal : angles articulaires} & Frontal joint lines and angles, as on a
+well-centred radiograph. \\
+4 & \app{Sagittal : lignes et angles} & Sagittal joint lines and angles. These lines are short: a small landmark error
+changes the angle more than in the frontal plane. \\
+5 & \app{Torsion} & The torsion, with the published CT definition. Check the sign convention of your own reference. \\
+6 & \app{Comparaison aux références} & Which angles are outside the norms, whether the deformity has a single apex, and
+the correction type (angulation, torsion, or both). \\
+7, 8 & \app{Frontal : axes et CORA}, \app{Sagittal : axes et CORA} & The proximal and distal axes and the CORA in each
+view. \\
+9 & \app{Angle vrai (3D)} & The true angle of the deformity and its oblique plane (it is smaller than the sum of the
+frontal and sagittal angles). \\
+10 & \app{Bissectrice et ACA} & The bisector and the direction of the correction axis (ACA). \\
+11 & \app{Ostéotomie et règle de Paley} & The wedge, the hinge, the Paley rule, and the comparison of the two wedges
+(section~\ref{sec:strategie}). \\
+12 & \app{Simulation de la correction} & The deformed and corrected bone, the cut planes, the wedge, the pins and the
+possible translation. Check that the cut does not cross a joint and that each fragment keeps enough bone for the
+plate. \\
+13 & \app{Contrôle} & The angles after correction, in both planes, against the norms. \\
+14 & \app{Guides de coupe} & The prescription and the construction of the guides (section~\ref{sec:construire}). \\
+\bottomrule
+\end{longtable}
+
+% ------------------------------------------------------------------ 6
+\section{Choosing the strategy}
+\label{sec:strategie}
+
+All the choices are in the left panel, section \app{2 · Stratégie et guide}.
+
+\subsection{The reference}
+
+The software compares each angle with a reference value. Two references are possible:
+\begin{itemize}
+  \item \app{Valeurs normales} (normal values): published values, by breed when they exist. Open the list to choose the
+        breed and see the values used and their source. Without reliable values for the breed, the software shows an
+        alert and uses the general value from the literature.
+  \item the healthy opposite bone, when it is scanned: the best reference, if the dog has no bilateral condition.
+\end{itemize}
+
+\subsection{The osteotomy type}
+
+\app{Type d'ostéotomie} offers four buttons: \app{Auto}, \app{Fermeture} (closing wedge), \app{Ouverture} (opening wedge)
+and \app{Neutre} (neutral wedge, hinge in the middle of the bone, length kept). The recommended wedge carries a star; the
+reason is written below. The software compares the wedges criterion by criterion: usual approach, hinge preserved,
+rule 1 rather than rule 2, closing wedge thick enough for two slots, reasonable opening, and failing that the closing
+wedge, which is more stable. You have the final say.
+
+A wedge whose blade would have to pass between the bone and a neighbouring bone (for example between the tibia and the
+fibula) is \textbf{refused}: no guide can be fitted or fixed there. Choose the other wedge.
+
+\subsection{The cut level: rule 1, 2 or 3}
+
+\begin{itemize}
+  \item \app{Au CORA (règle 1)}: the cut passes through the CORA; the correction is a rotation only. This is the
+        default.
+  \item \app{Automatique}: rule 1, unless the CORA is too close to the cartilage; the cut is then moved and the
+        software applies rule 2.
+  \item The slider \app{Distance d1 entre le CORA et le plan de coupe} moves the cut proximally or distally. The
+        software then computes the translation $T = 2\,d_1\tan(\theta/2)$.
+  \item The slider \app{Tolérance T\_max} sets the offset you accept, as a percentage of the bone width. If $T$ is larger
+        than $T_{\max}$, the software applies \textbf{rule 2} (the fragment slides along the cut to realign the axes);
+        otherwise \textbf{rule 3} (rotation only, axes parallel but offset). By default $T_{\max} = 0$: rule 3 is never
+        chosen without your request.
+\end{itemize}
+
+A translation of more than 25~\% of the bone width gives an alert, and more than 50~\% a refusal (bone contact too
+small).
+
+\subsection{The hinge}
+
+The slider \app{Profondeur de la charnière} sets how deep the hinge is. By default it is 2~mm inside the opposite cortex:
+the bone bridge (at most 3~mm) bends without breaking and keeps the fragments in contact. Beyond that, the osteotomy
+becomes complete. With a derotation, the osteotomy is always complete.
+
+\subsection{The torsion}
+
+If the torsion is outside the norms, the derotation is computed automatically and done in the same osteotomy (below
+1\textdegree, no derotation is done). For a closing wedge, the derotation comes first; for an opening wedge, after the
+opening. Respect this order in theatre.
+
+% ------------------------------------------------------------------ 7
+\section{Pins, spacing and plate screws}
+\label{sec:vis}
+
+\subsection{Four pins}
+
+The cutting guide makes you drill \textbf{four Kirschner pins} (Ø 1.6~mm): two in the proximal fragment (P1, P2) and two
+in the distal fragment (D1, D2). The distal pins are drilled with the inverse of the correction: they become parallel to
+the proximal pins only when the planned correction is reached. The pins hold the cutting guide, show the correction and
+carry the reduction guide. Two pins per fragment are needed: with one, the fragment could still rotate about it without
+any visible change.
+
+\subsection{Why give your plate screws}
+
+Without information on the plate, the software places the pins where they are simplest to fit, and a plate screw may
+fall on a pin. Since the plate is applied with the pins and the reduction guide still in place, a screw must never meet
+a pin. Giving your plate screws solves this, wherever the plate is placed around the bone.
+
+\subsection{Measuring the plate}
+
+Five values are needed, from the manufacturer's catalogue or measured on the plate with a calliper
+(figure~\ref{fig:plaque}, table~\ref{tab:vis}). The software assumes a \textbf{straight plate}, \textbf{centred on the
+cut}, with the \textbf{same screw layout on both sides}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=0.19cm,y=0.19cm,>=Stealth]
+  \fill[plaque,rounded corners=3pt] (-37,-4) rectangle (37,4);
+  \draw[black!60,rounded corners=3pt] (-37,-4) rectangle (37,4);
+  \foreach \x in {-30,-18,-6,6,18,30} {
+    \fill[white] (\x,0) circle (1.6);
+    \draw[black!70] (\x,0) circle (1.6);
+    \fill[vis] (\x,0) circle (1.35);
+  }
+  \draw[alerte,very thick,dashed] (0,-9) -- (0,9) node[above,font=\small] {cut};
+  \draw[<->] (-6,-7) -- (6,-7) node[midway,below,font=\small] {$c_v$ (central gap)};
+  \draw[<->] (6,6.5) -- (18,6.5) node[midway,above,font=\small] {$p_v$};
+  \draw[<->] (18,6.5) -- (30,6.5) node[midway,above,font=\small] {$p_v$};
+  \draw[->] (33.5,-10.5) -- (30.6,-1.5);
+  \node[font=\small,anchor=north east] at (37,-10.5) {screw of diameter \Ov{}};
+  \node[font=\small] at (-19.5,-7.2) {$n_v = 3$ screws on this side};
+  \node[font=\small] at (19.5,-7.2) {$n_v = 3$ screws on this side};
+  \node[font=\small,anchor=west] at (-37,11) {distal side};
+  \node[font=\small,anchor=east] at (37,11) {proximal side};
+\end{tikzpicture}
+\caption{The plate seen from above. Fictitious example: 3 screws on each side of the cut, $c_v = 12$~mm,
+$p_v = 12$~mm. The screws are then at 6, 18 and 30~mm from the cut, on each side.}
+\label{fig:plaque}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{@{}l L{5.2cm} X c@{}}
+\toprule
+\textbf{Symbol} & \textbf{Name in the application} & \textbf{What to measure} & \textbf{Default} \\
+\midrule
+$n_v$ & \app{Vis de la plaque : nombre de chaque côté du trait} & The number of screws you will place on each side. 0:
+the screws are not taken into account. & 0 \\
+$p_v$ & \app{Vis de la plaque : distance entre deux vis voisines} & The distance between the centres of two neighbouring
+holes you will use. & 12~mm \\
+$c_v$ & \app{Vis de la plaque : distance entre les deux vis qui encadrent le trait} & The distance between the centres of
+the two holes closest to the cut, one on each side. If the middle hole stays empty, $c_v = 2 \times p_v$. & 12~mm \\
+\Ov{} & \app{Vis de la plaque : diamètre} & The screw diameter (for example 2.0, 2.4, 2.7 or 3.5~mm). & 2.7~mm \\
+$m_v$ & \app{Os minimal entre une broche et une vis} & The bone thickness you want to keep between a pin and a screw.
+The larger it is, the more freedom you have to place the plate. & 1.5~mm \\
+\bottomrule
+\end{tabularx}
+\caption{The five plate values. The first screw is at $c_v/2$ from the cut, the next ones every $p_v$.}
+\label{tab:vis}
+\end{table}
+
+\subsection{Where to enter the values}
+
+\begin{enumerate}
+  \item In the left panel, section \app{2 · Stratégie et guide}, open \app{Guide générique : dimensions} (generic guide:
+        dimensions).
+  \item In the group \app{Vis de la plaque (option)} (plate screws), enter $n_v$ (any value other than 0 activates the
+        check), then $p_v$, $c_v$, \Ov{} and $m_v$.
+  \item In the group \app{Broches (planification)} (pins), choose the mode of the pin spacing (section~\ref{sec:entraxe})
+        and, if needed, the value $e_b$.
+  \item If the plate will lie on the same face as the reduction guide, also fill the group
+        \app{Plaque (posée guide de réduction en place)}: the length and width of the plate zone. The pins and sleeves
+        then stay out of this zone and the bar of the reduction guide passes above it, so that the plate slides under
+        the bar.
+  \item The planning is recomputed by itself. Read the result in the strategy box of step 11 and in the prescription
+        table of step 14.
+\end{enumerate}
+
+\subsection{Choosing the pin spacing}
+\label{sec:entraxe}
+
+\begin{tabularx}{\textwidth}{@{}L{3.4cm} X@{}}
+\toprule
+\textbf{Mode} & \textbf{What the software does} \\
+\midrule
+\textbf{Automatic} (\app{automatique}, recommended) & It tries your preferred value $e_b$ (10~mm by default), then 10, 8
+and 6.5~mm and, if the screws are given, once and twice the screw spacing $p_v$ (each pin then falls between two
+screws). It keeps the placement that is simplest to fit. \\
+\textbf{Imposed} (\app{imposé}) & It uses exactly $e_b$ for both pairs. If this value is impossible (cartilage,
+neighbouring bone, cut, plate screws), it takes the automatic spacing and tells you with an alert. \\
+\bottomrule
+\end{tabularx}
+
+In both modes, the spacing is \textbf{the same for both pairs}: the reduction guide is symmetric and the technique is the
+same on both fragments. If no common spacing fits, the placement is flagged as \textbf{incomplete}. The spacing goes from
+6.5~mm (the two sleeves touch) to 20~mm. A larger spacing holds the rotation better, but lengthens the guide.
+
+\subsection{What the software checks}
+
+A screw is perpendicular to the plate, hence to the bone: it occupies a thin \textbf{slice of bone} at a fixed distance
+from the cut. A pin also occupies a slice of bone, between its entry and its exit. Along the \textbf{corrected bone}, the
+software checks that at least $m_v$ of bone remains between the slice of each pin and that of each screw
+(figure~\ref{fig:critere}). This check does not depend on where the plate is placed around the bone; it therefore holds
+even in the worst case, a plate on the same face as the reduction guide. It is done twice: during the planning, to
+choose the pin positions, then on the built guide, with the real correction.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=0.19cm,y=0.19cm,>=Stealth]
+  \fill[os] (-40,-6) rectangle (40,6);
+  \draw[osbord,thick] (-40,6) -- (40,6) (-40,-6) -- (40,-6);
+  \fill[plaque] (-37,6) rectangle (37,7.6);
+  \draw[black!50] (-37,6) rectangle (37,7.6);
+  \draw[alerte,very thick,dashed] (0,-9) -- (0,11);
+  \node[alerte,font=\small] at (0,12.3) {cut};
+  \foreach \x in {-30,-18,-6,6,18,30} {
+    \fill[vis] (\x-1.35,7.6) rectangle (\x+1.35,-6.6);
+  }
+  \foreach \x/\n in {12/P1,24/P2,-12/D1,-24/D2} {
+    \fill[broche] (\x-0.8,-8) rectangle (\x+0.8,13);
+    \node[broche,font=\small\bfseries] at (\x,14.6) {\n};
+  }
+  \draw[<->,thick] (7.35,-4) -- (11.2,-4);
+  \node[font=\small,below] at (9.3,-6.8) {$\geq m_v$};
+  \draw[<->] (12,-10.5) -- (24,-10.5) node[midway,below,font=\small] {spacing};
+  \draw[<->] (-24,-10.5) -- (-12,-10.5) node[midway,below,font=\small] {same spacing};
+  \node[font=\small,anchor=west] at (-40,-14.5) {distal};
+  \node[font=\small,anchor=east] at (40,-14.5) {proximal};
+  \node[font=\small,anchor=west,vis] at (30.5,9.4) {screw};
+\end{tikzpicture}
+\caption{Side view of the corrected bone, plate on the same face as the reduction guide (worst case). The pins (blue)
+pass between the screws (grey), with at least $m_v$ of bone on each side. Here the pin spacing equals the screw spacing:
+$e_b = p_v = 12$~mm. The plate can therefore be screwed with all the pins still in place.}
+\label{fig:critere}
+\end{figure}
+
+% ------------------------------------------------------------------ 8
+\section{Building and checking the guides}
+\label{sec:construire}
+
+At step 14, \app{Guides de coupe}, click \app{Construire les guides 3D} (build the 3D guides). The construction takes
+about fifteen seconds. The software then shows the guides on the bone (buttons \app{Guide de coupe} and
+\app{Guide de réduction}) and its checks.
+
+\subsection{The parts}
+
+\begin{itemize}
+  \item \textbf{The cutting guide}: a shell moulded on the bone, which fits in one position only, with one slot per saw
+        cut (one for an opening wedge, two for a closing wedge) and four pin sleeves. It is made of two halves
+        (proximal in blue, distal in green) linked by two small breakable bridges (orange).
+  \item \textbf{The reduction guide}: a bar with four parallel sleeves, which slides onto the four pins after the
+        correction and holds the fragments in the corrected position.
+\end{itemize}
+
+\subsection{The checks}
+
+\begin{longtable}{@{}L{6cm} L{10.1cm}@{}}
+\toprule
+\textbf{Check (on screen, in French)} & \textbf{What it means} \\ \midrule \endhead
+\app{Jeu minimal entre guide et os (mesuré)} & Measured guide-to-bone clearance; it must reach the requested value
+(0.3~mm by default). \\
+\app{Interpénétration avec l'os} & Volume of guide inside the bone; it must be zero. \\
+\app{Surface d'appui} & Area of the guide that bears on the bone; the larger, the more stable. \\
+\app{Pièces après coupe des ponts} & After cutting the bridges, there must be exactly two halves. \\
+\app{Retrait sans heurter l'os ni l'autre moitié} & Each half can come off along its two pins; the removal order is
+given. \\
+Distances to neighbouring bones and cartilage & The guide stays at least 1~mm from a neighbouring bone and 1.5~mm from
+the cartilage. \\
+\app{Broches : profondeur à enfoncer} & Drilling depth of each pin, from the top of its sleeve. Mark it on the pin. \\
+\app{Fente} & Slot size, guiding length and \textbf{blade depth}: how far the blade goes in from the top of the tower.
+Mark it on the blade: going further would cut the hinge. \\
+\app{Contrôles du guide de réduction} & Bar above the corrected bone, parallel sleeves, length of pin to leave outside
+the bone. \\
+\app{STL étanche (relu)} & The print files are closed and correctly oriented. \\
+\bottomrule
+\end{longtable}
+
+Read the box \app{Alertes}. If an essential check fails, the software writes ``NE PAS IMPRIMER'' (do not print): change
+the strategy or the dimensions, then rebuild.
+
+\subsection{The files}
+
+Each guide is written to \fichier{resultats/<series>/guide\_<bone>\_<wedge>/} (button \app{Ouvrir le dossier}, open the
+folder):
+\begin{itemize}
+  \item \fichier{guide\_coupe.stl}: the cutting guide, in two halves linked by the bridges;
+  \item \fichier{guide\_reduction.stl}: the reduction guide;
+  \item \fichier{os\_corrige.stl}: the bone in the planned position (useful to print a test bone);
+  \item \fichier{plan\_guide.pdf}: the dimensioned 2D drawing of this guide (A3), and \fichier{plan\_generique.pdf};
+  \item \fichier{guide.json} and \fichier{prescription.json}: the plan, the checks and the alerts;
+  \item the surgical procedure, shown in the box \app{Mode opératoire}, with the values of this case.
+\end{itemize}
+
+% ------------------------------------------------------------------ 9
+\section{Printing}
+
+\begin{itemize}
+  \item Material: \textbf{PA12} (laser sintering) or a \textbf{sterilisable resin}.
+  \item Print small test parts (coupons of slot and sleeve) first, to tune the clearances (0.2~mm) on your printer.
+  \item Print the 2D drawing at 100~\% and check the 50~mm bar to confirm the scale.
+  \item If possible, print the bone (\fichier{os\_corrige.stl} and the segmented bone) and rehearse the whole procedure
+        on it.
+  \item Check that the guides keep their shape after sterilisation.
+\end{itemize}
+
+% ------------------------------------------------------------------ 10
+\section{In theatre}
+\label{sec:bloc}
+
+The procedure below is the planned course of the operation. It has not yet been tried on an animal.
+
+\begin{enumerate}
+  \item \textbf{Approach}: expose the bearing face planned for the guide and clear the soft tissues,
+        \textbf{periosteum included}, over the whole bearing area. The guide is moulded on bare bone.
+  \item \textbf{Fit the cutting guide}: it fits on the bone in one position only. Press it firmly; it must not rock.
+  \item \textbf{Drill the pins} P1 and P2, then D1 and D2, each to the depth marked on the pin (3~mm beyond the
+        opposite cortex). Do not use the pins as levers.
+  \item \textbf{Cut} through each slot, with the blade stopped at the marked depth (for an incomplete osteotomy, the
+        hinge must stay intact).
+  \item \textbf{Cut the two bridges} with pliers and remove the two halves of the guide along their pins, in the given
+        order. The four pins stay in the bone.
+  \item \textbf{Correct}: rotate (and, for a closing wedge with torsion, derotate first) until the
+        \textbf{four pins are parallel}. For rule 2, also slide the fragment along the cut. For an opening wedge, open
+        up to the gap given in the procedure.
+  \item \textbf{Slide on the reduction guide} over the four pins, down to the bone, and keep it pressed against both
+        fragments. If it does not slide on, the correction is not the planned one: correct again.
+  \item \textbf{Apply the plate directly}, with the reduction guide in place: centre it on the cut (the middle of the
+        central gap $c_v$ on the cut). Its screws pass between the pins. If a plate zone was reserved, slide the plate
+        under the bar; otherwise place it on a face free of sleeves.
+  \item \textbf{Drill and screw} the plate.
+  \item \textbf{Remove} the reduction guide, then the four pins.
+  \item For an opening wedge, fill the gap (graft) according to your usual practice. Close.
+\end{enumerate}
+
+% ------------------------------------------------------------------ 11
+\section{Reading the messages}
+
+\begin{longtable}{@{}L{7.2cm} L{8.9cm}@{}}
+\toprule
+\textbf{Message (on screen, in French)} & \textbf{What to do} \\ \midrule \endhead
+``vis de la plaque (\dots) : broches entre les vis, au moins X~mm d'os avec la vis la plus proche'' & All is well. X is
+also your \textbf{centring tolerance}: if the plate slides by more than X~mm along the bone, a screw may touch a pin. \\
+``broche P1 : à X~mm d'une vis de la plaque (minimum $m_v$)'' and ``pas de place pour les broches entre les vis'' &
+Switch the spacing back to automatic, reduce $m_v$, use fewer screws near the cut, or choose another plate. \\
+``entraxe imposé de X~mm impossible \dots{} entraxe automatique de Y~mm retenu'' & Accept Y, or try another imposed
+value. \\
+Built guide: ``broche(s) \dots{} à moins de $m_v$ d'une vis de la plaque'' & Change the plate values or the spacing and
+rebuild; do not print a guide whose pins meet the screws. \\
+``placement incomplet'' (incomplete placement) & The four pins could not be placed with a common spacing (often a very
+short distal fragment). Move the cut or change the wedge. \\
+Wedge refused: a neighbouring bone is in the path of the blade & Choose the other wedge type (the recommended one is
+starred). \\
+``NE PAS IMPRIMER'' & An essential check failed. Do not print; read the alerts and rebuild. \\
+\bottomrule
+\end{longtable}
+
+% ------------------------------------------------------------------ 12
+\section{Limits to know}
+
+\begin{itemize}
+  \item \textbf{Validation}: the accuracy shown by the software is a computation accuracy. The real error will come from
+        the segmentation and landmarks on a diseased bone, the printing, the sterilisation, the fitting and the surgical
+        technique.
+  \item \textbf{References}: few breeds are covered; for an unknown breed, the correction target is uncertain.
+  \item \textbf{Soft tissues} (muscles, vessels, nerves) are not modelled: the approach and a retractor protect them,
+        and a large correction may be limited by them.
+  \item \textbf{Screws}: they are assumed perpendicular to the bone. An inclined screw (polyaxial screw, angled hole) is
+        not covered: increase $m_v$. The plate is assumed straight, centred on the cut, with the same layout on both
+        sides.
+  \item \textbf{Sliding along the pins}: it is the only motion the reduction guide does not block. Keep the guide
+        pressed against the bone until the plate is screwed.
+  \item The default values (clearances, margins, $m_v = 1.5$~mm) are choices of the team, to be validated by a surgeon,
+        on printed bones then in the clinic.
+\end{itemize}
+
+\vspace{0.5em}
+\begin{encadre}{Checklist before printing}
+\begin{tabular}{@{}l p{0.9\linewidth}@{}}
+$\square$ & Segmentation checked: right bone, right side, no merged neighbour, both joints complete. \\
+$\square$ & Landmarks checked at step 1; reference (breed or healthy bone) chosen. \\
+$\square$ & Osteotomy type, cut level and rule accepted; angles after correction checked at step 13. \\
+$\square$ & Plate chosen; $n_v$, $p_v$, $c_v$, \Ov{} and $m_v$ entered; plate zone given if the plate lies on the guide
+face. \\
+$\square$ & Pin spacing: automatic, or imposed at \underline{\hspace{1.2cm}}~mm (the same for both pairs). \\
+$\square$ & Message ``broches entre les vis'' read; centring tolerance noted: \underline{\hspace{1.2cm}}~mm. \\
+$\square$ & Guides built, no ``NE PAS IMPRIMER'', no plate screw alert. \\
+$\square$ & Surgical procedure and 2D drawing printed, with the blade depths and the pin drilling depths. \\
+\end{tabular}
+\end{encadre}
+
+\end{document}

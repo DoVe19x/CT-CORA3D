@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Construction du guide de coupe</title>
+<meta name="claude:search" content="Page explicative et simulation 3D interactive de la construction d'un guide de coupe chirurgical par un programme Python, étape par étape, sur un fémur de chien : plans de coupe, broches, champ de distance, coque, tours de fente, contraintes, booléens, contrôles, correction et guide de réduction. Une coupe 2D réglable montre le principe de la modélisation implicite, puis le temps de calcul par phase et le rôle de chaque bibliothèque (NumPy, SciPy, SimpleITK, VTK, manifold3d, trimesh). Fond bleu nuit, os ivoire, guide bleu.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1828);--ink:light-dark(#17233a,#e8edf4);--mut:light-dark(#4a5a70,#a3b0c2);--line:light-dark(#dbe2ea,#26354d);--soft:light-dark(#eef2f6,#16223a);--acc:light-dark(#1f6fb5,#7ab8ee);--red:light-dark(#c8382e,#ff7d72);--nuit:#17233a;--carte:#22314d;--blanc:#e8edf4;--gris:#a3b0c2;--bleu:#3e92d6;--rouge:#e5574c;--vert:#43b57f;--os:#e8dcc4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Calibri,Carlito,"Segoe UI",system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cambria,"Iowan Old Style","Palatino Linotype",Georgia,serif;font-weight:700;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,3.4vw,46px);letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,36px);max-width:24em;text-wrap:balance}
+h3{font-size:21px}
+p{margin:0}
+code,pre{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
+code{overflow-wrap:anywhere}
+pre{overflow-x:auto;margin:0;padding:12px 14px;border-radius:8px;background:var(--soft);border:1px solid var(--line);white-space:pre}
+a{color:var(--acc)}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+/* bandeau du haut : simulation */
+.hero{background:var(--nuit);color:var(--blanc);padding-top:10px}
+.hero a{color:#9cc8ee}
+.liens{display:flex;gap:6px 20px;white-space:nowrap;margin-bottom:8px;font-size:15px}
+.liens a{flex:none;color:var(--gris);text-decoration:none;padding:10px 0}
+.liens a:hover,.liens a:focus-visible{color:var(--blanc);text-decoration:underline}
+.qui{color:var(--gris);font-size:15px;margin-bottom:6px}
+.lede{font-size:clamp(17px,1.4vw,18px);max-width:88ch;margin-top:10px;color:#d3dbe6}
+.sim{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;margin-top:clamp(16px,2vw,24px)}
+.vue{position:relative;height:clamp(380px,64vh,660px);border-radius:12px;overflow:hidden;background:#111b2e;border:1px solid #2b3b58;touch-action:none}
+.vue canvas{display:block;width:100%;height:100%}
+.etiq{position:absolute;inset:0;pointer-events:none}
+.lb{font:600 13px/1 Calibri,Carlito,system-ui,sans-serif;color:#fff;background:rgba(15,24,40,.78);padding:5px 9px;border-radius:6px;white-space:nowrap}
+.lb.r{color:#ffb3ac}.lb.b{color:#a9d3f5}.lb.v{color:#9fe0bf}
+.att{position:absolute;inset:0;display:grid;place-items:center;color:var(--gris);font-size:16px;padding:20px;text-align:center}
+.barre{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.barre>*{pointer-events:auto}
+button{font:inherit;cursor:pointer}
+.bt{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #3a4d6e;background:rgba(23,35,58,.9);color:var(--blanc);font-size:16px}
+.bt:hover{background:#2a3b5c}
+.bt.p{background:#1f6fb5;border-color:#1f6fb5;color:#fff;font-weight:600}
+.bt.p:hover{background:#195d98}
+.bt:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #9cc8ee;outline-offset:2px}
+.pan{background:var(--carte);border-radius:12px;padding:18px 20px 20px;display:flex;flex-direction:column;gap:12px;height:clamp(380px,64vh,660px);overflow:auto}
+.pan>*{flex:none}
+.puces{display:flex;flex-wrap:wrap;gap:6px}
+.puces button{width:44px;height:44px;border-radius:8px;border:1px solid #3a4d6e;background:transparent;color:var(--gris);font-size:16px}
+.puces button:hover{color:var(--blanc);border-color:#5b7299}
+.puces button[aria-current=step]{background:var(--blanc);color:var(--nuit);border-color:var(--blanc);font-weight:700}
+.num{color:var(--gris);font-size:15px}
+.pan h2{font-size:clamp(23px,2.2vw,28px);color:#fff}
+.chif{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.chif b{font:700 clamp(30px,3vw,40px)/1 Cambria,"Iowan Old Style",Georgia,serif;color:#9cc8ee}
+.chif span{color:var(--gris);font-size:15px}
+.pan p.tx{color:#dde4ee;font-size:16.5px}
+.pan i{font-family:Cambria,Georgia,serif}
+.fn{font-size:15px;color:var(--gris)}
+.fn code{color:var(--blanc);font-size:14px}
+.libs{display:flex;flex-wrap:wrap;gap:6px}
+.libs span{font-size:14px;padding:3px 10px;border-radius:99px;background:#33466b;color:#e8edf4}
+.pan pre{background:#14203a;border-color:#2e4063;color:#d7e3f2;font-size:13.5px}
+.aide{color:var(--gris);font-size:15px;margin-top:12px}
+/* sections */
+.tete{display:grid;gap:12px;max-width:70ch;margin-bottom:clamp(20px,3vw,32px)}
+.tete p{color:var(--mut)}
+.deux{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.plan2d{background:var(--nuit);border-radius:12px;padding:14px;color:var(--blanc)}
+.plan2d canvas{display:block;width:100%;height:auto;border-radius:6px;background:#17233a}
+.regl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px;margin-top:12px}
+.regl label{display:grid;gap:2px;font-size:15px;color:var(--gris)}
+.regl label b{color:var(--blanc);font-weight:600}
+.regl input[type=range]{width:100%;height:44px;accent-color:#3e92d6}
+.coches{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:4px}
+.coches label{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px;color:var(--blanc);cursor:pointer}
+.coches input{width:20px;height:20px;accent-color:#3e92d6}
+.coches .bt{margin-left:auto}
+.mes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.mes div{border-top:2px solid var(--line);padding-top:8px}
+.mes b{display:block;font:700 30px/1.1 Cambria,"Iowan Old Style",Georgia,serif}
+.mes .ret b{color:var(--red)}
+.mes .gui b{color:var(--acc)}
+.mes span{font-size:15px;color:var(--mut)}
+.ops{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:12px}
+.ops li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:12px;align-items:baseline;border-top:1px solid var(--line);padding-top:10px}
+.ops b{font:600 17px Cambria,Georgia,serif}
+.deux p+p{margin-top:12px}
+/* temps */
+.lignes{display:grid;gap:10px}
+.lg{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr) 4.2em;gap:14px;align-items:center}
+.lg .n{font-size:16px;line-height:1.3}
+.lg .n small{display:block;color:var(--mut);font-size:14px}
+.lg .t{height:22px;background:var(--soft);border-radius:4px;overflow:hidden}
+.lg .t i{display:block;height:100%;background:color-mix(in srgb,var(--acc) 45%,var(--soft));border-radius:4px}
+.lg.fort .t i{background:var(--acc)}
+.lg .s{text-align:right;font-variant-numeric:tabular-nums}
+.note{color:var(--mut);font-size:15px;margin-top:16px;max-width:75ch}
+/* chaîne */
+.alt{background:var(--soft)}
+.chaine{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.chaine li{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:6px;align-content:start}
+.chaine .et{font-size:14px;color:var(--mut)}
+.chaine h3{font-size:19px}
+.chaine p{font-size:15.5px}
+.chaine .lb2{font-size:14px;color:var(--acc);font-weight:600}
+.chaine li.js{border-style:dashed}
+.chaine li.ici{border:2px solid var(--acc)}
+/* bibliothèques */
+.libs2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lib{border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:10px;align-content:start}
+.lib header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lib header span{font-size:14px;color:var(--mut)}
+.lib .ou{font-size:15px;color:var(--mut)}
+.lib .ou b{color:var(--ink);font-weight:600}
+.autres{list-style:none;padding:0;margin:24px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 32px}
+.autres li{border-top:1px solid var(--line);padding-top:10px}
+.autres b{font-weight:700}
+footer.band{background:var(--nuit);color:var(--gris);font-size:15px}
+footer p+p{margin-top:6px}
+/* explorateur des réglages */
+.ex{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,36px);align-items:start}
+.ex-g{position:sticky;top:8px;display:grid;gap:12px;max-height:calc(100vh - 16px);overflow-y:auto}
+.ex-vue{background:var(--nuit);border-radius:12px;padding:12px;color:var(--blanc)}
+.ex-vue canvas{display:block;width:100%;height:auto;border-radius:6px;background:#17233a}
+.onglets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.onglets button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #3a4d6e;background:transparent;color:var(--gris);font-size:15px}
+.onglets button:hover{color:var(--blanc);border-color:#5b7299}
+.onglets button[aria-pressed=true]{background:var(--blanc);color:var(--nuit);border-color:var(--blanc);font-weight:700}
+.leg{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:8px;font-size:14px;color:var(--gris);align-items:center}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{width:14px;height:14px;border-radius:3px;flex:none}
+.leg label{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--blanc);cursor:pointer;margin-left:auto}
+.leg input{width:20px;height:20px;accent-color:#3e92d6}
+.ex-fiche{display:grid;gap:6px;border-top:1px solid var(--line);padding:14px 0 4px}
+.ex-fiche h3{font-size:20px;line-height:1.25}
+.ex-fiche h3 i{font-weight:400}
+.ex-fiche h3 b{font-family:Calibri,Carlito,system-ui,sans-serif;font-weight:700;color:var(--acc);margin-left:6px;white-space:nowrap}
+.ex-fiche p{font-size:15.5px;color:var(--mut)}
+.ex-fiche .form{color:var(--ink);font-weight:600}
+.ex-mes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ex-mes div{border-top:2px solid var(--line);padding-top:6px}
+.ex-mes b{display:block;font:700 22px/1.15 Cambria,"Iowan Old Style",Georgia,serif;color:var(--acc)}
+.ex-mes span{font-size:14px;color:var(--mut)}
+.ex-bts{display:flex;flex-wrap:wrap;gap:8px}
+.bt2{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:15.5px}
+.bt2:hover{border-color:var(--acc)}
+.grp{margin-top:20px}
+.grp h3{font-size:19px;margin:0 0 4px 12px}
+.rg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:baseline;padding:8px 12px 2px;border-radius:8px;border:1px solid transparent}
+.rg .nm{font-size:15.5px;line-height:1.3}
+.rg .vl{font-size:15px;color:var(--mut);white-space:nowrap}
+.rg .vl b{color:var(--ink);font-weight:700}
+.rg .vl i{font-family:Cambria,Georgia,serif}
+.rg input[type=range]{grid-column:1/-1;width:100%;height:40px;accent-color:var(--acc);margin:0}
+.rg .choix{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 20px}
+.rg .choix label{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:15.5px}
+.rg .choix input{width:20px;height:20px;accent-color:var(--acc)}
+.rg .ai{display:none;grid-column:1/-1;font-size:14.5px;color:var(--mut);padding-bottom:8px}
+.rg.on{border-color:color-mix(in srgb,var(--acc) 60%,transparent);background:var(--bg)}
+@media (max-width:980px){.ex{grid-template-columns:minmax(0,1fr)}.ex-g{top:0;z-index:3;background:var(--soft);padding-block:6px;max-height:none;overflow:visible}.ex-fiche .aide2,.leg span,.ex-mes{display:none}.rg.on .ai{display:block}.sim,.deux{grid-template-columns:minmax(0,1fr)}.pan{height:auto}.chaine{grid-template-columns:repeat(2,minmax(0,1fr))}.libs2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.vue{height:420px}.chaine,.libs2,.autres,.mes{grid-template-columns:minmax(0,1fr)}.lg{grid-template-columns:minmax(0,1fr) 4em}.lg .t{grid-column:1/-1;grid-row:2}.ops li{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="hero band" id="simulation">
+ <div class="wrap">
+  <nav class="liens scroll" aria-label="Sections">
+   <a href="#simulation">Simulation 3D</a><a href="#principe">Le principe</a>
+   <a href="#reglages">Tous les réglages</a><a href="#temps">Temps de calcul</a><a href="#chaine">Du scanner au guide</a><a href="#bibliotheques">Bibliothèques</a>
+  </nav>
+  <p class="qui">CT-CORA3D, projet PMD2, ECAM 2026-2027 · Dorian Verstappen, Imane Bikass, Mohamed-Amine Ahmidouch</p>
+  <h1>Comment Python construit le guide de coupe</h1>
+  <p class="lede">Le guide n'est pas dessiné à la main. Python le calcule dans une grille de {{pas}} mm, comme un champ de distance à l'os, le découpe par booléens exacts et le vérifie avant d'écrire le fichier STL. Les treize étapes ci-dessous sont celles de la vraie construction du kit de démonstration : un fémur de lévrier (vrai scanner) avec une déformité fictive de {{frontal}}° de valgus et {{sagittal}}° de procurvatum.</p>
+  <div class="sim">
+   <div class="vue" id="vue">
+    <div class="att" id="att">Chargement de la 3D…</div>
+    <div class="barre">
+     <button class="bt" id="prec" type="button">Précédent</button>
+     <button class="bt p" id="suiv" type="button">Suivant</button>
+     <button class="bt" id="rejouer" type="button">Rejouer</button>
+    </div>
+   </div>
+   <aside class="pan" aria-live="polite">
+    <div class="puces" id="puces" aria-label="Étapes"></div>
+    <p class="num" id="e-num"></p>
+    <h2 id="e-titre"></h2>
+    <div class="chif"><b id="e-val"></b><span id="e-lab"></span></div>
+    <p class="tx" id="e-texte"></p>
+    <p class="fn">Dans le code : <span id="e-fn"></span></p>
+    <div class="libs" id="e-libs"></div>
+    <pre><code id="e-code"></code></pre>
+   </aside>
+  </div>
+  <p class="aide">Faites tourner la vue à la souris ou au doigt, molette ou pincement pour zoomer. Les flèches gauche et droite du clavier changent d'étape.</p>
+ </div>
+</header>
+
+<section class="band" id="principe">
+ <div class="wrap deux">
+  <div class="plan2d">
+   <canvas id="c2d" width="560" height="504" aria-label="Coupe 2D du fémur au niveau de la broche P2 : os, guide et matière retirée par les contraintes"></canvas>
+   <div class="regl">
+    <label for="rj"><span>Jeu <i>J</i> <b id="vj"></b></span><input type="range" id="rj" min="0.1" max="1" step="0.05"></label>
+    <label for="re"><span>Épaisseur <i>e</i> <b id="ve"></b></span><input type="range" id="re" min="1.5" max="6" step="0.1"></label>
+    <label for="rk"><span>Congé <i>k</i> <b id="vk"></b></span><input type="range" id="rk" min="0" max="3" step="0.1"></label>
+    <label for="ra"><span>Secteur ± <i>α</i> <b id="va"></b></span><input type="range" id="ra" min="30" max="120" step="5"></label>
+   </div>
+   <div class="coches">
+    <label><input type="checkbox" id="cm" checked> Manchon de P2</label>
+    <label><input type="checkbox" id="cj" checked> Jeu <i>d</i> ≥ <i>J</i></label>
+    <label><input type="checkbox" id="cd" checked> Contre-dépouille</label>
+    <button class="bt" id="kit" type="button">Valeurs du kit</button>
+   </div>
+  </div>
+  <div>
+   <h2>Le guide est un champ de nombres, pas un dessin</h2>
+   <p style="margin-top:14px">En CAO, on dessine des faces et des arêtes. Ici, Python travaille sur une grille : en chaque nœud, un nombre <i>F</i>. Le guide est l'ensemble des nœuds où <i>F</i> &lt; 0. Combiner deux formes revient donc à combiner deux tableaux de nombres, tous les nœuds en même temps, avec NumPy.</p>
+   <ul class="ops">
+    <li><b>Union</b><span>min(<i>F</i>₁, <i>F</i>₂) : un point est dans l'union s'il est dans l'une des deux formes.</span></li>
+    <li><b>Union avec congé</b><span>smin(<i>F</i>₁, <i>F</i>₂, <i>k</i>) : un minimum adouci sur une largeur <i>k</i>, qui arrondit le raccord entre la coque et le manchon.</span></li>
+    <li><b>Contrainte dure</b><span>max(<i>F</i>, <i>G</i>) : là où <i>G</i> &gt; 0, la matière est interdite, quelle que soit la forme. <i>G</i> = <i>J</i> − <i>d</i> garde le jeu ; la carte de hauteur interdit tout ce qui passe sous l'os.</span></li>
+    <li><b>Surface</b><span><i>F</i> = 0, extraite à la fin par VTK, puis convertie en solide exact.</span></li>
+   </ul>
+   <p style="margin-top:16px">Ci-contre, la vraie coupe du fémur au niveau de la broche P2 : la distance <i>d</i> à l'os vient du calcul de Python. Les réglages refont les mêmes opérations en 2D : coque <i>J</i> ≤ <i>d</i> ≤ <i>J</i> + <i>e</i> dans un secteur de ±{{secteur}}°, manchon, puis contraintes. Ouvrez le secteur au-delà de 90° : la coque veut passer sous l'os et la contre-dépouille la coupe. Décochez-la : le guide entourerait l'os et ne pourrait plus être retiré.</p>
+   <div class="mes">
+    <div class="gui"><b id="m-g"></b><span>section du guide dans cette coupe</span></div>
+    <div class="ret"><b id="m-r"></b><span>matière retirée par les contraintes</span></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="reglages">
+ <div class="wrap">
+  <div class="tete">
+   <h2>Les 31 réglages du guide, un par un</h2>
+   <p>Ce sont les réglages de l'application, ici aux valeurs du kit imprimé. Touchez un curseur : la vue qui le concerne s'affiche et sa cote s'allume en jaune. Les trois vues sont de vraies coupes du fémur du kit, avec la distance à l'os calculée par Python ; le navigateur y refait les opérations de champ de l'étape 7. Les broches suivent la règle de placement préférée : pour un vrai cas, l'application relance la planification et Python.</p>
+  </div>
+  <div class="ex">
+   <div class="ex-g">
+    <div class="ex-vue">
+     <div class="onglets" id="rg-onglets" role="group" aria-label="Vue">
+      <button type="button" data-v="A">En travers, à la broche P2</button>
+      <button type="button" data-v="B">De côté, guide de coupe</button>
+      <button type="button" data-v="C">Après correction, guide de réduction</button>
+     </div>
+     <canvas id="cr" width="1080" height="640" aria-label="Vue 2D du fémur du kit et du guide, recalculée avec les réglages"></canvas>
+     <div class="leg">
+      <span><i style="background:#e8dcc4"></i>os</span>
+      <span><i style="background:#de96ba"></i>cartilage</span>
+      <span><i style="background:#3e92d6"></i>guide</span>
+      <span><i style="background:#e5574c"></i>retiré par les contraintes</span>
+      <span><i style="background:#f0a04b"></i>trop fin</span>
+      <span><i style="background:#c3ccd8"></i>broche, lame</span>
+      <span><i style="background:#f5c451"></i>cote du réglage</span>
+      <label><input type="checkbox" id="rg-vois"> os voisin d'exemple</label>
+     </div>
+    </div>
+    <div class="ex-fiche">
+     <h3><span id="rg-nom"></span> <b id="rg-val"></b></h3>
+     <p id="rg-aide" class="aide2"></p>
+     <p id="rg-form" class="form"></p>
+    </div>
+    <div class="ex-mes" id="rg-mes"></div>
+   </div>
+   <div class="ex-d">
+    <div class="ex-bts"><button class="bt2" type="button" id="rg-kit">Valeurs du kit</button><button class="bt2" type="button" id="rg-app">Valeurs par défaut de l'application</button></div>
+    <div id="rg-liste"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="temps">
+ <div class="wrap">
+  <div class="tete">
+   <h2>La distance à l'os prend {{part_distance}} % des {{total}} secondes</h2>
+   <p>Temps mesuré pour une construction complète des deux guides et de leurs contrôles (fonction <code>generer</code> de l'étape 7), sur un ordinateur portable Apple M5. Il varie de quelques pour cent d'une exécution à l'autre.</p>
+  </div>
+  <div class="lignes" id="lignes"></div>
+  <p class="note">Avant cela, la planification CORA (cœur JavaScript de l'application, lancé par Node.js) a pris {{t_plan}} s pour mesurer la déformité, choisir les plans de coupe et placer les quatre broches.</p>
+ </div>
+</section>
+
+<section class="band alt" id="chaine">
+ <div class="wrap">
+  <div class="tete">
+   <h2>Du scanner au guide : sept scripts Python et une planification</h2>
+   <p>La simulation ci-dessus ne montre que la dernière étape. Avant elle, le programme lit le scanner, sépare et nomme les os, en fait des maillages et place les repères anatomiques. L'application lance ces étapes dans l'ordre (<code>lancer_tout.py</code>).</p>
+  </div>
+  <ol class="chaine">
+   <li><span class="et">Étape 1</span><h3>Lecture du DICOM</h3><p>Regroupe les fichiers par série, trie les coupes, vérifie l'espacement, convertit en unités Hounsfield.</p><span class="lb2">pydicom, SimpleITK</span></li>
+   <li><span class="et">Étape 2</span><h3>Segmentation</h3><p>Seuil osseux, graines trouvées en montant le seuil de 500 à 1 500 HU, puis croissance de région compétitive (ligne de partage des eaux).</p><span class="lb2">SimpleITK, SciPy</span></li>
+   <li><span class="et">Étape 3</span><h3>Identification</h3><p>Nomme chaque os par sa forme et ses voisins : tête fémorale sphérique, fibula le long du tibia, rotule, radius et ulna.</p><span class="lb2">NumPy, SciPy</span></li>
+   <li><span class="et">Étape 4</span><h3>Maillage</h3><p>Remplit le canal médullaire, extrait la surface (Flying Edges), la lisse sans la rétrécir, vérifie l'étanchéité, écrit le STL.</p><span class="lb2">VTK, trimesh</span></li>
+   <li><span class="et">Étape 5</span><h3>Contrôle</h3><p>Re-segmente chaque os à ±50 HU pour mesurer la sensibilité au seuil, puis écrit aperçus et rapport.</p><span class="lb2">SimpleITK, Matplotlib</span></li>
+   <li><span class="et">Étape 6</span><h3>Repères</h3><p>Repère de l'os par analyse en composantes principales, puis repères anatomiques : sphères ajustées, tangentes communes.</p><span class="lb2">NumPy, SciPy</span></li>
+   <li class="js"><span class="et">Onglet CORA</span><h3>Planification</h3><p>Angles, plans de coupe, correction <i>T</i>, placement des quatre broches ; le chirurgien valide. Écrit <code>prescription.json</code>.</p><span class="lb2">JavaScript, three.js</span></li>
+   <li class="ici"><span class="et">Étape 7</span><h3>Guides</h3><p>Guide de coupe et guide de réduction, contrôlés puis écrits en STL : la simulation de cette page.</p><span class="lb2">NumPy, SciPy, SimpleITK, VTK, manifold3d, trimesh</span></li>
+  </ol>
+ </div>
+</section>
+
+<section class="band" id="bibliotheques">
+ <div class="wrap">
+  <div class="tete">
+   <h2>Six bibliothèques font le travail lourd</h2>
+   <p>Python seul serait bien trop lent pour 5,6 millions de nœuds : chaque bibliothèque ci-dessous fait ses calculs en C ou en C++, et Python les enchaîne. Les extraits sont copiés du code du projet (Python {{v_python}}).</p>
+  </div>
+  <div class="libs2">
+   <article class="lib">
+    <header><h3>NumPy</h3><span>{{v_numpy}}</span></header>
+    <p>Le calcul sur tableaux. Un champ de la grille est un tableau de millions de nombres ; une seule ligne NumPy traite tous les nœuds d'un coup, sans boucle Python.</p>
+    <p class="ou"><b>Dans le projet :</b> champs de distance, coque, contraintes, union lisse, repères, transformations 4 × 4.</p>
+    <pre><code>def smin(a, b, k):
+    """Minimum lisse (union avec congé de rayon ≈ k) de deux champs."""
+    h = np.clip(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
+    return b + (a - b) * h - k * h * (1.0 - h)</code></pre>
+   </article>
+   <article class="lib">
+    <header><h3>SciPy</h3><span>{{v_scipy}}</span></header>
+    <p>Les outils scientifiques. Un arbre k-d trouve en quelques microsecondes les triangles de l'os proches d'un point ; la morphologie mathématique dilate, ouvre et étiquette des images 2D et 3D.</p>
+    <p class="ou"><b>Dans le projet :</b> distance exacte au triangle le plus proche, cône de dépouille, parties trop fines, pièces isolées, enveloppes convexes des repères.</p>
+    <pre><code>_, idx = self.arbre.query(qq, k=k, workers=FILS)
+...
+return ndimage.grey_dilation(Hm, footprint=dd &lt;= rayon, structure=S) - np.float32(TOL_OMBRE_MM)</code></pre>
+   </article>
+   <article class="lib">
+    <header><h3>SimpleITK</h3><span>{{v_SimpleITK}}</span></header>
+    <p>L'imagerie médicale (ITK, utilisée aussi par 3D Slicer). Elle traite des volumes avec leur espacement réel en millimètres.</p>
+    <p class="ou"><b>Dans le projet :</b> lissage et ligne de partage des eaux pour séparer les os (étape 2) ; carte de distance signée de Maurer sur toute la grille du guide (étape 7).</p>
+    <pre><code>dm = sitk.SignedMaurerDistanceMap(img, insideIsPositive=False, squaredDistance=False, useImageSpacing=True)
+...
+ws = sitk.MorphologicalWatershedFromMarkers(sitk.GetImageFromArray(relief), sitk.GetImageFromArray(m),
+                                            markWatershedLine=False, fullyConnected=True)</code></pre>
+   </article>
+   <article class="lib">
+    <header><h3>VTK</h3><span>{{v_vtk}}</span></header>
+    <p>La géométrie 3D. VTK passe d'un maillage à une image et d'une image à un maillage, et lance des rayons contre une surface.</p>
+    <p class="ou"><b>Dans le projet :</b> voxelisation de l'os (dedans ou dehors), isosurface Flying Edges, lissage windowed sinc, test de retrait par lancer de rayons.</p>
+    <pre><code>st = vtk.vtkPolyDataToImageStencil()
+...
+fe = vtk.vtkFlyingEdges3D()
+fe.SetInputData(img)
+fe.SetValue(0, 0.0)</code></pre>
+   </article>
+   <article class="lib">
+    <header><h3>manifold3d</h3><span>{{v_manifold3d}}</span></header>
+    <p>Les booléens exacts. Elle ne travaille que sur des solides fermés et garantit que le résultat l'est aussi : c'est ce qui rend le STL imprimable.</p>
+    <p class="ou"><b>Dans le projet :</b> fentes, dalle de séparation, trous de broche, os coupé par les plans, séparation des pièces, volume d'interpénétration.</p>
+    <pre><code>outils = m3d.Manifold.batch_boolean(coupes + [dalle - ponts_m] + trous, m3d.OpType.Add)
+pieces = volume_pieces(corps - outils)
+...
+prox = man_os.trim_by_plane(tuple(-n1), float(-n1 @ p1) + s2)</code></pre>
+   </article>
+   <article class="lib">
+    <header><h3>trimesh</h3><span>{{v_trimesh}}</span></header>
+    <p>La lecture et le contrôle des maillages. Elle relit chaque STL comme le ferait un logiciel d'impression, qui fusionne les sommets confondus.</p>
+    <p class="ou"><b>Dans le projet :</b> étanchéité et orientation des STL des os (étape 4) et des guides (étape 7), lecture des maillages.</p>
+    <pre><code>m = trimesh.load(chemin, force="mesh", process=True)
+return bool(m.is_watertight), bool(m.is_winding_consistent)</code></pre>
+   </article>
+  </div>
+  <ul class="autres">
+   <li><b>pydicom</b> {{v_pydicom}} : lit les en-têtes DICOM (série, position et orientation de chaque coupe) à l'étape 1.</li>
+   <li><b>Matplotlib</b> {{v_matplotlib}} : dessine les plans 2D cotés du guide (PDF) et les aperçus des étapes 5 et 6.</li>
+   <li><b>Pillow</b> {{v_Pillow}} : écrit les images PNG que le serveur de l'application envoie à l'interface.</li>
+   <li><b>Node.js et le cœur JavaScript</b> (<code>cora_simple.js</code>) : la planification CORA, appelée aussi par Python pour les exemples et le kit.</li>
+   <li><b>three.js</b> : la vue 3D de l'application, et celle de cette page.</li>
+  </ul>
+ </div>
+</section>
+
+<footer class="band">
+ <div class="wrap">
+  <p>Page produite le {{date}} par <code>documents/explication_guide/script/</code> : <code>etapes_guide.py</code> relance la construction réelle et en garde les étapes intermédiaires, <code>construire.py</code> assemble ce fichier unique, qui marche hors ligne.</p>
+  <p>Code du projet : <a href="https://github.com/DoVe19x/CT-CORA3D">github.com/DoVe19x/CT-CORA3D</a>. Outil de recherche, non validé pour un usage clinique.</p>
+ </div>
+</footer>
+
+<script>/*__THREE__*/</script>
+<script type="application/json" id="meta">__META__</script>
+<script type="text/plain" id="scene">__SCENE__</script>
+<script>
+{
+const ETAPES = [
+ {t: "Les entrées : l'os planifié et la prescription", val: "{{os_tri}}", lab: "triangles dans le maillage de l'os",
+  tx: "L'onglet CORA de l'application a déjà mesuré la déformité et choisi la correction. Il transmet à Python le maillage de l'os, dans son repère (X latéral, Y proximal, Z caudal), et <code>prescription.json</code> : plans de coupe, axe et angle de correction, position des broches.",
+  fn: ["generer()", "lire_maillage()"], libs: ["NumPy", "json"],
+  code: `pr = json.loads(Path(prescription).read_text(encoding="utf-8")) if not isinstance(prescription, dict) else prescription
+with parametres_du_cas(pr) as pc:
+    return _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)`,
+  v: {os: 1, coin: 1}, coul: {coin: "os"}, cam: ["os", "coin"], dir: "loin"},
+ {t: "Deux plans de coupe et un coin de fermeture", val: "{{theta}}°", lab: "angle entre les deux plans : la correction 3D",
+  tx: "Coin de fermeture, abord médial. Les deux plans se croisent sur la charnière, laissée intacte sur 2 mm. Pour chaque plan, Python mesure la section de l'os et en déduit la fente : sa longueur, sa direction (parallèle à la charnière) et la profondeur de lame, {{prof_lame}} mm du haut de la tour à la charnière.",
+  fn: ["guide_coupe()", "section_os()"], libs: ["NumPy", "VTK"],
+  code: `plans = [(np.array(p["point"], float), unitaire(p["normale"])) for p in pr["plans_coupe"]]
+...
+sec = section_os(poly, p, n, hh, ll, K)`,
+  v: {os: 1, coin: 1, plans: 1, charniere: 1}, l: ["plans", "charniere", "coin"], cam: ["coin"], marge: 2.6},
+ {t: "Quatre broches, deux par fragment", val: "{{angle_broches}}°", lab: "entre les broches proximales et distales",
+  tx: "La planification a placé les broches au coût ergonomique minimal, avec le même entraxe ({{entraxe}} mm) pour les deux paires. Les broches distales sont forées avec l'inverse de la correction : elles ne sont pas parallèles aux proximales maintenant, elles le seront une fois l'os corrigé. Python mesure la hauteur de l'os sous chaque manchon.",
+  fn: ["lire_broches()", "guide_coupe()"], libs: ["NumPy"],
+  code: `o = -x["d"]
+rel = ech - x["a"]
+t = rel @ o
+rho = np.linalg.norm(rel - np.outer(t, o), axis=1)
+pres = rho < Rs
+x["t_os"] = float(t[pres].max()) if pres.any() else 0.0`,
+  v: {os: 1, coin: 1, broches: 1}, l: ["broches"], cam: ["coin", "broches"]},
+ {t: "Une grille et la distance signée à l'os", val: "{{noeuds}} M", lab: "nœuds ({{grille}}, pas de {{pas}} mm)",
+  tx: "En chaque nœud de la grille, Python calcule la distance <i>d</i> à l'os, négative dedans. Le signe vient d'une voxelisation par rayons (VTK), une valeur approchée d'une carte de distance (SimpleITK), puis la valeur exacte près de l'os, sur {{exact}} M nœuds : distance au triangle le plus proche, trouvé par un arbre k-d (SciPy). Sur la coupe : une ligne par millimètre, en blanc <i>d</i> = <i>J</i> et <i>d</i> = <i>J</i> + <i>e</i>.",
+  fn: ["Grille", "distance_signee()", "DistanceSurface"], libs: ["VTK", "SimpleITK", "SciPy", "NumPy"],
+  code: `gr = Grille(K, R, lo - 2 * h, hi + 2 * h, h)
+...
+d, n_exact = distance_signee(gr, v, f, J + E + 1.0)`,
+  v: {os: .25, coin: .25, coupe: 1, broches: .5}, l: ["coupe"], cam: ["coupe"], dir: "haut", marge: 1.25},
+ {t: "La coque : une bande autour de l'os", val: "<i>J</i> ≤ <i>d</i> ≤ <i>J</i> + <i>e</i>", lab: "jeu {{J}} mm, épaisseur {{E}} mm",
+  tx: "Le champ de la coque est <i>d</i> − (<i>J</i> + <i>e</i>) : négatif jusqu'à {{E}} mm au-dessus du jeu. Python le limite à un secteur de ±{{secteur}}° autour de la face d'appui, et à {{marge}} mm au-delà des broches extrêmes. La moitié proximale suit l'axe du fragment proximal, la moitié distale celui du fragment distal. Le bord intérieur, <i>d</i> ≥ <i>J</i>, viendra avec les contraintes.",
+  fn: ["champ_secteur()", "guide_coupe()"], libs: ["NumPy"],
+  code: `coque = d - np.float32(J + E)
+...
+F = np.minimum(np.maximum(np.maximum(coque, lim_p), champ_secteur(gr, gr.vers(a_p), gr.vec(u), gr.vec(c_p), A)),
+               np.maximum(np.maximum(coque, lim_d), champ_secteur(gr, gr.vers(a_d), gr.vec(vd), gr.vec(c_d), A)))`,
+  v: {os: 1, coin: 1, coque: 1, broches: 1}, cam: ["coque"]},
+ {t: "Tours de fente et manchons, unis avec un congé", val: "{{conge}} mm", lab: "rayon du congé de raccord",
+  tx: "Chaque fente reçoit une tour (parois de {{paroi}} mm, {{guidage}} mm de guidage au-dessus de la coque), chaque broche un manchon de {{manchon_ext}} mm de diamètre. Ce sont des champs simples : boîte arrondie, cylindre. Le minimum lisse les ajoute à la coque avec un congé, moins fragile à l'impression qu'un angle vif. Les manchons descendent encore dans l'os : les contraintes vont les rogner.",
+  fn: ["champ_boite_arrondie()", "champ_cylindre()", "smin()"], libs: ["NumPy"],
+  code: `Ft = champ_boite_arrondie(gr, gr.vers(t["c"]), [gr.vec(a) for a in t["axes"]], t["demi"], r_tour, sl)
+F[sl] = smin(F[sl], Ft, k)
+...
+Fm = champ_cylindre(gr, gr.vers(x["a"]), gr.vec(-x["d"]), Rs, x["t_os"] - 4, x["t_haut"], sl)
+F[sl] = smin(F[sl], Fm, k)`,
+  v: {os: 1, coin: 1, primitives: 1, broches: 1}, cam: ["primitives"]},
+ {t: "Contraintes dures : jeu et contre-dépouille", val: "max(<i>F</i>, <i>G</i>)", lab: "ce que <i>G</i> interdit l'est partout",
+  tx: "Deux règles passent avant la forme. La matière reste à au moins <i>J</i> de l'os : <i>G</i> = <i>J</i> − <i>d</i>. Et rien ne passe sous l'os vu depuis la direction de pose, sinon le guide resterait accroché : Python fait une carte de hauteur de l'os, la dilate d'un cône de {{depouille}}° et interdit tout ce qui est dessous. La moitié distale respecte aussi son retrait le long de ses broches. Enfin, les parties plus fines que {{epmin}} mm disparaissent. Vue de l'intérieur, os masqué : la face interne est l'empreinte de l'os, à {{J}} mm ; les manchons qui entraient dans l'os s'y arrêtent. En rouge, les {{retire}} mm³ retirés en plus par la contre-dépouille et l'épaisseur minimale.",
+  fn: ["ombre()", "depouille()", "sans_parties_fines()"], libs: ["NumPy", "SciPy", "SimpleITK"],
+  code: `G = np.float32(J + COMPENSATION_MM) - d
+...
+G = np.maximum(G, ombre(gr, ech_q, np.array([1.0, 0, 0]), J, alpha))
+...
+F_dur, n_fins = sans_parties_fines(gr, np.maximum(F, G), P.GUIDE_EPAISSEUR_MIN_MM)`,
+  v: {corps: 1, retire: 1}, cam: ["corps"], dir: "dedans"},
+ {t: "Isosurface, puis booléens exacts", val: "{{fente}} mm", lab: "largeur des fentes : lame {{lame}} + jeu {{jfente}} mm",
+  tx: "Python extrait la surface <i>F</i> = 0 avec Flying Edges (VTK), une version rapide des marching cubes, et la convertit en solide manifold3d. Les outils en rouge sont ensuite retirés par booléens exacts : les fentes, la dalle qui sépare les deux moitiés (sauf aux deux ponts) et les trous des broches ({{trou}} mm). Plans et cylindres sont exacts : la largeur des fentes ne dépend pas du pas de la grille.",
+  fn: ["isosurface()", "boite_m()", "cylindre_m()"], libs: ["VTK", "manifold3d"],
+  code: `corps = isosurface(gr, F)
+...
+trous = [cylindre_m(x["a"], -x["d"], -60.0, x["t_haut"] + 2.0, rh) for x in broches]
+...
+dalle = boite_m(t0_["p"] + (t0_["h_stop"] + 190.0) * t0_["hh"], t0_["axes"], (ws / 2, 200.0, 400.0))`,
+  v: {os: 1, coin: 1, corps: .4, outils: .9}, l: ["outils"], cam: ["corps"]},
+ {t: "Le guide de coupe", val: "{{vol}} cm³", lab: "{{masse}} g, {{dims}} mm",
+  tx: "Une seule pièce à imprimer, faite de deux moitiés reliées par deux ponts sécables de {{pont}} mm, aux extrémités de la première fente. Après la coupe, on coupe les ponts et chaque moitié glisse le long de ses deux broches, parallèles entre elles.",
+  fn: ["volume_pieces()", "cote_plan()"], libs: ["manifold3d"],
+  code: `morceaux = [m_ for m_ in volume_pieces(guide - dalle) if m_.volume() > 1.0]
+m_p = min(morceaux, key=lambda m_: cote_plan(m_, Hs, nsep)) if morceaux else None
+m_d = max(morceaux, key=lambda m_: cote_plan(m_, Hs, nsep)) if morceaux else None`,
+  v: {os: 1, coin: 1, moities: 1, ponts: 1, broches: 1}, l: ["moities", "ponts"], cam: ["moities"]},
+ {t: "Les contrôles, puis le retrait des deux moitiés", val: "{{jeu_min}} mm", lab: "jeu minimal mesuré entre le guide et l'os ({{J}} demandé)",
+  tx: "Avant d'écrire le STL, Python vérifie le guide par des méthodes indépendantes de sa construction : distance exacte guide-os, volume d'interpénétration ({{interp}} mm³), lancer de rayons dans la direction de retrait de chaque moitié ({{pts_bloques}} point bloqué sur 2 × {{pts_testes}}), STL relu et étanche. Au bloc, après la coupe : la moitié distale sort d'abord, puis la proximale.",
+  fn: ["controles_coupe()", "retrait_libre()", "etanche_stl()"], libs: ["VTK", "manifold3d", "trimesh", "SciPy"],
+  code: `touches, n = retrait_libre(poly, mv, r)
+...
+loc.IntersectWithLine(x + 0.01 * r, x + longueur * r, P_, ids)
+touches += ids.GetNumberOfIds() > 0`,
+  v: {os: 1, coin: 1, moities: 1, broches: 1}, l: ["moities"], cam: ["moities"], marge: 1.5,
+  anim: [{p: "retrait", de: 0, a: 1, duree: 2600, delai: 400}]},
+ {t: "La correction : l'os refermé, les broches parallèles", val: "{{para}}°", lab: "écart de parallélisme des 4 broches après la correction",
+  tx: "Le coin est retiré. Python applique au fragment distal la correction réelle <i>T</i> : la rotation de {{theta}}° autour de la charnière, plus {{lame_comp}} mm le long de la normale au premier plan pour compenser le trait de scie (sans cela, les surfaces coupées ne se toucheraient pas). Les broches distales suivent le fragment : les quatre broches deviennent parallèles.",
+  fn: ["transformation_reelle()", "os_corrige()", "broches_apres()"], libs: ["NumPy", "manifold3d"],
+  code: `T = np.asarray(pr["correction"]["T_4x4"], float).copy()
+if pr["strategie"]["type_coin"] == "fermeture" and len(plans) == 2:
+    T[:3, 3] -= P.GUIDE_LAME_MM * unitaire(plans[0][1])`,
+  v: {os: 1, coin: 0, broches: 1, charniere: 1}, l: ["broches", "charniere"], cam: ["coin", "broches"], dir: "axe",
+  P: {retrait: 1}, anim: [{p: "corr", de: 0, a: 1, duree: 2400, delai: 500}]},
+ {t: "Le guide de réduction", val: "{{barre}} mm", lab: "entre la barre et l'os ({{ecart_red}} mm demandés)",
+  tx: "Il est construit sur l'os corrigé, avec les mêmes outils : grille, distance, isosurface, booléens. Une barre, enveloppe convexe des quatre broches vue le long des broches, et quatre manchons parallèles. Il s'enfile sur les broches jusqu'à l'os et tient la correction. La plaque se pose ensuite directement, guide en place : ses vis passent entre les broches.",
+  fn: ["guide_reduction()", "enveloppe_2d()"], libs: ["NumPy", "SciPy", "SimpleITK", "VTK", "manifold3d"],
+  code: `poly2 = enveloppe_2d(aq[:, 1:])                                        # barre : enveloppe convexe des broches
+...
+F = np.maximum(ds[None, :, :] - np.float32(Rs), np.maximum(np.float32(t_b) - t, t - np.float32(t_hb)))`,
+  v: {os: 1, broches: 1, reduction: 1}, l: ["reduction"], cam: ["reduction", "broches"],
+  P: {retrait: 1, corr: 1}, anim: [{p: "red", de: 40, a: 0, duree: 1800, delai: 300}]},
+ {t: "Les fichiers à imprimer", val: "{{tri_guide}}", lab: "triangles dans guide_coupe.stl ({{tri_red}} pour le guide de réduction)",
+  tx: "Python écrit guide_coupe.stl, guide_reduction.stl, os_corrige.stl et guide.json, qui garde tous les contrôles, les dimensions et le mode opératoire, puis les plans 2D cotés. Chaque STL est relu comme par un logiciel d'impression ; s'il n'est pas étanche, le solide est reconstruit avant d'être réécrit.",
+  fn: ["exporter()", "ecrire_stl()"], libs: ["manifold3d", "trimesh", "Matplotlib"],
+  code: `guide, gv, gf, etat = exporter(guide, dossier / "guide_coupe.stl", "guide de coupe")
+...
+red, rv, rf, etat = exporter(red, dossier / "guide_reduction.stl", "guide de reduction")`,
+  v: {moities: 1, ponts: 1, reduction: 1}, cam: ["moities", "reduction"], P: {red: 34, corr: 1}, tourne: true}
+];
+
+const LIBS_PHASE = ["VTK, SimpleITK, SciPy", "SciPy", "NumPy", "SciPy, SimpleITK", "VTK", "manifold3d", "NumPy", "SciPy, manifold3d, trimesh", "VTK, manifold3d, trimesh", "les mêmes outils", "json, struct"];
+const M = JSON.parse(document.getElementById("meta").textContent);
+const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fr = (x, n = 1) => x.toLocaleString("fr-FR", {minimumFractionDigits: n, maximumFractionDigits: n});
+
+/* ---------- temps par phase ---------- */
+{
+ const ph = M.temps_s.phases, max = Math.max(...ph.map((p) => p[1]));
+ document.getElementById("lignes").innerHTML = ph.map(([n, t], i) =>
+  `<div class="lg${i === 0 ? " fort" : ""}"><span class="n">${n}<small>${LIBS_PHASE[i] || ""}</small></span><span class="t"><i style="width:${(100 * t / max).toFixed(1)}%"></i></span><span class="s">${fr(t, 2)} s</span></div>`).join("");
+}
+
+/* ---------- panneau des étapes ---------- */
+const puces = document.getElementById("puces");
+puces.innerHTML = ETAPES.map((e, i) => `<button type="button" title="${e.t.replace(/"/g, "&quot;")}" aria-label="Étape ${i + 1} : ${e.t.replace(/"/g, "&quot;")}">${i + 1}</button>`).join("");
+const $ = (id) => document.getElementById(id);
+let courante = 0;
+function panneau(i) {
+ const e = ETAPES[i];
+ [...puces.children].forEach((b, j) => j === i ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current"));
+ $("e-num").textContent = `Étape ${i + 1} sur ${ETAPES.length}`;
+ $("e-titre").textContent = e.t;
+ $("e-val").innerHTML = e.val;
+ $("e-lab").innerHTML = e.lab;
+ $("e-texte").innerHTML = e.tx;
+ $("e-fn").innerHTML = e.fn.map((f) => `<code>${f}</code>`).join(", ");
+ $("e-libs").innerHTML = e.libs.map((l) => `<span>${l}</span>`).join("");
+ $("e-code").textContent = e.code;
+ $("prec").disabled = i === 0;
+ $("suiv").disabled = i === ETAPES.length - 1;
+}
+panneau(0);
+
+/* ---------- coupe 2D (champ de distance réel) ---------- */
+let BUF = null;
+const c2d = $("c2d"), g2 = c2d.getContext("2d");
+const W2 = c2d.width, H2 = c2d.height;
+let D2 = null, BAS = null, cb = null;
+function ech(arr, n0, n1, a, b) {          /* a : indice (réel) sur q0, b : sur q1 ; interpolation bilinéaire */
+ const i = Math.min(Math.max(Math.floor(a), 0), n0 - 2), j = Math.min(Math.max(Math.floor(b), 0), n1 - 2);
+ const u = Math.min(Math.max(a - i, 0), 1), v = Math.min(Math.max(b - j, 0), 1);
+ const k = i * n1 + j;
+ return ((arr[k] * (1 - v) + arr[k + 1] * v) * (1 - u) + (arr[k + n1] * (1 - v) + arr[k + n1 + 1] * v) * u) / 100;
+}
+function prep2d() {
+ const C = M.coupe, [n0, n1] = C.n, N = n0 * n1;
+ const d = new Int16Array(BUF, C.o, N);
+ D2 = new Float32Array(W2 * H2);
+ let sx = 0, sy = 0, nb = 0;
+ BAS = {mmx: (C.q1[1] - C.q1[0]) / W2, mmy: (C.q0[1] - C.q0[0]) / H2};
+ for (let y = 0; y < H2; y++) {
+  const a = (H2 - 1 - y + 0.5) / H2 * (n0 - 1);
+  for (let x = 0; x < W2; x++) {
+   const v = ech(d, n0, n1, a, (x + 0.5) / W2 * (n1 - 1));
+   D2[y * W2 + x] = v;
+   if (v < 0) { sx += x; sy += y; nb++; }
+  }
+ }
+ cb = {x: sx / nb, y: sy / nb};
+}
+const pxq1 = (x) => M.coupe.q1[0] + (x + 0.5) * BAS.mmx;
+const pxq0 = (y) => M.coupe.q0[1] - (y + 0.5) * BAS.mmy;
+function smin(a, b, k) {
+ if (k < 1e-6) return Math.min(a, b);
+ const h = Math.min(Math.max(0.5 + 0.5 * (b - a) / k, 0), 1);
+ return b + (a - b) * h - k * h * (1 - h);
+}
+function dessin2d() {
+ if (!D2) return;
+ const J = +$("rj").value, E = +$("re").value, K = +$("rk").value;
+ $("vj").textContent = fr(J, 2) + " mm"; $("ve").textContent = fr(E, 1) + " mm"; $("vk").textContent = fr(K, 1) + " mm";
+ $("va").textContent = fr(+$("ra").value, 0) + "°";
+ const man = $("cm").checked, jeu = $("cj").checked, dep = $("cd").checked;
+ const A = +$("ra").value * Math.PI / 180, al = M.parametres.depouille_deg * Math.PI / 180;
+ const ca = Math.cos(A), sa = Math.sin(A);
+ const xc = pxq1(cb.x), yc = pxq0(cb.y);
+ /* carte de hauteur de l'os (vers la face d'appui), dilatée : calotte de rayon J puis cône de dépouille */
+ const haut = new Float32Array(W2).fill(-1e9);
+ for (let x = 0; x < W2; x++) for (let y = 0; y < H2; y++) if (D2[y * W2 + x] < 0) { haut[x] = pxq0(y); break; }
+ const r = Math.ceil(2 / BAS.mmx), Hd = new Float32Array(W2).fill(-1e9);
+ for (let x = 0; x < W2; x++) for (let dx = -r; dx <= r; dx++) {
+  const xx = x + dx; if (xx < 0 || xx >= W2 || haut[xx] < -1e8) continue;
+  const dd = Math.abs(dx) * BAS.mmx;
+  const s = dd <= J ? Math.sqrt(J * J - dd * dd) : -(dd - J) / Math.tan(al);
+  Hd[x] = Math.max(Hd[x], haut[xx] + s);
+ }
+ const mc = M.coupe.manchon, o0 = mc.o[0], o1 = mc.o[1];
+ const img = g2.createImageData(W2, H2), px = img.data;
+ let ng = 0, nr = 0;
+ for (let y = 0; y < H2; y++) {
+  const q0 = pxq0(y);
+  for (let x = 0; x < W2; x++) {
+   const q1 = pxq1(x), i = y * W2 + x, d = D2[i];
+   const rx = q1 - xc, ry = q0 - yc;
+   /* secteur ±A autour de la face d'appui : intersection de deux demi-plans jusqu'à 90°, union au-delà */
+   const s1 = rx * -ca + ry * sa, s2 = rx * ca + ry * sa;
+   const sect = A <= Math.PI / 2 ? -Math.min(s1, s2) : -Math.max(s1, s2);
+   let F = Math.max(d - (J + E), sect);
+   if (man) {
+    const ra = q0 - mc.p[0], rb = q1 - mc.p[1];
+    const le = ra * o0 + rb * o1, tr = Math.abs(-ra * o1 + rb * o0);
+    F = smin(F, Math.max(tr - mc.rs, Math.max(mc.t0 - le, le - mc.t1)), K);
+   }
+   let Fc = F;
+   if (jeu) Fc = Math.max(Fc, J - d);
+   if (dep && Hd[x] > -1e8) Fc = Math.max(Fc, Hd[x] - q0);
+   let c;
+   if (Fc < 0) { c = [62, 146, 214]; if (d >= 0) ng++; }
+   else if (d < 0) c = [232, 220, 196];
+   else if (F < 0) { c = [229, 87, 76]; nr++; }
+   else {
+    const f = d - Math.floor(d);
+    c = f < 0.07 ? [52, 70, 102] : [23, 35, 58];
+   }
+   const k = 4 * i; px[k] = c[0]; px[k + 1] = c[1]; px[k + 2] = c[2]; px[k + 3] = 255;
+  }
+ }
+ g2.putImageData(img, 0, 0);
+ /* étiquettes en place */
+ g2.font = "600 17px Calibri, Carlito, system-ui, sans-serif";
+ g2.textAlign = "center";
+ g2.fillStyle = "#17233a"; g2.fillText("os", cb.x, cb.y + 6);
+ g2.fillStyle = "#e8edf4";
+ const xm = (mc.p[1] - M.coupe.q1[0]) / BAS.mmx, ym = (M.coupe.q0[1] - (mc.p[0] + mc.t1)) / BAS.mmy;
+ if (man) g2.fillText("manchon de P2", xm, Math.max(ym - 10, 20));
+ g2.textAlign = "left";
+ const xf = W2 - 34;
+ g2.strokeStyle = "#e8edf4"; g2.lineWidth = 2;
+ g2.beginPath(); g2.moveTo(xf, 150); g2.lineTo(xf, 60); g2.moveTo(xf - 7, 72); g2.lineTo(xf, 60); g2.lineTo(xf + 7, 72); g2.stroke();
+ g2.save(); g2.translate(xf - 12, 160); g2.rotate(-Math.PI / 2); g2.fillText("pose et retrait", 0, 0); g2.restore();
+ const a = BAS.mmx * BAS.mmy;
+ $("m-g").textContent = fr(ng * a, 1) + " mm²";
+ $("m-r").textContent = fr(nr * a, 1) + " mm²";
+}
+function kit2d() { $("rj").value = M.jeu_mm; $("re").value = M.epaisseur_mm; $("rk").value = M.coupe.conge_mm; $("ra").value = M.parametres.secteur_deg; $("cm").checked = $("cj").checked = $("cd").checked = true; dessin2d(); }
+for (const id of ["rj", "re", "rk", "ra", "cm", "cj", "cd"]) $(id).addEventListener("input", dessin2d);
+$("kit").addEventListener("click", kit2d);
+
+/*__REGLAGES__*/
+
+/* ---------- 3D ---------- */
+async function charger() {
+ const b64 = $("scene").textContent.trim();
+ const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+ const flux = new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"));
+ return new Response(flux).arrayBuffer();
+}
+
+async function demarrer() {
+ BUF = await charger();
+ prep2d(); kit2d();
+ try { initReglages(); } catch (err) { console.error(err); }
+ if (typeof __THREE__ === "undefined") throw new Error("three.js absent");
+ const {THREE, OrbitControls, CSS2DRenderer, CSS2DObject} = __THREE__;
+ const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+ const vue = $("vue");
+ const rendu = new THREE.WebGLRenderer({antialias: true});
+ rendu.setPixelRatio(Math.min(devicePixelRatio, 2));
+ vue.prepend(rendu.domElement);
+ const lab = new CSS2DRenderer(); lab.domElement.className = "etiq"; vue.insertBefore(lab.domElement, vue.querySelector(".barre"));
+ const scene = new THREE.Scene(); scene.background = new THREE.Color("#111b2e");
+ const cam = new THREE.PerspectiveCamera(30, 1, 1, 4000); cam.up.set(0, 1, 0); scene.add(cam);
+ scene.add(new THREE.HemisphereLight(0xffffff, 0x2a3550, 1.5));
+ const lampe = new THREE.DirectionalLight(0xffffff, 2.3), cib = new THREE.Object3D();
+ lampe.position.set(0.35, 0.6, 0.2); cib.position.set(0, 0, -1); cam.add(lampe, cib); lampe.target = cib;
+ const ctl = new OrbitControls(cam, rendu.domElement); ctl.enableDamping = true; ctl.autoRotateSpeed = 1.4;
+
+ const COUL = {os: "#e8dcc4", rouge: "#e5574c", guide: "#3e92d6", guide2: "#2c75b8", pont: "#9cc8ee", vert: "#43b57f", broche: "#c9d2dc", blanc: "#f2f5f9"};
+ const matiere = (c, o = {}) => new THREE.MeshStandardMaterial({color: COUL[c] || c, roughness: o.r ?? 0.6, metalness: o.m ?? 0, side: o.side ?? THREE.FrontSide});
+ function geom(n) {
+  const m = M.maillages[n], q = new Uint16Array(BUF, m.ov, m.nv * 3), pos = new Float32Array(m.nv * 3);
+  for (let i = 0; i < m.nv; i++) for (let j = 0; j < 3; j++) pos[3 * i + j] = m.lo[j] + q[3 * i + j] / 65535 * (m.hi[j] - m.lo[j]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(m.u32 ? new Uint32Array(BUF, m.of, m.nf * 3) : new Uint16Array(BUF, m.of, m.nf * 3), 1));
+  g.computeVertexNormals();
+  return g;
+ }
+ const OBJ = {};
+ function objet(nom, liste, couleur) {
+  const mats = [];
+  for (const o of liste) o.traverse((x) => { if (x.material) mats.push(x.material); });
+  OBJ[nom] = {liste, mats, op: 0, base: couleur};
+  for (const o of liste) o.visible = false;
+ }
+ const maille = (n, c, o) => new THREE.Mesh(geom(n), matiere(c, o));
+
+ /* groupes mobiles : fragment distal (correction), deux moitiés (retrait), guide de réduction (enfilage) */
+ const distal = new THREE.Group(), gP = new THREE.Group(), gD = new THREE.Group(), gR = new THREE.Group();
+ scene.add(distal, gP, gD, gR);
+ const osP = maille("os_prox", "os", {r: 0.78}), osD = maille("os_dist", "os", {r: 0.78}), coin = maille("os_coin", "rouge", {r: 0.7});
+ scene.add(osP, coin); distal.add(osD);
+ objet("os", [osP, osD], "os"); objet("coin", [coin], "rouge");
+ for (const [n, c] of [["coque", "guide"], ["primitives", "guide"], ["corps", "guide"], ["retire", "rouge"], ["outils", "rouge"]]) {
+  const m = maille(n, c, {side: THREE.DoubleSide}); scene.add(m); objet(n, [m], c);
+ }
+ const mP = maille("guide_coupe_proximal", "guide"), mD = maille("guide_coupe_distal", "guide2"), po = maille("guide_coupe_ponts", "pont");
+ gP.add(mP); gD.add(mD); scene.add(po);
+ objet("moities", [mP, mD], null); objet("ponts", [po], "pont");
+ const red = maille("guide_reduction", "vert"); gR.add(red); objet("reduction", [red], "vert");
+
+ /* broches : Ø et 60 mm, pointe à 3 mm sous la corticale opposée */
+ const bP = new THREE.Group(), bD = new THREE.Group(); scene.add(bP); distal.add(bD);
+ const rb = M.parametres.broche_mm / 2, matB = matiere("broche", {m: 0.55, r: 0.32});
+ const ETQ = {};
+ function etiquette(cle, texte, pos, parent = scene, cls = "") {
+  const d = document.createElement("div"); d.className = "lb " + cls; d.textContent = texte;
+  const o = new CSS2DObject(d); o.position.copy(pos); o.visible = false; parent.add(o);
+  (ETQ[cle] ||= []).push(o);
+  return o;
+ }
+ for (const b of M.broches) {
+  const d = V(b.direction).normalize(), pointe = V(b.sortie_os).addScaledVector(d, 3);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rb, rb, 60, 28), matB);
+  m.position.copy(pointe).addScaledVector(d, -30);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+  const g = b.fragment === "distal" ? bD : bP;
+  g.add(m);
+  etiquette("broches", b.nom, pointe.clone().addScaledVector(d, -62), g);
+ }
+ objet("broches", [bP, bD], "broche");
+
+ /* plans de coupe, charnière */
+ const k = V(M.charniere.direction).normalize(), Hp = V(M.charniere.point);
+ const cc = new THREE.Box3().setFromObject(coin).getCenter(new THREE.Vector3());
+ const plans = new THREE.Group(); scene.add(plans);
+ M.plans.forEach((p, i) => {
+  const n = V(p.normale).normalize(), w = new THREE.Vector3().crossVectors(n, k).normalize();
+  const c = cc.clone().addScaledVector(n, -cc.clone().sub(V(p.point)).dot(n));
+  const g = new THREE.PlaneGeometry(46, 46);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: "#ffffff", side: THREE.DoubleSide}));
+  m.material.userData.base = 0.2;
+  m.matrixAutoUpdate = false;
+  m.matrix.makeBasis(k, w, n).setPosition(c);
+  const bord = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({color: "#ffffff"}));
+  bord.material.userData.base = 0.7;
+  m.add(bord);
+  plans.add(m);
+  etiquette("plans", `plan ${i + 1}`, c.clone().addScaledVector(k, 23).addScaledVector(w, (i ? -1 : 1) * 18));
+ });
+ objet("plans", [plans], null);
+ const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 50, 16), matiere("blanc", {r: 0.4}));
+ ch.position.copy(Hp); ch.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), k);
+ scene.add(ch); objet("charniere", [ch], "blanc");
+ etiquette("charniere", "charnière", Hp.clone().addScaledVector(k, 27));
+ etiquette("coin", `coin de ${fr(M.correction.angle_deg, 1)}°`, cc.clone().addScaledVector(V(M.face_appui), 14), scene, "r");
+
+ /* coupe du champ de distance, au niveau de P2 */
+ {
+  const C = M.coupe, [n0, n1] = C.n, N = n0 * n1, S = 4;
+  const d = new Int16Array(BUF, C.o, N), Fc = new Int16Array(BUF, C.o + 4 * N, N), Fp = new Int16Array(BUF, C.o + 2 * N, N);
+  const cv = document.createElement("canvas"); cv.width = n1 * S; cv.height = n0 * S;
+  const cx = cv.getContext("2d"), im = cx.createImageData(cv.width, cv.height), px = im.data;
+  const J = M.jeu_mm, JE = M.jeu_mm + M.epaisseur_mm, tol = 0.06;
+  for (let y = 0; y < cv.height; y++) {
+   const a = (cv.height - 1 - y + 0.5) / cv.height * (n0 - 1);
+   for (let x = 0; x < cv.width; x++) {
+    const b = (x + 0.5) / cv.width * (n1 - 1);
+    const dv = ech(d, n0, n1, a, b), fc = ech(Fc, n0, n1, a, b), fp = ech(Fp, n0, n1, a, b);
+    let c;
+    if (dv < 0) c = [232, 220, 196];
+    else if (Math.abs(dv - J) < tol || Math.abs(dv - JE) < tol) c = [255, 255, 255];
+    else if (fc < 0) c = [62, 146, 214];
+    else if (fp < 0) c = [229, 87, 76];
+    else { const f = dv - Math.floor(dv); c = f < 0.08 ? [84, 108, 148] : [30, 45, 72]; }
+    const kk = 4 * (y * cv.width + x); px[kk] = c[0]; px[kk + 1] = c[1]; px[kk + 2] = c[2]; px[kk + 3] = 235;
+   }
+  }
+  cx.putImageData(im, 0, 0);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(C.coins.flat(), 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 0, 1, 1, 1, 1, 0], 2));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({map: tex, side: THREE.DoubleSide}));
+  scene.add(m); objet("coupe", [m], null);
+  etiquette("coupe", "coupe au niveau de P2", V(C.coins[1]).lerp(V(C.coins[2]), 0.5));
+ }
+
+ const ctrP = new THREE.Box3().setFromObject(mP).getCenter(new THREE.Vector3()), ctrD = new THREE.Box3().setFromObject(mD).getCenter(new THREE.Vector3());
+ const fp = V(M.retrait.proximale).normalize(), fd = V(M.retrait.distale).normalize();
+ etiquette("moities", "moitié proximale", ctrP.clone().addScaledVector(fp, 10).add(new THREE.Vector3(0, 14, 0)), gP, "b");
+ etiquette("moities", "moitié distale", ctrD.clone().addScaledVector(fd, 10).add(new THREE.Vector3(0, -2, 0)), gD, "b");
+ etiquette("ponts", "ponts sécables", new THREE.Box3().setFromObject(po).getCenter(new THREE.Vector3()).addScaledVector(V(M.face_appui), 6), scene, "b");
+ etiquette("outils", "fentes, dalle et trous retirés", new THREE.Box3().setFromObject(OBJ.outils.liste[0]).getCenter(new THREE.Vector3()).addScaledVector(V(M.face_appui), 22), scene, "r");
+ const oR = M.broches_apres.reduce((s, b) => s.add(V(b.direction)), new THREE.Vector3()).normalize().negate();
+ etiquette("reduction", "guide de réduction", new THREE.Box3().setFromObject(red).getCenter(new THREE.Vector3()).addScaledVector(oR, 12), gR, "v");
+
+ /* correction : x' = c + sδ + R_s (x − c) */
+ const Tm = M.correction.T_reel, m4 = new THREE.Matrix4().set(...Tm[0], ...Tm[1], ...Tm[2], 0, 0, 0, 1);
+ const qT = new THREE.Quaternion().setFromRotationMatrix(m4), q0 = new THREE.Quaternion();
+ const cC = V(M.correction.point), dC = cC.clone().applyMatrix4(m4).sub(cC);
+ const PAR = {corr: 0, retrait: 0, red: 0};
+ const premiere = (M.controles.ordre_retrait[0] || "distale") === "distale";
+ function poser() {
+  const q = new THREE.Quaternion().slerpQuaternions(q0, qT, PAR.corr);
+  distal.quaternion.copy(q);
+  distal.position.copy(cC).addScaledVector(dC, PAR.corr).sub(cC.clone().applyQuaternion(q));
+  const s1 = Math.min(Math.max(PAR.retrait * 2, 0), 1), s2 = Math.min(Math.max(PAR.retrait * 2 - 1, 0), 1);
+  gD.position.copy(fd).multiplyScalar(32 * (premiere ? s1 : s2));
+  gP.position.copy(fp).multiplyScalar(32 * (premiere ? s2 : s1));
+  gR.position.copy(oR).multiplyScalar(PAR.red);
+ }
+
+ /* opacités, couleurs, étiquettes, caméra */
+ function opacite(nom, a) {
+  const o = OBJ[nom]; o.op = a;
+  for (const x of o.liste) x.visible = a > 0.01;
+  for (const m of o.mats) {
+   m.opacity = a * (m.userData.base ?? 1);
+   const tr = m.opacity < 0.999;
+   if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
+   m.depthWrite = !tr || nom === "coupe";
+  }
+ }
+ const DIRS = (() => {
+  const f = V(M.face_appui).normalize(), h = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3().crossVectors(h, f).normalize();
+  const kk = k.clone(); if (kk.dot(s) < 0) kk.negate();
+  return {
+   face: f.clone().addScaledVector(s, 0.6).addScaledVector(h, 0.22).normalize(),
+   loin: f.clone().addScaledVector(s, 0.8).addScaledVector(h, 0.1).normalize(),
+   haut: h.clone().multiplyScalar(1.1).add(f).addScaledVector(s, 0.3).normalize(),
+   axe: kk.clone().addScaledVector(f, 0.35).normalize(),
+   dedans: f.clone().negate().addScaledVector(s, 0.7).addScaledVector(h, 0.15).normalize()
+  };
+ })();
+ let tw = null, anims = [], fondu = [], besoin = true;
+ function cadrer(e, instant) {
+  const b = new THREE.Box3();
+  scene.updateMatrixWorld(true);
+  for (const n of e.cam) for (const o of OBJ[n].liste) b.expandByObject(o);
+  const sph = b.getBoundingSphere(new THREE.Sphere());
+  const fov = cam.fov * Math.PI / 180, fh = 2 * Math.atan(Math.tan(fov / 2) * cam.aspect);
+  const dist = sph.radius * (e.marge || 1.08) / Math.sin(Math.min(fov, fh) / 2);
+  const p1 = sph.center.clone().addScaledVector(DIRS[e.dir || "face"], dist);
+  if (instant || reduit) { cam.position.copy(p1); ctl.target.copy(sph.center); tw = null; }
+  else tw = {t0: performance.now(), d: 900, p0: cam.position.clone(), c0: ctl.target.clone(), p1, c1: sph.center.clone()};
+  cam.near = Math.max(dist / 50, 0.5); cam.far = dist * 20; cam.updateProjectionMatrix();
+ }
+ function lancerAnims(e) {
+  const t = performance.now();
+  anims = (e.anim || []).map((a) => ({...a, t0: t + (reduit ? 0 : a.delai || 0)}));
+  for (const a of anims) PAR[a.p] = reduit ? a.a : a.de;
+  if (reduit) anims = [];
+  poser(); besoin = true;
+ }
+ function aller(i, instant = false) {
+  courante = Math.max(0, Math.min(ETAPES.length - 1, i));
+  const e = ETAPES[courante];
+  panneau(courante);
+  Object.assign(PAR, {corr: 0, retrait: 0, red: 0}, e.P || {});
+  const t = performance.now();
+  fondu = Object.keys(OBJ).map((n) => ({n, de: OBJ[n].op, a: (e.v || {})[n] || 0, t0: t}));
+  if (instant || reduit) { for (const f of fondu) opacite(f.n, f.a); fondu = []; }
+  for (const [n, o] of Object.entries(OBJ)) if (o.base) for (const m of o.mats) m.color.set(COUL[(e.coul || {})[n] || o.base]);
+  for (const [cle, l] of Object.entries(ETQ)) for (const o of l) o.visible = (e.l || []).includes(cle);
+  ctl.autoRotate = !!e.tourne && !reduit;
+  lancerAnims(e);
+  cadrer(e, instant);
+ }
+ const ease = (s) => s < 0.5 ? 2 * s * s : 1 - ((-2 * s + 2) ** 2) / 2;
+ function taille() {
+  const w = vue.clientWidth, h = vue.clientHeight;
+  rendu.setSize(w, h, false); lab.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); besoin = true;
+ }
+ const ro = new ResizeObserver(taille); ro.observe(vue); taille();
+ ctl.addEventListener("change", () => { besoin = true; });
+ ctl.addEventListener("start", () => { tw = null; });
+ function boucle(t) {
+  requestAnimationFrame(boucle);
+  let actif = false;
+  if (tw) {
+   const s = ease(Math.min(1, (t - tw.t0) / tw.d));
+   cam.position.lerpVectors(tw.p0, tw.p1, s); ctl.target.lerpVectors(tw.c0, tw.c1, s);
+   if (s >= 1) tw = null; actif = true;
+  }
+  if (fondu.length) {
+   for (const f of fondu) opacite(f.n, f.de + (f.a - f.de) * Math.min(1, (t - f.t0) / 450));
+   if (t - fondu[0].t0 > 450) fondu = [];
+   actif = true;
+  }
+  if (anims.length) {
+   for (const a of anims) { const s = ease(Math.min(1, Math.max(0, (t - a.t0) / a.duree))); PAR[a.p] = a.de + (a.a - a.de) * s; }
+   anims = anims.filter((a) => t - a.t0 < a.duree);
+   poser(); actif = true;
+  }
+  if (ctl.update()) actif = true;
+  if (actif || besoin) { rendu.render(scene, cam); lab.render(scene, cam); besoin = false; }
+ }
+ $("att").remove();
+ $("prec").onclick = () => aller(courante - 1);
+ $("suiv").onclick = () => aller(courante + 1);
+ $("rejouer").onclick = () => lancerAnims(ETAPES[courante]);
+ [...puces.children].forEach((b, i) => b.addEventListener("click", () => aller(i)));
+ document.addEventListener("keydown", (ev) => {
+  if (ev.target.closest && ev.target.closest("input, textarea, select")) return;
+  if (ev.key === "ArrowRight") aller(courante + 1);
+  else if (ev.key === "ArrowLeft") aller(courante - 1);
+ });
+ aller(0, true);
+ requestAnimationFrame(boucle);
+}
+demarrer().catch((err) => {
+ const a = $("att"); if (a) a.textContent = "La vue 3D n'a pas pu démarrer dans ce navigateur (" + err.message + "). Le texte des étapes reste lisible à droite.";
+ $("prec").onclick = () => { courante = Math.max(0, courante - 1); panneau(courante); };
+ $("suiv").onclick = () => { courante = Math.min(ETAPES.length - 1, courante + 1); panneau(courante); };
+ [...puces.children].forEach((b, i) => b.addEventListener("click", () => { courante = i; panneau(i); }));
+});
+}
+</script>
+</body>
+</html>

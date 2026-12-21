@@ -64,7 +64,7 @@ boite("reglages", XD, 110, LD, 90,
 boite("n_lien", XN, 115, LN, 80,
       "Lien entre les deux parties : la prescription est figée, la partie 2 ne change plus la planification.", S_NOTE)
 
-boite("abord", XL, 250, LL, 110, "La lame passe-t-elle<br>entre deux os ?<br>(fibula, ulna)", S_LOSANGE)
+boite("abord", XL, 250, LL, 110, "La lame passe-t-elle<br>entre deux os ?<br>(tibia et fibula)", S_LOSANGE)
 boite("refus", XD, 265, LD, 80,
       "Coin refusé (impossible à poser) :<br>alerte, autre type de coin conseillé<br>→ retour à la partie 1", S_ALERTE)
 
@@ -84,7 +84,7 @@ boite("vis", XD, 495, LD, 130,
 boite("n_broches", XN, 520, LN, 80,
       "Après la correction, les 4 broches deviennent parallèles, et seulement si la correction est la bonne. "
       "Deux broches par fragment bloquent sa rotation.", S_NOTE)
-boite("n_vis", XN, 1145, LN, 120,
+boite("n_vis", XN, 1025, LN, 120,
       "Vis de la plaque : chaque broche garde au moins la marge d'os avec chaque vis, le long de l'os corrigé. "
       "Valable même si la plaque se pose exactement sur le guide de réduction.", S_NOTE)
 
@@ -106,30 +106,27 @@ boite("plaque", XD, 930, LD, 80,
 boite("n_reduction", XN, 930, LN, 80,
       "Il maintient la correction ; seul le glissement le long des broches reste libre (tenu par le chirurgien).", S_NOTE)
 
-boite("pieces", XM, 1050, LM, 70,
-      "<b>Pièce selon le cas</b><br>guide de l'ulna (correction du radius)")
-
-boite("controles", XM, 1160, LM, 90,
+boite("controles", XM, 1040, LM, 90,
       "<b>Contrôles indépendants</b><br>jeu, appui, retrait le long des broches, os voisins, cartilage,<br>"
       "profondeurs, guide de réduction, broches loin des vis, STL étanches")
 
-boite("ok", XL, 1290, LL, 110, "Tous les contrôles<br>passent ?", S_LOSANGE)
-boite("pasimprimer", XD, 1305, LD, 80, "<b>NE PAS IMPRIMER</b><br>alerte avec la cause", S_ALERTE)
+boite("ok", XL, 1170, LL, 110, "Tous les contrôles<br>passent ?", S_LOSANGE)
+boite("pasimprimer", XD, 1185, LD, 80, "<b>NE PAS IMPRIMER</b><br>alerte avec la cause", S_ALERTE)
 
-boite("fichiers", XM, 1440, LM, 90,
+boite("fichiers", XM, 1320, LM, 90,
       "<b>Fichiers</b><br>guide_coupe.stl, guide_reduction.stl, os corrigé,<br>"
       "guide.json, plan 2D coté (A3), mode opératoire")
 
-boite("valide", XL, 1570, LL, 110, "Validation du<br>chirurgien ?", S_LOSANGE_CHIR)
-boite("modifier", XD, 1585, LD, 80,
+boite("valide", XL, 1450, LL, 110, "Validation du<br>chirurgien ?", S_LOSANGE_CHIR)
+boite("modifier", XD, 1465, LD, 80,
       "<b>Le chirurgien modifie</b><br>un réglage, ou revient à la partie 1 (type ou niveau de coupe)", S_CHIR)
 
-boite("impression", XM, 1720, LM, 80,
+boite("impression", XM, 1600, LM, 80,
       "<b>Impression 3D</b> (à faire)<br>coupons pour régler les jeux, puis PA12 ou résine stérilisable", S_AFAIRE)
-boite("essais", XD, 1720, LD, 80, "<b>Essais</b> (à faire)<br>sur os imprimé, puis au bloc après validation",
+boite("essais", XD, 1600, LD, 80, "<b>Essais</b> (à faire)<br>sur os imprimé, puis au bloc après validation",
       S_AFAIRE)
 
-boite("legende", XN, 1830, 1190, 40,
+boite("legende", XN, 1710, 1190, 40,
       "Blanc : calcul du logiciel.   Jaune : choix du chirurgien.   Rouge : alerte ou refus.   "
       "Bleu : remarque.   Pointillés : à faire.", S_TEXTE)
 
@@ -141,8 +138,7 @@ fleche("f3", "fentes", "broches", sortie=B, entree=H)
 fleche("f4", "broches", "place", sortie=B, entree=H)
 fleche("f5", "place", "coupe", "OUI", sortie=B, entree=H)
 fleche("f6", "coupe", "reduction", sortie=B, entree=H)
-fleche("f7", "reduction", "pieces", sortie=B, entree=H)
-fleche("f8", "pieces", "controles", sortie=B, entree=H)
+fleche("f7", "reduction", "controles", sortie=B, entree=H)
 fleche("f9", "controles", "ok", sortie=B, entree=H)
 fleche("f10", "ok", "fichiers", "OUI", sortie=B, entree=H)
 fleche("f11", "fichiers", "valide", sortie=B, entree=H)
@@ -156,7 +152,7 @@ fleche("b2", "place", "limite", "NON", sortie=D, entree=G)
 fleche("b3", "ok", "pasimprimer", "NON", sortie=D, entree=G)
 fleche("b4", "pasimprimer", "modifier", sortie=B, entree=H)
 fleche("b5", "valide", "modifier", "NON", sortie=D, entree=G)
-fleche("b6", "modifier", "reglages", sortie=D, entree=D, points=[(1250, 1625), (1250, 155)])
+fleche("b6", "modifier", "reglages", sortie=D, entree=D, points=[(1250, 1505), (1250, 155)])
 fleche("l1", "entrees", "reglages", style=S_LIEN, sortie=D, entree=G)
 fleche("l2", "reduction", "plaque", style=S_LIEN, sortie=D, entree=G)
 fleche("l3", "broches", "vis", style=S_LIEN, sortie=D, entree=G)

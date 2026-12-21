@@ -1,0 +1,341 @@
+% Software requirements specification of the PMD2 project CT-CORA3D (ECAM, Master in Health Engineering),
+% English version. Overleaf compiler: pdfLaTeX.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage[labelsep=colon]{caption}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+% no hyphenation at line ends
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em
+
+\definecolor{ecam}{RGB}{30,60,140}
+\titleformat{\section}{\Large\bfseries\color{ecam}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{ecam}}{\thesubsection}{0.6em}{}
+\setlist{itemsep=2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em plus 0.2em}
+\renewcommand{\arraystretch}{1.25}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small CT-CORA3D software requirements specification}
+\rhead{\small PMD2 project, ECAM}
+\cfoot{\thepage}
+
+\newcommand{\fichier}[1]{\texttt{\small #1}}
+\newcommand{\ligne}[3]{\textbf{#1} & #2 & #3 \\ \midrule}
+% page break if less than #1 is left at the bottom of the page (avoids a section title alone at the bottom)
+\newcommand{\reserver}[1]{\par\vskip 0pt plus #1\penalty-200\vskip 0pt plus -#1\relax}
+
+\begin{document}
+
+% ------------------------------------------------------------------ title page
+\begin{titlepage}
+  \centering
+  \includegraphics[width=0.38\textwidth]{images/logo_ecam.png}\par\vspace{2.2cm}
+  {\Huge\bfseries\color{ecam} Software requirements\\[4pt] specification\par}\vspace{0.6cm}
+  {\LARGE CT-CORA3D\par}\vspace{0.3cm}
+  {\large Planning software for osteotomies of the dog's hind limb:\\ architecture, technologies, data, security and
+   quality\par}
+  \vfill
+  {\large\bfseries Group\par}\vspace{0.2cm}
+  {\large Dorian Verstappen\\ Imane Bikass\\ Mohamed-Amine Ahmidouch\par}\vspace{1cm}
+  {\large PMD2 project, Master in Health Engineering\par}\vspace{0.2cm}
+  {\large ECAM Brussels Engineering School, academic year 2026-2027\par}\vspace{0.2cm}
+  {\large Version 1.4, 18 December 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ------------------------------------------------------------------ 1
+\section{Purpose of the document}
+
+This document describes the \textbf{software} requirements of CT-CORA3D: what it must run on, how it is built, which
+data it reads and produces, how it is secured and how its quality is checked. It complements the functional
+requirements specification, which describes what the software must do for the surgeon (plan an osteotomy of the femur
+or the tibia and design the surgical guides).
+
+% ------------------------------------------------------------------ 2
+\section{Overview of the software}
+
+CT-CORA3D is a \textbf{desktop application} that runs entirely on the user's computer, without Internet connection. It
+has two tabs:
+\begin{itemize}
+  \item \textbf{CT Segmentation}: reading the scan, separating and identifying the bones, 3D meshes;
+  \item \textbf{CORA Planning}: anatomical landmarks, measurement of the deformity, 3D planning of the correction, then
+        construction of the cutting and reduction guides.
+\end{itemize}
+
+The heavy computations (segmentation, guides) are done by a \textbf{local server} written in Python. The interface is a
+web page (HTML and JavaScript) shown in a window of the application; it talks to the server through HTTP requests that
+never leave the computer. The CORA planning computation itself runs in the interface (JavaScript), which makes the
+planning interactive.
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[node distance=0.7cm and 0.45cm, every node/.style={font=\small},
+      bloc/.style={draw=ecam, thick, rounded corners, fill=ecam!8, align=center, minimum height=1.1cm},
+      fichiers/.style={draw=gray!70, thick, rounded corners, fill=gray!10, align=center, minimum height=0.9cm},
+      fleche/.style={{Stealth}-{Stealth}, thick, ecam}, simple/.style={-{Stealth}, thick, ecam}]
+    \node[bloc, text width=13.2cm] (ui) {\textbf{Interface} (pywebview window, or browser)\\
+      CT Segmentation tab \quad\textbullet\quad CORA Planning tab (HTML, JavaScript, Three.js, CORA computation core)};
+    \node[bloc, text width=13.2cm, below=of ui] (srv) {\textbf{Local Python server} (\fichier{serveur.py}):
+      only listens to the address 127.0.0.1, runs the computations in the background and keeps a log};
+    \node[bloc, text width=4cm, minimum height=2.2cm, below=of srv, xshift=-4.6cm] (e15) {\textbf{Steps 1 to 5}\\ DICOM
+      reading, segmentation, identification, meshes, check};
+    \node[bloc, text width=4cm, minimum height=2.2cm, below=of srv] (e6) {\textbf{Step 6}\\ anatomical landmarks\\ and
+      angles};
+    \node[bloc, text width=4cm, minimum height=2.2cm, below=of srv, xshift=4.6cm] (e7) {\textbf{Step 7}\\ cutting and
+      reduction guides, 2D drawings};
+    \node[fichiers, text width=13.2cm, below=of e6] (f) {\textbf{Files on the computer}:
+      \fichier{dicom/} (scans, input) and \fichier{resultats/<series>/} (bones, landmarks, guides, drawings, reports)};
+    \draw[fleche] (ui) -- node[right, font=\footnotesize] {local HTTP requests (JSON, meshes)} (srv);
+    \draw[simple] (srv) -- (e15); \draw[simple] (srv) -- (e6); \draw[simple] (srv) -- (e7);
+    \draw[simple] (e15) -- (f); \draw[simple] (e6) -- (f); \draw[simple] (e7) -- (f);
+  \end{tikzpicture}
+  \caption{Architecture of the software.}
+  \label{fig:architecture}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{images/interface_cora.png}
+  \caption{CORA Planning tab, French interface (synthetic bone: femur, step 9 of 13). Left, the case and the strategy;
+  centre, the 3D view; right, the explanation of the step.}
+  \label{fig:interface}
+\end{figure}
+
+% ------------------------------------------------------------------ 3
+\section{Technical environment}
+
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Item} & \textbf{Choice} \\ \midrule
+Operating systems & macOS and Windows 10 or 11, with the same code \\
+Computation language & Python 3.10 or newer \\
+Interface languages & HTML, CSS, JavaScript; 3D display with Three.js (r170), embedded in the application \\
+Python libraries & numpy, scipy (computation); pydicom, SimpleITK (DICOM reading, segmentation); vtk, trimesh,
+  pyvista, manifold3d (meshes, Boolean operations); matplotlib, pillow (images, 2D drawings) \\
+2D drawings of the generic guide & CADCraft (computer-aided drafting software, DWG and DXF formats), driven by a
+  Python script (section~\ref{sec:plans}) \\
+Application window & pywebview (installed at the first start); otherwise, the default browser \\
+Server & \fichier{http.server} module of the Python standard library, address 127.0.0.1, free port chosen at
+  start-up \\
+Standalone application & PyInstaller (about 800 MB on Mac), no Python installation needed \\
+Recommended hardware & 8 GB of RAM at least, 16 GB recommended for large scans; 2 GB of disk for the application,
+  plus the space for the scans (from a few hundred MB to several GB per examination) and the results \\
+\bottomrule
+\end{tabularx}
+
+% ------------------------------------------------------------------ 4
+\section{Code organisation}
+
+Each step of the chain is a separate Python file, which can also be run alone from the command line.
+
+\begin{longtable}{@{}p{7cm}p{8.2cm}@{}}
+\toprule
+\textbf{File or folder} & \textbf{Role} \\ \midrule \endhead
+\fichier{application/serveur.py} & local server: makes the computations available to the interface and keeps the
+  log \\ \midrule
+\fichier{application/fenetre.py}, \fichier{ct\_cora3d\_app.py} & native window of the application; entry point of the
+  standalone application \\ \midrule
+\fichier{application/interface/ct/} & CT Segmentation tab \\ \midrule
+\fichier{application/interface/cora/index.html} & CORA Planning tab: a single file, assembled by
+  \fichier{code\_source/cora/build\_app.py} \\ \midrule
+\fichier{code\_source/cora/app/} & CORA computation core (\fichier{cora\_simple.js}) and interface modules \\ \midrule
+\fichier{code\_source/etape1\_lecture\_dicom.py} to \fichier{etape7\_guide.py} & one step of the chain per file, from
+  DICOM reading to the guides \\ \midrule
+\fichier{code\_source/dessin\_guide.py} & 2D drawing of the guide of a case, fitted to the bone (ISO conventions) \\ \midrule
+\fichier{documents/plan\_guide\_generique/} & 2D drawings of the generic guide (DWG, DXF, PDF) and the script that
+  draws them in CADCraft \\ \midrule
+\fichier{code\_source/parametres.py} & all the settings (thresholds, margins, guide dimensions) in one place \\ \midrule
+\fichier{exemples/} & greyhound series and demonstration guides (on GitHub, never modified) \\ \midrule
+\fichier{code\_source/lancer\_tout.py} & steps 1 to 6 in a single command, for all the series \\ \midrule
+\fichier{code\_source/tests/}, \fichier{code\_source/cora/tests/} & automatic tests \\ \midrule
+\fichier{application/lanceurs/} & Mac and Windows launchers, build of the standalone application \\
+\bottomrule
+\end{longtable}
+
+% ------------------------------------------------------------------ 5
+\section{Data and formats}
+
+\paragraph{Input.} One DICOM CT series per examination, placed in the \fichier{dicom/} folder. The user can also add
+named points to help the segmentation (\fichier{graines.json}).
+
+\paragraph{Outputs.} All the results of a series go into \fichier{resultats/<series>/}; those of a guide into a
+subfolder \fichier{guide\_<bone>\_<wedge>/}. This folder stays on the computer (it is not on GitHub).
+
+\paragraph{Examples.} The \fichier{exemples/} folder contains the greyhound series already segmented and demonstration
+guides. It is on GitHub and is never modified: at start-up, the application copies into \fichier{resultats/} the
+examples that are not there yet. The tests read \fichier{exemples/}, which does not change;
+\fichier{code\_source/refaire\_exemples.py} rebuilds the demonstration guides after a change.
+
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Format} & \textbf{Content} \\ \midrule
+STL & segmented bones and parts to print (cutting guide, reduction guide) \\
+NRRD, \fichier{.mrk.json} & segmentation volume and landmarks, readable in 3D Slicer \\
+JSON & summary of a series (\fichier{rapport.json}), landmarks and angles of a bone (\fichier{cora\_<bone>.json}),
+  correction prescription (\fichier{prescription.json}, format v2.2), checks of a guide (\fichier{guide.json}) \\
+BIN & meshes for the interface: number of vertices and triangles, then coordinates (float32) and indices (uint32) \\
+PNG, PDF, SVG & previews, images of the guides, dimensioned 2D drawings \\
+DWG, DXF & 2D drawings of the generic guide, editable in CADCraft or in other drafting software \\
+Markdown & readable report of a series (\fichier{rapport.md}) \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+Lengths are in millimetres and angles in degrees. Each bone is described in its own frame (X lateral, Y proximal,
+Z caudal); a 4~$\times$~4 matrix maps back to the scanner frame. A left limb is mirrored and treated like a right limb.
+
+% ------------------------------------------------------------------ 6
+\section{2D drawings of the generic guide}
+\label{sec:plans}
+
+All the guides are derived from the same parametric model, the \textbf{generic guide}. Its two 2D drawings (cutting
+guide and reduction guide) are in the functional requirements specification. This section only describes how they are
+produced. They are drawn in the computer-aided drafting software \textbf{CADCraft}, but they are not drawn by hand: a
+Python script takes the default values of the software, computes the geometry and sends the drawing commands to
+CADCraft. The drawings thus stay consistent with the code and can be redrawn at any time.
+
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Item} & \textbf{Choice} \\ \midrule
+Script & \fichier{documents/plan\_guide\_generique/script/plans\_generiques.py} (Python, with the shapely and pymupdf
+  libraries); English version: \fichier{plans\_generiques\_en.py} \\
+Control & CADCraft is started with its control server, which only listens to the address 127.0.0.1 and requires a
+  token; the script sends it commands in JSON format (layers, lines, hatches, dimensions, texts) \\
+Drawings & two separate files, without the bone: cutting guide (drawing CTC3D-GEN-01) and reduction guide (drawing
+  CTC3D-GEN-02) \\
+Layout & A3 sheet, scale 2:1, first angle projection, title block, parts list and parameter table \\
+Dimensions & true dimensions of the drafting software (scale factor 0.5): actual size, followed by the symbol of the
+  parameter in brackets \\
+Formats & DWG (working file), DXF (exchange with other software) and PDF (printing at 100~\%) \\
+Check & review of the PDF; 50~mm check bar on each drawing, to verify the scale after printing \\
+\bottomrule
+\end{tabularx}
+
+% ------------------------------------------------------------------ 7
+\reserver{9\baselineskip}
+\section{Non-functional requirements}
+
+\begin{longtable}{@{}p{1.2cm}p{4.2cm}p{9.8cm}@{}}
+\toprule
+\textbf{No.} & \textbf{Requirement} & \textbf{Criterion} \\ \midrule \endhead
+\ligne{NF1}{Offline}{The software works without Internet connection; all the interface libraries are embedded.}
+\ligne{NF2}{Portability}{The same code works on macOS and on Windows, including in folders whose path contains spaces
+  or accents.}
+\ligne{NF3}{Speed}{Segmentation of a series in less than 2 minutes; landmarks in less than 5 seconds per bone; new
+  planning in less than 3 seconds; guides in less than one minute.}
+\ligne{NF4}{Memory}{Works with 8 GB of RAM.}
+\ligne{NF5}{Robustness}{An unusable bone does not block the others; each error is explained to the user with a clear
+  message.}
+\ligne{NF6}{Traceability}{Each file produced states the program, its version and the date; each computation is
+  recorded in the log.}
+\ligne{NF7}{Reproducibility}{The same data and the same settings give the same results.}
+\ligne{NF8}{Maintainability}{Code commented in French, one step per file, settings grouped in
+  \fichier{parametres.py}, up-to-date documentation.}
+\ligne{NF9}{Usability}{Interface in French, explanation of each step, light and dark themes.}
+\ligne{NF10}{Local data}{The data stay on the computer: nothing is sent over the Internet (see
+  section~\ref{sec:securite}).}
+\bottomrule
+\end{longtable}
+
+% ------------------------------------------------------------------ 8
+\section{Security}
+\label{sec:securite}
+
+The software processes CT scans of dogs: these data do not fall under the rules that protect human medical data, so the
+software does not anonymise them. Security concerns the operation of the software:
+\begin{itemize}
+  \item The server only listens to the address 127.0.0.1: it cannot be reached from the network.
+  \item It only gives access to the files of the interface and of the results folder.
+  \item No data is sent over the Internet; there is no account and no password.
+  \item The GitHub repository of the project is public. The \fichier{.gitignore} file excludes the \fichier{dicom/}
+        folder, too large (about 17~GB), and the \fichier{resultats/} folder; the shared examples are in
+        \fichier{exemples/}.
+\end{itemize}
+
+% ------------------------------------------------------------------ 9
+\reserver{7\baselineskip}
+\section{Installation and deployment}
+
+\subsection{For the user}
+\begin{itemize}
+  \item \textbf{Mac}: double-click on the standalone application \fichier{CT-CORA3D.app}, or on the launcher, which
+        creates a Python environment for this computer at the first start.
+  \item \textbf{Windows}: double-click on \fichier{Lancer sur Windows.bat}, which prepares its environment in the same
+        way at the first start; the standalone Windows application is built on a Windows PC with
+        \fichier{creer\_app\_windows.bat}.
+\end{itemize}
+
+\subsection{For the developer}
+\begin{enumerate}
+  \item Clone the (public) GitHub repository and copy your own scans into \fichier{dicom/}.
+  \item Install Python 3.10 or newer, then the libraries of \fichier{application/requirements.txt}.
+  \item After a change to the CORA tab, reassemble the interface with \fichier{build\_app.py}.
+  \item After each change, run the tests again, then rebuild the standalone application.
+\end{enumerate}
+
+% ------------------------------------------------------------------ 10
+\section{Tests and validation}
+
+\begin{longtable}{@{}p{5cm}p{10.2cm}@{}}
+\toprule
+\textbf{Test} & \textbf{What it checks} \\ \midrule \endhead
+\fichier{test\_chaine.py} & the whole chain on a synthetic volume: reading, segmentation, names, watertight meshes,
+  surface accuracy \\ \midrule
+\fichier{test\_reperes.py} & automatic landmarks on the synthetic bone and on real bones (greyhound) \\ \midrule
+\fichier{test\_guide.py} & guides: clearance with the bone, watertightness, removal of both halves, reduction
+  guide \\ \midrule
+\fichier{test\_cas.mjs} & planning on the synthetic bone, with known deformities to recover \\ \midrule
+\fichier{test\_reel.mjs} & planning on segmented bones: angles, correction, parallel pins \\ \midrule
+\fichier{test\_parametres.py} & same guide parameters (default values and limits) in Python and in JavaScript \\ \midrule
+\fichier{campagne\_strategie.mjs} & 462 cases: surgical rules (side of the guide, approach, recommended wedge, two pins
+  per fragment) \\
+\bottomrule
+\end{longtable}
+
+Group rule: all the tests must pass before each push to GitHub.
+
+% ------------------------------------------------------------------ 11
+\section{Version control and documentation}
+
+\begin{itemize}
+  \item \textbf{Git and GitHub}: public repository, main branch \fichier{main}, one commit per consistent change,
+        commit messages in French.
+  \item \textbf{Mac and Windows}: the \fichier{.gitattributes} file sets the line endings of the scripts of both
+        systems.
+  \item \textbf{OneDrive}: the project folder is synchronised; we avoid working on two computers at the same time.
+  \item \textbf{Documentation}: \fichier{README.md} (overview, installation, tests), \fichier{code\_source/README.md}
+        (how each step works), \fichier{GROUPE.md} (group members) and the technical file in LaTeX.
+\end{itemize}
+
+% ------------------------------------------------------------------ 12
+\section{Limits and future work}
+
+\begin{itemize}
+  \item CT-CORA3D is a \textbf{research prototype}: it is not a certified medical device, and every planning must be
+        validated by a veterinarian.
+  \item This version handles the hind limb (femur, tibia); extension to other bones is a possible future step.
+  \item The standalone Windows application must be built on a Windows PC.
+\end{itemize}
+
+\end{document}
