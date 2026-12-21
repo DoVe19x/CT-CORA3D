@@ -3,7 +3,7 @@ rem ===========================================================================
 rem  creer_app_windows.bat - construit l'application AUTONOME CT-CORA3D pour Windows (double-clic).
 rem
 rem  Comme creer_app_autonome.sh sur macOS : Python et toutes les bibliotheques sont copies DANS l'application
-rem  (PyInstaller, environ 1 Go). Elle s'ouvre dans sa propre fenetre (moteur WebView2 d'Edge, present sur
+rem  (PyInstaller, environ 500 Mo). Elle s'ouvre dans sa propre fenetre (moteur WebView2 d'Edge, present sur
 rem  Windows 10 et 11), sans navigateur ni Python a installer, et peut etre copiee sur un autre PC Windows 64 bits.
 rem  Installation pour l'utilisateur seul (aucun droit administrateur) : %LOCALAPPDATA%\Programs\CT-CORA3D,
 rem  raccourcis dans le menu Demarrer et sur le Bureau. Resultats : dossier du projet tant qu'il existe, sinon

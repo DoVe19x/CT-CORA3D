@@ -42,7 +42,7 @@ serveur.py (Python) ──► code_source/etape1 … etape7 ──► CT-CORA3D/
 
 `lanceurs/creer_app_autonome.sh` construit `~/Applications/CT-CORA3D.app` avec PyInstaller (recette
 `lanceurs/ct_cora3d.spec`) : Python, toutes les bibliothèques (y compris pywebview), le programme et ses données
-(interface, icône, calibration des repères) sont dans le paquet (≈ 800 Mo). Construction hors OneDrive, dans
+(interface, icône, calibration des repères) sont dans le paquet (≈ 500 Mo). Construction hors OneDrive, dans
 `~/Library/Caches/CTCORA3D/` (environnement de construction et fichiers intermédiaires) ; ≈ 3 min.
 
 Windows : `lanceurs\creer_app_windows.bat` (double-clic) construit, avec la même recette, le dossier

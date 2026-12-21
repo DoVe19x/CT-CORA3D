@@ -18,7 +18,7 @@ set "REQ=%ICI%application\requirements.txt"
 set "LOCAL=%LOCALAPPDATA%\CTCORA3D\venv"
 rem verification rapide : les bibliotheques sont-elles installees ? (presence seulement, sans les charger : 0,02 s
 rem au lieu de plusieurs secondes ; le serveur les importe juste apres)
-set "MODULES=import importlib.util as u, sys; sys.exit(any(u.find_spec(m) is None for m in 'numpy scipy pydicom SimpleITK vtk trimesh pyvista matplotlib PIL manifold3d'.split()))"
+set "MODULES=import importlib.util as u, sys; sys.exit(any(u.find_spec(m) is None for m in 'numpy scipy pydicom SimpleITK vtk trimesh matplotlib PIL manifold3d'.split()))"
 set "PYTHONIOENCODING=utf-8"
 set "PYTHONUTF8=1"
 

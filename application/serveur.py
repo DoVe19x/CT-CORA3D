@@ -421,7 +421,11 @@ def executer(d):
     except Exception as exc:                             # message lisible pour l'interface, détail au journal
         with VERROU:
             TRAVAIL["journal"].extend(traceback.format_exc().splitlines()[-6:])
-        etat(etat="erreur", erreur=str(exc) or exc.__class__.__name__)
+        message = str(exc) or exc.__class__.__name__
+        if getattr(exc, "winerror", None) == 32:         # Windows : un fichier ouvert ailleurs ne peut pas être remplacé
+            message = (f"Le fichier « {Path(exc.filename or '?').name} » est ouvert dans un autre programme (trancheur, "
+                       "lecteur PDF…) : fermez-le, puis relancez le calcul.")
+        etat(etat="erreur", erreur=message)
 
 
 def boucle_calcul():
