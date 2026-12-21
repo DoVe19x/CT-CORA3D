@@ -23,5 +23,5 @@ SOFTWARE.
 Third-party components keep their own licenses:
 * Three.js (MIT): code_source/cora/vendor/LICENSE-three.txt
 * Archivo and JetBrains Mono fonts (SIL Open Font License 1.1):
-  code_source/cora/vendor/fonts/LICENSE-polices.txt
+  code_source/cora/vendor/fonts/LICENSE-fonts.txt
 * ECAM logo: property of ECAM Brussels Engineering School, used for this school project only.

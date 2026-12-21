@@ -1,15 +1,15 @@
 """
-vtk_leger.py — VTK « allégé » : seulement les classes dont le programme se sert.
+vtk_leger.py: “light” VTK, only the classes the program uses.
 
-Pourquoi : `import vtk` charge TOUTE la bibliothèque VTK (rendu, web, entrées-sorties…) : ≈ 2 s à chaque démarrage de
-l'application (mesuré : 2,2 s), pour une quinzaine de classes utilisées. Ce module les importe depuis leurs
-sous-modules `vtkmodules` (≈ 0,5 s). Usage, sans rien changer au reste du code :
+Why: `import vtk` loads the WHOLE VTK library (rendering, web, input-output…): ≈ 2 s at each start of the
+application (measured: 2.2 s), for about fifteen classes used. This module imports them from their
+`vtkmodules` submodules (≈ 0.5 s). Usage, without changing anything in the rest of the code:
 
     import vtk_leger as vtk
     fe = vtk.vtkFlyingEdges3D()
 
-Une classe VTK nouvellement utilisée doit être ajoutée ici (sinon : AttributeError explicite au premier essai).
-Les aperçus PNG en 3D n'utilisent pas VTK : moteur numpy de rendu_apercu.py (application autonome plus légère).
+A newly used VTK class must be added here (otherwise: explicit AttributeError at the first try).
+The 3D PNG previews do not use VTK: numpy engine of rendu_apercu.py (lighter standalone application).
 """
 from vtkmodules.util import numpy_support                                   # noqa: F401
 from vtkmodules.vtkCommonCore import vtkIdList, vtkPoints                     # noqa: F401

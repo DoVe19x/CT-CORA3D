@@ -1,8 +1,8 @@
-# Fins de ligne fixées quel que soit l'ordinateur (Mac ou Windows) qui fait le commit
+# Line endings fixed, whatever the computer (Mac or Windows) that makes the commit
 *.sh          text eol=lf
 *.applescript text eol=lf
 *.bat         text eol=crlf
-# Fichiers binaires : jamais convertis
+# Binary files: never converted
 *.png  binary
 *.icns binary
 *.ico  binary

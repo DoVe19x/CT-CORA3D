@@ -1,26 +1,26 @@
 """
-kit_impression.py : kit de démonstration à imprimer en 3D pour la présentation. Fémur du lévrier (vrai scanner) avec une
-déformité FICTIVE valgus + procurvatum, corrigée par un coin de fermeture.
+kit_impression.py: demonstration kit to be 3D printed for the presentation. Greyhound femur (real CT scan) with a
+SIMULATED valgus + procurvatum deformity, corrected by a closing wedge.
 
-Rôle    : planifie le cas avec le cœur de calcul JavaScript (comme l'onglet CORA et refaire_exemples.py), construit
-          les guides avec l'étape 7, puis prépare les pièces à imprimer :
-            os_1_fragment_proximal.stl   os déformé déjà coupé : fragment proximal (trous P1, P2)
-            os_2_coin.stl                coin d'os entre les deux traits de scie (amovible)
-            os_3_fragment_distal.stl     fragment distal (trous D1, D2)
-            guide_coupe.stl              guide de coupe (étape 7)
-            guide_reduction.stl          guide de réduction (étape 7)
-            broches_x4.stl               les 4 broches, imprimées à part
-          Les 3 morceaux forment UN seul os : coin en place, c'est l'os déformé (le guide de coupe s'y pose et les
-          broches passent de ses manchons dans les trous) ; coin retiré et fragment distal tourné jusqu'au contact,
-          c'est l'os corrigé (les 4 broches sont parallèles et le guide de réduction s'enfile dessus).
-          Les fragments sont coupés comme dans l'étape 7 (os_corrige) : chaque trait enlève l'épaisseur de la lame,
-          si bien que les fragments refermés tombent exactement sous le guide de réduction. Le coin reprend ces deux
-          épaisseurs de lame : remis en place, il redonne exactement l'os déformé, sous le guide de coupe.
-Réglages : imprimante à fil (FDM). Broches de 3 mm (des broches de 1,6 mm imprimées casseraient), trous des os et des
-          manchons à 3,4 mm (jeu de 0,4 mm), jeu de 0,5 mm entre l'os et la coque du guide. Ces réglages passent par
-          la planification : manchons et entraxe des broches s'y adaptent.
-Sorties : CT-CORA3D/Impression 3D/greyhound_fémur_déformé/ (dossier ignoré par git), avec apercu.png et LISEZ-MOI.txt
-Usage   : python kit_impression.py  (depuis code_source/ ; il faut node)
+Role    : plans the case with the JavaScript computation core (like the CORA tab and refaire_exemples.py), builds
+          the guides with step 7, then prepares the parts to print:
+            os_1_fragment_proximal.stl   deformed bone already cut: proximal fragment (holes P1, P2)
+            os_2_coin.stl                bone wedge between the two saw cuts (removable)
+            os_3_fragment_distal.stl     distal fragment (holes D1, D2)
+            guide_coupe.stl              cutting guide (step 7)
+            guide_reduction.stl          reduction guide (step 7)
+            broches_x4.stl               the 4 pins, printed separately
+          The 3 pieces form ONE bone: with the wedge in place, it is the deformed bone (the cutting guide sits on it and
+          the pins go from its sleeves into the holes); with the wedge removed and the distal fragment turned until contact,
+          it is the corrected bone (the 4 pins are parallel and the reduction guide slides onto them).
+          The fragments are cut as in step 7 (os_corrige): each cut removes the thickness of the blade,
+          so that the closed fragments fall exactly under the reduction guide. The wedge includes these two
+          blade thicknesses: put back in place, it gives exactly the deformed bone, under the cutting guide.
+Settings: filament printer (FDM). 3 mm pins (printed 1.6 mm pins would break), holes of the bones and
+          sleeves at 3.4 mm (0.4 mm clearance), 0.5 mm clearance between the bone and the shell of the guide. These settings
+          go through the planning: sleeves and pin spacing adapt to them.
+Outputs : CT-CORA3D/Impression 3D/greyhound_fémur_déformé/ (folder ignored by git), with apercu.png and README.txt
+Usage   : python kit_impression.py  (from code_source/; node is needed)
 """
 import json
 import functools
@@ -40,10 +40,10 @@ import rendu_apercu as RA
 from refaire_exemples import lire_bin
 
 SERIE, OS, CAS, COIN = "greyhound_hindlimb_hip_to_knee", "femur", "femur-valgus-procurvatum", "fermeture"
-REGLAGES = {"thetaF": 15, "thetaS": 10, "niveau": 0.62}   # angles projetés (°), apex à 62 % depuis proximal, sans torsion
-IMPRESSION = {"broche_mm": 3.0, "jeu_broche_mm": 0.4, "jeu_mm": 0.5}   # imprimante à fil
-DEPASSE_MM = 12.0          # longueur de broche qui dépasse au-dessus du manchon le plus haut (pour la saisir)
-SORTIE_MM = 3.0            # longueur de broche qui sort de l'os du côté opposé
+REGLAGES = {"thetaF": 15, "thetaS": 10, "niveau": 0.62}   # projected angles (°), apex at 62 % from proximal, no torsion
+IMPRESSION = {"broche_mm": 3.0, "jeu_broche_mm": 0.4, "jeu_mm": 0.5}   # filament printer
+DEPASSE_MM = 12.0          # length of pin that sticks out above the highest sleeve (to hold it)
+SORTIE_MM = 3.0            # length of pin that comes out of the bone on the opposite side
 DOSSIER = P.RACINE / "Impression 3D" / unicodedata.normalize("NFC", "greyhound_fémur_déformé")
 
 PLANIFIER_JS = r"""
@@ -70,27 +70,27 @@ if (P.articulaire) fs.writeFileSync(path.join(OUT, 'articulaire.u8'), Uint8Array
 
 
 def planifier(tmp):
-    """Planification (cœur JavaScript) : prescription.json, os.bin (os déformé), voisins, cartilage."""
+    """Planning (JavaScript core): prescription.json, os.bin (deformed bone), neighbours, cartilage."""
     node = shutil.which("node")
     if not node:
-        sys.exit("node est introuvable : il faut Node.js pour planifier le cas (cœur de calcul JavaScript)")
+        sys.exit("node not found: Node.js is needed to plan the case (JavaScript computation core)")
     (tmp / "planifier.mjs").write_text(PLANIFIER_JS, encoding="utf-8")
     cfg = {"serie": SERIE, "os": OS, "cas": CAS, "coin": COIN, "reglages": REGLAGES, "impression": IMPRESSION}
     r = subprocess.run([node, str(tmp / "planifier.mjs"), str(Path(__file__).resolve().parent), str(tmp), json.dumps(cfg)],
                        capture_output=True, text=True, encoding="utf-8")
     if r.returncode:
-        sys.exit(f"planification impossible : {r.stderr.strip()[-600:]}")
+        sys.exit(f"planning impossible: {r.stderr.strip()[-600:]}")
 
 
 def traverse(man, a, d):
-    """Abscisses (le long de la broche a + t·d) de l'entrée et de la sortie de l'os."""
+    """Abscissas (along the pin a + t·d) of the entry into and exit from the bone."""
     v, _ = E7.depuis_manifold(man ^ E7.cylindre_m(a, d, -80.0, 80.0, 0.3, 12))
     t = (v - a) @ d
     return float(t.min()), float(t.max())
 
 
 def broche_m(longueur, r, chanfrein=0.4):
-    """Broche couchée le long de X sur le plateau (z ≥ 0), bouts chanfreinés."""
+    """Pin lying along X on the build plate (z ≥ 0), chamfered ends."""
     c = chanfrein
     z = (m3d.Manifold.cylinder(c, r - c, r, 48)
          + m3d.Manifold.cylinder(longueur - 2 * c, r, r, 48).translate((0, 0, c))
@@ -99,8 +99,8 @@ def broche_m(longueur, r, chanfrein=0.4):
 
 
 def fr(x, n=1):
-    """Nombre écrit à la française (virgule décimale)."""
-    return f"{x:.{n}f}".replace(".", ",")
+    """Number written with a decimal point."""
+    return f"{x:.{n}f}"
 
 
 def union(liste):
@@ -120,7 +120,7 @@ def main():
 
     plans = [(np.array(p["point"], float), E7.unitaire(p["normale"])) for p in pr["plans_coupe"]]
     if len(plans) != 2:
-        sys.exit("coin de fermeture attendu (deux traits de scie)")
+        sys.exit("closing wedge expected (two saw cuts)")
     broches = E7.lire_broches(pr)
     with E7.parametres_du_cas(pr):
         T = E7.transformation_reelle(pr, plans)
@@ -130,14 +130,14 @@ def main():
     R = T[:3, :3]
     (p1, n1), (p2, n2) = plans
 
-    # fragments : même découpe que l'étape 7 (os_corrige), trait de scie compris
+    # fragments: same cutting as step 7 (os_corrige), saw kerf included
     man = E7.vers_manifold(v, f)
     prox = man.trim_by_plane(tuple(-n1), float(-n1 @ p1) + s2)
     dist = man.trim_by_plane(tuple(n2), float(n2 @ p2) + s2).trim_by_plane(tuple(n1), float(n1 @ p1) + s2)
-    # coin : entre les deux traits, épaisseur des deux lames comprise (remis en place, l'os déformé est complet)
+    # wedge: between the two cuts, thickness of both blades included (put back in place, the deformed bone is complete)
     coin = man.trim_by_plane(tuple(n1), float(n1 @ p1) - s2).trim_by_plane(tuple(-n2), float(-n2 @ p2) - s2)
 
-    # trous : le long de chaque broche, à travers tout l'os
+    # holes: along each pin, through the whole bone
     cyl = {b["nom"]: E7.cylindre_m(b["a"], b["d"], -60.0, 60.0, r_trou) for b in broches}
     trous_p = [cyl[b["nom"]] for b in broches if b["fragment"] == "proximal"]
     trous_d = [cyl[b["nom"]] for b in broches if b["fragment"] == "distal"]
@@ -145,7 +145,7 @@ def main():
     dist_t = dist - union(trous_d)
     coin_t = coin - union(trous_p + trous_d)
 
-    # broches après la correction (les distales suivent le fragment distal)
+    # pins after the correction (the distal ones follow the distal fragment)
     apres = [{**b, "a": E7.appliquer(T, b["a"]) if b["fragment"] == "distal" else b["a"],
               "d": R @ b["d"] if b["fragment"] == "distal" else b["d"]} for b in broches]
     dP = [b["d"] for b in broches if b["fragment"] == "proximal"]
@@ -154,9 +154,9 @@ def main():
     angle_avant = max(E7.angle_deg(a, b) for a in dP for b in dD)
     angle_apres = max(E7.angle_deg(a, b) for a in dP for b in dD_c)
 
-    # longueur des broches (la plus grande des deux, + DEPASSE_MM pour la saisir) :
-    #   guide de coupe : du haut du manchon à la pointe, 3 mm sous la corticale opposée (profondeur de forage max) ;
-    #   guide de réduction : traversée de l'os + SORTIE_MM + longueur hors de l'os qu'il demande (barre et manchons)
+    # length of the pins (the larger of the two, + DEPASSE_MM to hold it):
+    #   cutting guide: from the top of the sleeve to the tip, 3 mm below the opposite cortex (max drilling depth);
+    #   reduction guide: crossing of the bone + SORTIE_MM + length outside the bone that it needs (bar and sleeves)
     g = json.loads((e7 / "guide.json").read_text(encoding="utf-8"))
     forage = max(x["profondeur_forage_max_mm"] for x in g["guide_coupe"]["broches"])
     hors_os = g["guide_reduction"]["longueur_broche_hors_os_min_mm"]
@@ -166,12 +166,12 @@ def main():
     une = broche_m(longueur, r_broche)
     quatre = union([une.translate((0, 8.0 * i, 0)) for i in range(4)])
 
-    # écriture
+    # writing
     if DOSSIER.exists():
         shutil.rmtree(DOSSIER)
     DOSSIER.mkdir(parents=True)
-    pieces = [("os_1_fragment_proximal.stl", prox_t, "fragment proximal"), ("os_2_coin.stl", coin_t, "coin"),
-              ("os_3_fragment_distal.stl", dist_t, "fragment distal"), ("broches_x4.stl", quatre, "4 broches")]
+    pieces = [("os_1_fragment_proximal.stl", prox_t, "proximal fragment"), ("os_2_coin.stl", coin_t, "coin"),
+              ("os_3_fragment_distal.stl", dist_t, "distal fragment"), ("broches_x4.stl", quatre, "4 pins")]
     bilan = {}
     for nom, m_, titre in pieces:
         _m, vv, ff, ctl = E7.exporter(m_, DOSSIER / nom, titre)
@@ -184,8 +184,8 @@ def main():
     shutil.copy(tmp / "prescription.json", DOSSIER / "prescription.json")
     shutil.copy(e7 / "guide.json", DOSSIER / "guide.json")
 
-    # contrôles : les 3 morceaux ne se chevauchent pas et redonnent l'os déformé ; os refermé identique à l'os
-    # corrigé de l'étape 7 (aux trous près) ; coin non percé
+    # checks: the 3 pieces do not overlap and give back the deformed bone; closed bone identical to the
+    # corrected bone of step 7 (apart from the holes); wedge not drilled
     chevauchement = sum(float((x ^ y).volume()) for x, y in ((prox, coin), (coin, dist), (prox, dist)))
     manque = float(man.volume() - prox.volume() - coin.volume() - dist.volume())
     vol_ref = float(E7.vers_manifold(*lire_bin(e7 / "os_corrige.bin")).volume())
@@ -204,7 +204,7 @@ def main():
         "alertes_etape7": info["alertes"],
     }
 
-    # aperçu : os déformé + guide de coupe ; fragments écartés ; os corrigé + guide de réduction
+    # preview: deformed bone + cutting guide; separated fragments; corrected bone + reduction guide
     vg, fg = RA.lire_stl(DOSSIER / "guide_coupe.stl")
     vr, fr_ = RA.lire_stl(DOSSIER / "guide_reduction.stl")
     face = E7.unitaire(pr["guide"]["face_appui"])
@@ -212,7 +212,7 @@ def main():
     vue = RA.vue(face, haut)
 
     def tiges(liste, couleur="#2f6fb5"):
-        """Broches dessinées : même position le long de chaque broche (bout à SORTIE_MM sous l'os), repère au choix."""
+        """Drawn pins: same position along each pin (end SORTIE_MM below the bone), frame of your choice."""
         out = []
         for b, b0 in zip(liste, broches):
             t1 = traversees[b0["nom"]][1]
@@ -225,46 +225,46 @@ def main():
     dv, df = E7.depuis_manifold(dist_t)
     cv, cf = E7.depuis_manifold(coin_t)
     dcv = E7.appliquer(T, dv)
-    sorti = 30.0 * vue["x"]                                         # coin posé à côté (image seulement)
+    sorti = 30.0 * vue["x"]                                         # wedge placed beside (image only)
     W, H = 560, 900
     panneaux = [
-        ("1. Coin en place : os déformé + guide de coupe",
+        ("1. Wedge in place: deformed bone + cutting guide",
          RA.image([(p1v, p1f, os_c), (cv, cf, coin_c), (dv, df, os_c), (vg, fg, "#5fa8d3")] + tiges(broches), vue, W, H)),
-        ("2. Coin retiré : broches pas parallèles",
+        ("2. Wedge removed: pins not parallel",
          RA.image([(p1v, p1f, os_c), (cv + sorti, cf, coin_c), (dv, df, os_c)] + tiges(broches), vue, W, H)),
-        ("3. Fragment distal tourné : broches parallèles,\nguide de réduction enfilé",
+        ("3. Distal fragment rotated: pins parallel,\nreduction guide slid on",
          RA.image([(p1v, p1f, os_c), (dcv, df, os_c), (vr, fr_, "#5cb85c")] + tiges(apres), vue, W, H)),
     ]
     RA.assembler(DOSSIER / "apercu.png", panneaux, largeur_px=1700, hauteur_px=950)
 
-    lisez_moi = f"""Kit de démonstration CT-CORA3D : fémur de lévrier (vrai scanner), déformité FICTIVE valgus {REGLAGES['thetaF']}° + procurvatum {REGLAGES['thetaS']}°,
-corrigée par un coin de fermeture (règle {pr['strategie']['regle_paley']}, abord {pr['strategie']['abord']}). Fichier produit par code_source/kit_impression.py.
+    lisez_moi = f"""CT-CORA3D demonstration kit: greyhound femur (real CT scan), FICTITIOUS deformity valgus {REGLAGES['thetaF']}° + procurvatum {REGLAGES['thetaS']}°,
+corrected by a closing wedge (rule {pr['strategie']['regle_paley']}, {pr['strategie']['abord']} approach). File produced by code_source/kit_impression.py.
 
-Pièces (unités : mm)
-  os_1_fragment_proximal.stl   haut du fémur déformé, trous P1 et P2
-  os_2_coin.stl                coin amovible (épaisseur des deux traits de scie comprise)
-  os_3_fragment_distal.stl     bas du fémur, trous D1 et D2
-  guide_coupe.stl              guide de coupe (se pose sur l'os, coin en place)
-  guide_reduction.stl          guide de réduction (s'enfile sur les 4 broches, coin retiré et os refermé)
-  broches_x4.stl               les 4 broches Ø {fr(2 * r_broche)} mm × {longueur:.0f} mm
-  apercu.png                   les 3 étapes de la démonstration
-  Les 3 morceaux os_1, os_2, os_3 forment UN seul os : imprimez-les dans la même couleur, ou le coin en rouge.
+Parts (units: mm)
+  os_1_fragment_proximal.stl   top of the deformed femur, holes P1 and P2
+  os_2_coin.stl                removable wedge (thickness of the two saw cuts included)
+  os_3_fragment_distal.stl     bottom of the femur, holes D1 and D2
+  guide_coupe.stl              cutting guide (sits on the bone, wedge in place)
+  guide_reduction.stl          reduction guide (slides onto the 4 pins, wedge removed and bone closed)
+  broches_x4.stl               the 4 pins Ø {fr(2 * r_broche)} mm × {longueur:.0f} mm
+  apercu.png                   the 3 steps of the demonstration
+  The 3 pieces os_1, os_2, os_3 form ONE single bone: print them in the same colour, or the wedge in red.
 
-Réglages (imprimante à fil)
-  broches Ø {fr(2 * r_broche)} mm ; trous des os et des manchons Ø {fr(2 * r_trou)} mm ; jeu os/coque {fr(IMPRESSION['jeu_mm'])} mm.
-  Os : PLA, couches de 0,2 mm, remplissage 15 %, supports. Coin : à plat sur sa grande face.
-  Broches : couchées, remplissage 100 %. Si une broche force : repercer le trou à {fr(2 * r_trou)} mm.
+Settings (filament printer)
+  pins Ø {fr(2 * r_broche)} mm; holes of the bones and sleeves Ø {fr(2 * r_trou)} mm; bone/shell clearance {fr(IMPRESSION['jeu_mm'])} mm.
+  Bones: PLA, 0.2 mm layers, 15 % infill, supports. Wedge: flat on its large face.
+  Pins: lying down, 100 % infill. If a pin is tight: drill the hole again at {fr(2 * r_trou)} mm.
 
-Démonstration
-  1. Coin en place, les 3 morceaux tenus ensemble : c'est l'os déformé. Poser le guide de coupe, enfiler les 4 broches
-     dans les manchons jusque dans l'os : elles ne sont pas parallèles (jusqu'à {angle_avant:.0f}° entre une proximale
-     et une distale).
-  2. Retirer les broches et le guide de coupe, remettre les broches dans les trous de l'os, puis retirer le coin.
-  3. Tourner le fragment distal jusqu'au contact avec le fragment proximal : les 4 broches deviennent parallèles
-     ({fr(angle_apres, 2)}°) et le guide de réduction s'enfile dessus.
-  4. Pour recommencer : remettre le coin.
+Demonstration
+  1. Wedge in place, the 3 pieces held together: this is the deformed bone. Fit the cutting guide, push the 4 pins
+     through the sleeves into the bone: they are not parallel (up to {angle_avant:.0f}° between a proximal
+     and a distal one).
+  2. Remove the pins and the cutting guide, put the pins back in the holes of the bone, then remove the wedge.
+  3. Rotate the distal fragment until it touches the proximal fragment: the 4 pins become parallel
+     ({fr(angle_apres, 2)}°) and the reduction guide slides onto them.
+  4. To start again: put the wedge back.
 """
-    (DOSSIER / "LISEZ-MOI.txt").write_text(lisez_moi, encoding="utf-8")
+    (DOSSIER / "README.txt").write_text(lisez_moi, encoding="utf-8")
     shutil.rmtree(tmp, ignore_errors=True)
     print(json.dumps({"dossier": str(DOSSIER), "pieces": bilan, "controles": controles}, ensure_ascii=False, indent=1))
 

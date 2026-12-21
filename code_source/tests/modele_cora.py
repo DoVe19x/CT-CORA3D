@@ -1,11 +1,11 @@
 """
-modele_cora.py — lit le modèle osseux procédural de CORA 3D (code_source/cora/build/bones_pack.*) depuis Python.
+modele_cora.py: reads the procedural bone model of CORA 3D (code_source/cora/build/bones_pack.*) from Python.
 
-Rôle    : fournir aux tests des os dont les repères anatomiques sont connus exactement (fémur, tibia, fibula du
-          modèle synthétique, membre droit, repère X latéral, Y proximal, Z caudal), pour vérifier la détection
-          automatique des repères (etape6_reperes.py).
-Entrées : cora/build/bones_pack.json et bones_pack.bin.gz (même décodage que loadBones() de l'application).
-Sorties : dictionnaire {os: (sommets float64 (n, 3), triangles int (m, 3))} et repères {os: {nom: [x, y, z]}}.
+Role    : gives the tests bones whose anatomical landmarks are known exactly (femur, tibia, fibula of the
+          synthetic model, right limb, frame X lateral, Y proximal, Z caudal), to check the automatic
+          detection of the landmarks (etape6_reperes.py).
+Inputs  : cora/build/bones_pack.json and bones_pack.bin.gz (same decoding as loadBones() of the application).
+Outputs : dictionary {bone: (vertices float64 (n, 3), triangles int (m, 3))} and landmarks {bone: {name: [x, y, z]}}.
 """
 import gzip
 import json

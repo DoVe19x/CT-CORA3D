@@ -1,4 +1,4 @@
-// Point d'entrée du paquet Three.js embarqué (regroupé par esbuild en un seul script).
+// Entry point of the embedded Three.js bundle (packed by esbuild into a single script).
 export * as THREE from 'three';
 export { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 export { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';

@@ -1,22 +1,22 @@
 // =============================================================================
-// test_reel.mjs — planification CORA sur les os segmentés (fémur, tibia, radius du CT)
+// test_reel.mjs: CORA planning on the segmented bones (femur, tibia, radius of the CT)
 // -----------------------------------------------------------------------------
-// Lit exemples/<série>/ (ou le dossier donné) : cora_<os>.json et cora_<os>.bin (écrits par etape6_reperes.py) et vérifie :
-//   1. l'os tel quel, référence « valeurs normales » : planification sans erreur, angles comparés aux normes ;
-//   2. déformités de test sur l'os réel (6 cas : varus / valgus × aucun / procurvatum / recurvatum), référence =
-//      l'os avant déformité (membre controlatéral idéal) : θ, F, S retrouvés, angles post-opératoires = normaux,
-//      angle et translation résiduels nuls, broches parallèles après correction, prescription complète ;
-//   3. mêmes déformités, référence « valeurs normales » : θ retrouvé à l'écart naturel de l'os près ; fémur : CORA
-//      au niveau de l'apex (règle « une seule angulation ») ;
-//   4. matrice os -> scanner de la prescription : redonne les repères dans le repère du scanner ;
-//   5. radius (patte avant, chien A : déformé des deux côtés) : coin de fermeture faisable, broches valables, torsion
-//      ramenée à la normale, sans angle ni translation résiduels, et après correction LDRA, CdDRA et procurvatum dans les
-//      normes (± 2 écarts-types) : c'est la cible de la méthode (axe distal construit depuis la surface carpienne).
-//      Les résultats du chien A ne sont pas dans le dépôt : sans eux, cette partie est sautée. Les déformités de test
-//      (2, 3 et torsion) supposent un os sain : elles ne s'appliquent pas à ces radius déjà arqués de 30° (un axe droit
-//      y sort de l'os, le CORA tomberait hors de la section).
+// Reads exemples/<series>/ (or the folder given): cora_<bone>.json and cora_<bone>.bin (written by etape6_reperes.py) and checks:
+//   1. the bone as is, reference “normal values”: planning without error, angles compared with the norms;
+//   2. test deformities on the real bone (6 cases: varus / valgus × none / procurvatum / recurvatum), reference =
+//      the bone before deformity (ideal contralateral limb): θ, F, S recovered, postoperative angles = normal,
+//      zero residual angle and translation, pins parallel after correction, complete prescription;
+//   3. same deformities, reference “normal values”: θ recovered within the natural difference of the bone; femur: CORA
+//      at the level of the apex (rule “a single angulation”);
+//   4. matrix bone -> scanner of the prescription: gives back the landmarks in the scanner frame;
+//   5. radius (front limb, dog A: deformed on both sides): closing wedge feasible, valid pins, torsion
+//      brought back to normal, without residual angle or translation, and after correction LDRA, CdDRA and procurvatum
+//      within the norms (± 2 standard deviations): this is the target of the method (distal axis built from the carpal
+//      surface). The results of dog A are not in the repository: without them, this part is skipped. The test deformities
+//      (2, 3 and torsion) assume a healthy bone: they do not apply to these radii already bowed by 30° (a straight axis
+//      leaves the bone there, the CORA would fall outside the section).
 //
-// Usage : node tests/test_reel.mjs [dossier]   (défaut : ../../exemples ; resultats/ pour vos propres séries)
+// Usage: node tests/test_reel.mjs [folder]   (default: ../../exemples; resultats/ for your own series)
 // =============================================================================
 import fs from 'fs';
 import zlib from 'zlib';
@@ -29,7 +29,7 @@ const RES = path.resolve(process.argv[2] || path.join(ROOT, '..', '..', 'exemple
 let echecs = 0;
 const V3n = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); };
 const angDeg = (a, b) => Math.acos(Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) * 180 / Math.PI;
-const ok = (cond, txt) => { console.log(`${cond ? '  ok    ' : '  ÉCHEC  '}${txt}`); if (!cond) echecs++; };
+const ok = (cond, txt) => { console.log(`${cond ? '  ok    ' : '  FAIL   '}${txt}`); if (!cond) echecs++; };
 
 function lireBin(f) {
   const b = fs.readFileSync(f);
@@ -37,7 +37,7 @@ function lireBin(f) {
   const [nv, nf] = new Uint32Array(ab, 0, 2);
   return { pos: new Float32Array(ab, 8, nv * 3).slice(), idx: new Uint32Array(ab, 8 + nv * 12, nf * 3).slice() };
 }
-// gabarit du fémur : os sain du modèle synthétique
+// template of the femur: healthy bone of the synthetic model
 function modeleFictif() {
   const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'build/bones_pack.json'), 'utf8'));
   const raw = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'build/bones_pack.bin.gz')));
@@ -54,7 +54,7 @@ function modeleFictif() {
   return { meta, bones };
 }
 const GABARIT = C.gabaritFemur(modeleFictif());
-console.log(`Gabarit du fémur (modèle sain) : l'axe anatomique coupe la JOL distale à ${(GABARIT.fF * 100).toFixed(1)} % (face), ${(GABARIT.fS * 100).toFixed(1)} % (profil)`);
+console.log(`Template of the femur (healthy model): the anatomical axis crosses the distal JOL at ${(GABARIT.fF * 100).toFixed(1)} % (front), ${(GABARIT.fS * 100).toFixed(1)} % (side)`);
 
 const series = fs.existsSync(RES) ? fs.readdirSync(RES).filter((d) => fs.statSync(path.join(RES, d)).isDirectory()) : [];
 let nbOs = 0;
@@ -65,59 +65,59 @@ for (const serie of series) {
     if (!fs.existsSync(fj)) continue;
     const json = JSON.parse(fs.readFileSync(fj, 'utf8'));
     const bone = json.os;
-    if (!json.complet) { console.log(`\n${serie} / ${bone} : non analysé (${json.raison})`); continue; }
+    if (!json.complet) { console.log(`\n${serie} / ${bone}: not analysed (${json.raison})`); continue; }
     nbOs++;
     const meshes = {};
     for (const [n, f] of Object.entries(json.maillages)) meshes[n] = lireBin(path.join(RES, serie, f));
     let model;
-    try { model = C.modeleReel(json, meshes); } catch (e) { console.log(`\n${serie} / ${nomFichier.slice(5, -5)} : ignoré (${e.message})`); continue; }
+    try { model = C.modeleReel(json, meshes); } catch (e) { console.log(`\n${serie} / ${nomFichier.slice(5, -5)}: ignored (${e.message})`); continue; }
     const normales = { type: 'normales', valeurs: Object.fromEntries(Object.entries(json.normales).map(([k, x]) => [k, x.valeur])),
       sd: Object.fromEntries(Object.entries(json.normales).map(([k, x]) => [k, x.sd])), gabarit: GABARIT };
-    console.log(`\n${serie} / ${nomFichier.slice(5, -5)} (membre ${json.cote}${json.miroir ? ', mis en miroir' : ''}, ${json.longueur_mm} mm, maillage ${meshes[bone].idx.length / 3} triangles)`);
+    console.log(`\n${serie} / ${nomFichier.slice(5, -5)} (${json.cote === 'gauche' ? 'left' : 'right'} limb${json.miroir ? ', mirrored' : ''}, ${json.longueur_mm} mm, mesh ${meshes[bone].idx.length / 3} triangles)`);
 
-    // 1. os tel quel
+    // 1. bone as is
     const t0 = Date.now();
-    const P0 = C.planifier(model, C.casDe(`${bone}-varus-aucun`), { sansDeformite: true, reference: normales });
+    const P0 = C.planifier(model, C.casDe(`${bone}-varus-none`), { sansDeformite: true, reference: normales });
     const cles = [...C.CLES[bone].F, ...C.CLES[bone].S];
-    console.log(`   tel quel (${Date.now() - t0} ms) : ` + cles.map((k) => `${k} ${P0.mesures.pre[k].toFixed(1)}° (normal ${P0.mesures.normal[k].toFixed(1)})`).join(', '));
-    ok(cles.every((k) => Number.isFinite(P0.mesures.pre[k])), 'angles mesurés finis');
-    if (bone !== 'radius') ok(P0.anomalies.length === 0, `angles dans les normes (± 2 écarts-types)${P0.anomalies.length ? ' — hors normes : ' + P0.anomalies.join(', ') : ''}`);
+    console.log(`   as is (${Date.now() - t0} ms): ` + cles.map((k) => `${k} ${P0.mesures.pre[k].toFixed(1)}° (normal ${P0.mesures.normal[k].toFixed(1)})`).join(', '));
+    ok(cles.every((k) => Number.isFinite(P0.mesures.pre[k])), 'measured angles finite');
+    if (bone !== 'radius') ok(P0.anomalies.length === 0, `angles within the norms (± 2 standard deviations)${P0.anomalies.length ? ', outside the norms: ' + P0.anomalies.join(', ') : ''}`);
     else {
-      // 5. radius déformé (chien A) : la correction planifiée ramène l'os aux normes
+      // 5. deformed radius (dog A): the planned correction brings the bone back within the norms
       const O = P0.osteo.fermeture;
-      ok(P0.osteoPossible && O && O.faisable && O.placementBroches.ok, `radius : coin de fermeture faisable (abord ${O?.abord}), broches valables ; hors normes avant : ${P0.anomalies.join(', ') || 'aucun'}`);
+      ok(P0.osteoPossible && O && O.faisable && O.placementBroches.ok, `radius: closing wedge possible (${O?.abord} approach), valid pins; outside the norms before: ${P0.anomalies.join(', ') || 'none'}`);
       if (O) {
         const N = P0.mesures.normal, sd = P0.sdRef;
         const dans = ['LDRA', 'CdDRA', 'procurvatum'].map((k) => [k, O.post[k], Math.abs(O.post[k] - N[k]) <= 2 * sd[k]]);
-        ok(dans.every((x) => x[2]), `radius : après correction ${dans.map(([k, x]) => `${k} ${x.toFixed(1)}°`).join(', ')} dans les normes`);
+        ok(dans.every((x) => x[2]), `radius: after correction ${dans.map(([k, x]) => `${k} ${x.toFixed(1)}°`).join(', ')} within the norms`);
         ok(Math.abs(O.torsionApres - P0.torsion.normale.m) < 0.1 && O.residuel < 0.01,
-          `radius : torsion ${P0.torsion.avant.toFixed(1)}° → ${O.torsionApres.toFixed(2)}° (dérotation ${O.derotation.toFixed(1)}°), résiduel ${O.residuel.toFixed(4)}°`);
-        // fragments réalignés : la dérotation tourne autour de la ligne centrale réelle de l'os à la coupe (l'axe distal
-        // construit ne passe pas par l'os) : après correction, le milieu de la face distale tombe en face du milieu de la
-        // face proximale (règle 1, sans translation à l'ostéotomie) ; l'axe construit se décale un peu (signalé, < 1/3 de
-        // la largeur de l'os)
+          `radius: torsion ${P0.torsion.avant.toFixed(1)}° → ${O.torsionApres.toFixed(2)}° (derotation ${O.derotation.toFixed(1)}°), residual ${O.residuel.toFixed(4)}°`);
+        // realigned fragments: the derotation turns around the real centre line of the bone at the cut (the distal axis
+        // built does not pass through the bone): after the correction, the middle of the distal face faces the middle of
+        // the proximal face (rule 1, without translation at the osteotomy); the axis built shifts a little (reported, < 1/3
+        // of the width of the bone)
         const mesh = meshes[bone], pl1 = O.plans[0], pl2 = O.plans[O.plans.length - 1], lg = O.sectionCoupe.largeur;
         const m1 = C.milieuSection(mesh.pos, mesh.idx, pl1.p, pl1.n, P0.bis.c, 2 * lg);
         const m2 = C.RT.apply(O.T, C.milieuSection(mesh.pos, mesh.idx, pl2.p, pl2.n, P0.bis.c, 2 * lg));
         const dm = C.V.sub(m2, m1), n1 = C.V.norm(pl1.n), ecart = C.V.len(C.V.perp(dm, n1));
         ok(O.regle !== 1 || (ecart < 1.0 && O.decalage < lg / 3),
-          `radius : fragments en face l'un de l'autre après correction (milieux des faces à ${ecart.toFixed(2)} mm, règle ${O.regle}) ; translation entre les axes ${O.decalage.toFixed(2)} mm (largeur ${lg.toFixed(1)} mm)`);
+          `radius: fragments facing each other after correction (centres of the faces ${ecart.toFixed(2)} mm apart, rule ${O.regle}); translation between the axes ${O.decalage.toFixed(2)} mm (width ${lg.toFixed(1)} mm)`);
         const dirs = O.brochesApres.map((bb) => V3n(bb.dir));
-        ok(Math.max(...dirs.map((d) => angDeg(d, dirs[0]))) < 1e-4, 'radius : les 4 broches parallèles après correction');   // (10⁻⁴ ° : bruit d'arrondi de acos près de 1)
-        // 2e os : l'ulna, coupée à son propre niveau (automatique), son bout distal suit le radius
+        ok(Math.max(...dirs.map((d) => angDeg(d, dirs[0]))) < 1e-4, 'radius: the 4 pins parallel after correction');   // (10⁻⁴ °: rounding noise of acos close to 1)
+        // 2nd bone: the ulna, cut at its own level (automatic), its distal end follows the radius
         if (meshes.ulna) {
           let U = null, err = null;
           try { U = C.planifierUlna(model, P0, 'fermeture', { niveau: null }); } catch (e) { err = e.message; }
           const pr = U ? C.prescriptionUlna(P0, 'fermeture', U) : null;
           ok(!!U && U.ok && pr.plans_coupe.length === 1 && pr.broches.length === 4 && pr.guide_reduction === false && pr.premier_os?.os === 'radius',
-            U ? `ulna (2e os) : coupe à ${U.niveau} mm du niveau du radius (${(100 * U.fraction).toFixed(0)} % de l'ulna), broches placées (β ${U.beta}°), bouts écartés de ${U.ecartApres.toFixed(1)} mm après correction` : `ulna (2e os) : ${err}`);
+            U ? `ulna (2nd bone): cut ${U.niveau} mm from the level of the radius (${(100 * U.fraction).toFixed(0)} % of the ulna), pins placed (β ${U.beta}°), ends ${U.ecartApres.toFixed(1)} mm apart after correction` : `ulna (2nd bone): ${err}`);
         }
       }
     }
-    console.log(`   θ entre les axes ${P0.theta.toFixed(2)}° (F ${P0.Fm.toFixed(2)}°, S ${P0.Sm.toFixed(2)}°), CORA ${P0.coraDansOs ? 'dans l\'os' : 'hors de l\'os'}, ostéotomie ${P0.osteoPossible ? 'calculable' : 'non calculée'}`);
-    ok(Number.isFinite(P0.theta) && Number.isFinite(P0.coraC[0]) && Number.isFinite(P0.section.largeur), 'planification sans valeur non définie');
+    console.log(`   θ between the axes ${P0.theta.toFixed(2)}° (F ${P0.Fm.toFixed(2)}°, S ${P0.Sm.toFixed(2)}°), CORA ${P0.coraDansOs ? 'inside the bone' : 'outside the bone'}, osteotomy ${P0.osteoPossible ? 'computable' : 'not computed'}`);
+    ok(Number.isFinite(P0.theta) && Number.isFinite(P0.coraC[0]) && Number.isFinite(P0.section.largeur), 'planning without undefined value');
 
-    // 4. matrice os -> scanner
+    // 4. matrix bone -> scanner
     if (P0.osteoPossible) {
       const pr = C.prescription(P0, 'fermeture');
       const M = pr.os_segmente.repere_scanner.os_vers_scanner;
@@ -126,12 +126,12 @@ for (const serie of series) {
         const q = [0, 1, 2].map((i) => M[i][0] * p[0] + M[i][1] * p[1] + M[i][2] * p[2] + M[i][3]);
         e = Math.max(e, Math.hypot(...q.map((x, i) => x - json.reperes_scanner[k][i])));
       }
-      ok(e < 0.01, `matrice os → scanner de la prescription (écart max ${e.toFixed(4)} mm, déterminant ${pr.os_segmente.repere_scanner.determinant})`);
+      ok(e < 0.01, `bone → scanner matrix of the prescription (max difference ${e.toFixed(4)} mm, determinant ${pr.os_segmente.repere_scanner.determinant})`);
     }
 
-    if (bone === 'radius') continue;      // radius du chien A : déjà déformés, pas de déformité de test (voir en-tête)
+    if (bone === 'radius') continue;      // radius of dog A: already deformed, no test deformity (see header)
 
-    // 2. et 3. déformités de test
+    // 2. and 3. test deformities
     let pireTheta = 0, pirePost = 0, pireRes = 0, pireTrans = 0, pireBroches = 0, pireNorm = 0, pireNiveau = 0;
     for (const frontal of C.FRONTAL) for (const sagittal of C.SAGITTAL) {
       const cas = C.casDe(`${bone}-${frontal}-${sagittal}`);
@@ -139,31 +139,31 @@ for (const serie of series) {
       const v = P.validation;
       pireTheta = Math.max(pireTheta, Math.abs(v.ecartTheta));
       ok(P.osteoPossible && P.typeF === frontal && P.typeS === sagittal && Math.abs(P.Fm) > 0 && Math.abs(v.ecartTheta) < 0.05,
-        `${cas.titre} (réf. os avant déformité) : θ ${P.theta.toFixed(2)}° pour ${v.thetaVrai.toFixed(2)}°, F ${Math.abs(P.Fm).toFixed(2)}° (vrai ${Math.abs(v.FProjVrai).toFixed(2)}), S ${Math.abs(P.Sm).toFixed(2)}° (vrai ${Math.abs(v.SProjVrai).toFixed(2)})`);
+        `${cas.titre} (ref. bone before deformity): θ ${P.theta.toFixed(2)}° for ${v.thetaVrai.toFixed(2)}°, F ${Math.abs(P.Fm).toFixed(2)}° (true ${Math.abs(v.FProjVrai).toFixed(2)}), S ${Math.abs(P.Sm).toFixed(2)}° (true ${Math.abs(v.SProjVrai).toFixed(2)})`);
       for (const kind of ['fermeture', 'ouverture']) {
         const O = P.osteo[kind];
-        if (!O) { ok(false, `${cas.titre} : pas de ${kind} calculé`); continue; }
+        if (!O) { ok(false, `${cas.titre}: no ${kind} computed`); continue; }
         pirePost = Math.max(pirePost, ...cles.map((k) => Math.abs(O.post[k] - P.mesures.normal[k])));
         pireRes = Math.max(pireRes, O.residuel); pireTrans = Math.max(pireTrans, O.decalage);
         const dirsApres = O.brochesApres.map((bb) => V3n(bb.dir));
         pireBroches = Math.max(pireBroches, ...dirsApres.map((dd) => angDeg(dd, dirsApres[0])));
         const pr = C.prescription(P, kind);
-        if (!(pr.plans_coupe.length === (kind === 'fermeture' ? 2 : 1) && pr.broches.length === 2 && pr.os_segmente && pr.verite_terrain)) ok(false, `prescription ${kind} incomplète`);
+        if (!(pr.plans_coupe.length === (kind === 'fermeture' ? 2 : 1) && pr.broches.length === 2 && pr.os_segmente && pr.verite_terrain)) ok(false, `incomplete ${kind} prescription`);
       }
       const Pn = C.planifier(model, cas, { reference: normales });
       pireNorm = Math.max(pireNorm, Math.abs(Pn.validation.ecartTheta));
       if (bone === 'femur' && Pn.coraDansOs) pireNiveau = Math.max(pireNiveau, Math.abs(Pn.validation.niveauCORA - Pn.validation.niveauApex));
     }
-    ok(pireTheta < 0.05, `θ retrouvé (réf. os avant déformité) : écart max ${pireTheta.toFixed(4)}°`);
-    ok(pirePost < 0.1, `angles après correction = angles avant déformité : écart max ${pirePost.toFixed(4)}°`);
-    ok(pireRes < 0.01 && pireTrans < 0.5, `angle résiduel max ${pireRes.toFixed(4)}°, translation résiduelle max ${pireTrans.toFixed(3)} mm`);
-    ok(pireBroches < 0.01, `broches : les 4 parallèles après correction (écart max ${pireBroches.toFixed(4)}°)`);
-    console.log(`   réf. valeurs normales : écart max à θ vrai ${pireNorm.toFixed(2)}° (écart naturel de cet os aux normes)` +
-      (bone === 'femur' ? ` ; niveau du CORA − niveau de l'apex : max ${pireNiveau.toFixed(1)} mm` : ''));
-    ok(pireNorm < 10, `réf. valeurs normales : θ retrouvé à moins de 10°`);
+    ok(pireTheta < 0.05, `θ recovered (ref. bone before deformity): max difference ${pireTheta.toFixed(4)}°`);
+    ok(pirePost < 0.1, `angles after correction = angles before deformity: max difference ${pirePost.toFixed(4)}°`);
+    ok(pireRes < 0.01 && pireTrans < 0.5, `max residual angle ${pireRes.toFixed(4)}°, max residual translation ${pireTrans.toFixed(3)} mm`);
+    ok(pireBroches < 0.01, `pins: the 4 parallel after correction (max difference ${pireBroches.toFixed(4)}°)`);
+    console.log(`   ref. normal values: max difference with true θ ${pireNorm.toFixed(2)}° (natural difference of this bone with the norms)` +
+      (bone === 'femur' ? `; level of the CORA − level of the apex: max ${pireNiveau.toFixed(1)} mm` : ''));
+    ok(pireNorm < 10, `ref. normal values: θ recovered within 10°`);
 
-    // 5. torsion de test (15° externe) + varus + procurvatum : la dérotation ramène la torsion de l'os sain, sans angle
-    //    ni translation résiduels ; les 4 broches de réduction sont parallèles après correction (et pas avant)
+    // 5. test torsion (15° external) + varus + procurvatum: the derotation restores the torsion of the healthy bone,
+    //    without residual angle or translation; the 4 reduction pins are parallel after the correction (and not before)
     for (const kind of ['fermeture', 'ouverture']) {
       const Pt = C.planifier(model, C.casDe(`${bone}-varus-procurvatum`), { reference: 'sain', torsion: 15 });
       const O = Pt.osteo[kind];
@@ -171,12 +171,12 @@ for (const serie of series) {
       const parall = Math.max(...dirs.map((d) => angDeg(d, dirs[0])));
       const avant = O.brochesReduction.map((bb) => V3n(bb.dir));
       ok(Math.abs(O.torsionApres - Pt.torsion.sain) < 0.1 && O.residuel < 0.01 && O.decalage < 0.5 && parall < 1e-6 && angDeg(avant[0], avant[2]) > 5,
-        `${kind}, torsion de test 15° : torsion ${Pt.torsion.avant.toFixed(1)}° → ${O.torsionApres.toFixed(2)}° (os sain ${Pt.torsion.sain.toFixed(2)}°), dérotation ${O.derotation.toFixed(2)}°, résiduel ${O.residuel.toFixed(4)}°, broches parallèles à ${parall.toExponential(1)}°`);
+        `${kind}, test torsion 15°: torsion ${Pt.torsion.avant.toFixed(1)}° → ${O.torsionApres.toFixed(2)}° (healthy bone ${Pt.torsion.sain.toFixed(2)}°), derotation ${O.derotation.toFixed(2)}°, residual ${O.residuel.toFixed(4)}°, pins parallel within ${parall.toExponential(1)}°`);
       const pr = C.prescription(Pt, kind);
-      if (!(pr.broches_reduction.length === 4 && pr.guide_reduction.broches_apres_correction.length === 4 && Math.abs(pr.correction.derotation_deg - O.derotation) < 0.01)) ok(false, 'prescription : système de réduction incomplet');
+      if (!(pr.broches_reduction.length === 4 && pr.guide_reduction.broches_apres_correction.length === 4 && Math.abs(pr.correction.derotation_deg - O.derotation) < 0.01)) ok(false, 'prescription: incomplete reduction system');
     }
   }
 }
-if (!nbOs) console.log(`Aucun os complet analysé dans ${RES} : lancer d'abord etape6_reperes.py`);
-console.log(`\n${echecs ? `${echecs} ÉCHEC(S)` : 'Tous les contrôles sont passés.'}`);
+if (!nbOs) console.log(`No complete bone analysed in ${RES}: run etape6_reperes.py first`);
+console.log(`\n${echecs ? `${echecs} FAILURE(S)` : 'All the checks passed.'}`);
 process.exit(echecs ? 1 : 0);

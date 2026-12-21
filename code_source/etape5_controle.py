@@ -1,13 +1,13 @@
 """
-etape5_controle.py — vérifie et documente le résultat d'une série.
+etape5_controle.py: checks and documents the result of a series.
 
-Rôle    : (1) sensibilité au seuil (BP, hypothèse H2) : chaque os principal est re-segmenté à SEUIL_OS_HU ± 50 HU
-              dans la même zone, et l'écart entre les surfaces est mesuré en mm (moyen, 95e centile) ;
-          (2) aperçus : rendu 3D des os exportés et coupes orthogonales avec les os en couleur ;
-          (3) rapports : rapport.json (tout), rapport.md (lisible), reperes_auto.mrk.json (tête fémorale, format
-              Markups de 3D Slicer, lisible par Planificateur_CORA_3Dv2).
-Entrées : Volume (étape 1), Segmentation nommée (étapes 2-3), mesures des maillages (étape 4).
-Sorties : dans resultats/<série>/ : rapport.json, rapport.md, apercu_3d.png, apercu_coupes.png, reperes_auto.mrk.json.
+Role    : (1) sensitivity to the threshold (BP, hypothesis H2): each main bone is segmented again at SEUIL_OS_HU ± 50 HU
+              in the same zone, and the distance between the surfaces is measured in mm (mean, 95th percentile);
+          (2) previews: 3D rendering of the exported bones and orthogonal slices with the bones in colour;
+          (3) reports: rapport.json (everything), rapport.md (readable), reperes_auto.mrk.json (femoral head,
+              Markups format of 3D Slicer, readable by Planificateur_CORA_3Dv2).
+Inputs  : Volume (step 1), named Segmentation (steps 2-3), measurements of the meshes (step 4).
+Outputs : in resultats/<series>/: rapport.json, rapport.md, apercu_3d.png, apercu_coupes.png, reperes_auto.mrk.json.
 """
 import json
 from datetime import datetime
@@ -24,14 +24,14 @@ from etape2_segmentation import boite_englobante
 OS_CONTROLES = ("femur", "tibia", "fibula", "talus", "calcaneus", "tarse", "patella")
 
 
-# =============================================================================== sensibilité au seuil (H2)
+# =============================================================================== sensitivity to the threshold (H2)
 def champ(plein, esp):
-    """Masque plein légèrement flouté (comme avant le maillage) : la surface est l'isovaleur 0,5."""
+    """Solid mask lightly blurred (as before the meshing): the surface is the isovalue 0.5."""
     return ndi.gaussian_filter(plein.astype(np.float32), sigma=P.SIGMA_MAILLAGE_MM / np.asarray(esp))
 
 
 def sommets_surface(g):
-    """Sommets (indices k, j, i fractionnaires) de l'isosurface 0,5 d'un champ (marching cubes de VTK)."""
+    """Vertices (fractional indices k, j, i) of the isosurface 0.5 of a field (marching cubes of VTK)."""
     import vtk_leger as vtk
     from vtkmodules.util import numpy_support as vns
     im = vtk.vtkImageData()
@@ -45,9 +45,9 @@ def sommets_surface(g):
 
 
 def sensibilite_seuil(seg, etiquettes, delta=None):
-    """Re-segmente l'os à seuil ± delta (même zone : l'os dilaté de 3 mm, sans les autres os), le remplit de la
-    même façon, puis mesure la distance de chaque sommet de la nouvelle surface à la surface de référence, avec
-    une précision inférieure au voxel : d ≈ (0,5 - g) / |grad g|, g = masque de référence flouté (celui du STL)."""
+    """Segments the bone again at threshold ± delta (same zone: the bone dilated by 3 mm, without the other bones), fills
+    it in the same way, then measures the distance from each vertex of the new surface to the reference surface, with
+    an accuracy better than the voxel: d ≈ (0.5 - g) / |grad g|, g = blurred reference mask (the one of the STL)."""
     delta = delta or P.VARIATION_SEUIL_HU
     esp = np.array(seg.espacement)
     m = np.isin(seg.etiquettes, etiquettes)
@@ -62,7 +62,7 @@ def sensibilite_seuil(seg, etiquettes, delta=None):
     img = sitk.GetImageFromArray(ref.astype(np.uint8))
     img.SetSpacing(tuple(float(x) for x in esp[::-1]))
     loin = sitk.GetArrayFromImage(sitk.SignedMaurerDistanceMap(img, insideIsPositive=False, squaredDistance=False,
-                                                               useImageSpacing=True))   # secours loin de la surface
+                                                               useImageSpacing=True))   # fallback far from the surface
     autres = (seg.etiquettes[boite] > 0) & ~m[boite]
     zone = ndi.binary_dilation(m[boite], iterations=int(np.ceil(3.0 / esp.min()))) & ~autres
     resultat = {}
@@ -77,10 +77,10 @@ def sensibilite_seuil(seg, etiquettes, delta=None):
         p = sommets_surface(champ(plein, esp))
         g = ndi.map_coordinates(g_ref, p.T, order=1)
         n = ndi.map_coordinates(grad, p.T, order=1)
-        d = (0.5 - g) / np.maximum(n, 1e-6)                    # > 0 : la nouvelle surface est à l'extérieur
-        hors = (g < 0.02) | (g > 0.98)                          # loin de la référence : distance au voxel près
+        d = (0.5 - g) / np.maximum(n, 1e-6)                    # > 0: the new surface is outside
+        hors = (g < 0.02) | (g > 0.98)                          # far from the reference: distance to the nearest voxel
         q = np.clip(np.rint(p[hors]).astype(int), 0, np.array(ref.shape) - 1)
-        d[hors] = loin[tuple(q.T)]                              # distance signée (< 0 dedans), au voxel près
+        d[hors] = loin[tuple(q.T)]                              # signed distance (< 0 inside), to the nearest voxel
         resultat[cle] = {"seuil_hu": seuil, "ecart_moyen_mm": round(float(d.mean()), 3),
                          "ecart_absolu_moyen_mm": round(float(np.abs(d).mean()), 3),
                          "ecart_p95_mm": round(float(np.percentile(np.abs(d), 95)), 3),
@@ -89,23 +89,23 @@ def sensibilite_seuil(seg, etiquettes, delta=None):
     return resultat
 
 
-# =============================================================================== aperçus
+# =============================================================================== previews
 def apercu_3d(dossier, bilan, chemin):
-    """Rendu des STL exportés (deux vues), sans fenêtre : moteur numpy de rendu_apercu.py (ni VTK ni pyvista)."""
+    """Rendering of the exported STL files (two views), without a window: numpy engine of rendu_apercu.py (neither VTK nor pyvista)."""
     import rendu_apercu as R
     noms = [n for n in bilan if not (n == "tarse" and any(k in bilan for k in ("talus", "calcaneus")))]
     if not noms:
         return
     objets = [(*R.lire_stl(Path(dossier) / bilan[n]["fichier"]), E4.couleur(n)) for n in noms]
-    # repère LPS : vue de face depuis l'avant (−y), vue de profil depuis la gauche (+x) ; la tête (+z) en haut
-    R.assembler(chemin, [("vue de face (x, z)", R.image(objets, R.vue([0, -1, 0], [0, 0, 1]), 780, 840)),
-                         ("vue de profil (y, z)", R.image(objets, R.vue([1, 0, 0], [0, 0, 1]), 780, 840))],
+    # LPS frame: front view from the front (−y), side view from the left (+x); the head (+z) at the top
+    R.assembler(chemin, [("front view (x, z)", R.image(objets, R.vue([0, -1, 0], [0, 0, 1]), 780, 840)),
+                         ("side view (y, z)", R.image(objets, R.vue([1, 0, 0], [0, 0, 1]), 780, 840))],
                 largeur_px=1600, hauteur_px=900)
 
 
 def apercu_coupes(seg, volume, chemin):
-    """Trois coupes orthogonales (axiale, coronale, sagittale) passant par le centre de l'os principal (fémur,
-    sinon tibia, sinon le plus gros os nommé) ; contour et nom de chaque os en couleur."""
+    """Three orthogonal slices (axial, coronal, sagittal) through the centre of the main bone (femur,
+    otherwise tibia, otherwise the largest named bone); outline and name of each bone in colour."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -119,14 +119,14 @@ def apercu_coupes(seg, volume, chemin):
     c = np.median(np.argwhere(lab[::2, ::2, ::2] == principal) * 2, axis=0).astype(int)
     o = np.array(seg.origine_kji)
     esp = seg.espacement
-    vues = [("axiale", (c[0], slice(None), slice(None)), 1.0, False),
-            ("coronale", (slice(None), c[1], slice(None)), esp[0] / esp[2], True),
-            ("sagittale", (slice(None), slice(None), c[2]), esp[0] / esp[1], True)]
+    vues = [("axial", (c[0], slice(None), slice(None)), 1.0, False),
+            ("coronal", (slice(None), c[1], slice(None)), esp[0] / esp[2], True),
+            ("sagittal", (slice(None), slice(None), c[2]), esp[0] / esp[1], True)]
     fig, ax = plt.subplots(1, 3, figsize=(18, 8))
     for a, (titre, sl, aspect, retourner) in zip(ax, vues):
         sl_vol = tuple(x + o[n] if isinstance(x, (int, np.integer)) else slice(o[n], o[n] + lab.shape[n]) for n, x in enumerate(sl))
         img, l = volume.hu[sl_vol], lab[sl]
-        if retourner:                                    # coupe coronale ou sagittale : la tête (k croissant) en haut
+        if retourner:                                    # coronal or sagittal slice: the head (increasing k) at the top
             img, l = img[::-1], l[::-1]
         a.imshow(np.clip(img, -250, 1750), cmap="gray", aspect=aspect, interpolation="nearest")
         for e, n in nommes.items():
@@ -138,80 +138,80 @@ def apercu_coupes(seg, volume, chemin):
             a.imshow(np.dstack([np.broadcast_to(np.array(col), mk.shape + (3,)), mk * 0.25]), aspect=aspect)
             y, x = np.argwhere(mk).mean(0)
             a.text(x, y, E4.libelle(n), color=col, fontsize=9, ha="center", va="center", weight="bold")
-        a.set_title(f"coupe {titre}")
+        a.set_title(f"{titre} slice")
         a.axis("off")
-    fig.suptitle("Os segmentés sur le scanner (fenêtre osseuse), coupes par le centre de l'os principal")
+    fig.suptitle("Segmented bones on the CT scan (bone window), slices through the centre of the main bone")
     fig.tight_layout()
     fig.savefig(chemin, dpi=80)
     plt.close(fig)
 
 
-# =============================================================================== rapports
+# =============================================================================== reports
 def markups(reperes):
-    """Repères au format Markups de 3D Slicer (lisible par Planificateur_CORA_3Dv2 : geometrie.charger_reperes)."""
+    """Landmarks in the Markups format of 3D Slicer (readable by Planificateur_CORA_3Dv2: geometrie.charger_reperes)."""
     points = [{"id": str(n + 1), "label": nom, "position": [round(x, 4) for x in r["centre_lps"]],
-               "description": f"sphère ajustée, rayon {r['rayon_mm']} mm"} for n, (nom, r) in enumerate(sorted(reperes.items()))]
+               "description": f"fitted sphere, radius {r['rayon_mm']} mm"} for n, (nom, r) in enumerate(sorted(reperes.items()))]
     return {"@schema": "https://raw.githubusercontent.com/slicer/slicer/master/Modules/Loadable/Markups/Resources/Schema/markups-schema-v1.0.3.json#",
             "markups": [{"type": "Fiducial", "coordinateSystem": "LPS", "coordinateUnits": "mm", "controlPoints": points}]}
 
 
 def rapport_md(r):
     i = r["serie"]
-    lignes = [f"# Segmentation osseuse : {i['nom']}", "",
-              f"*Calcul du {r['date']} (durée {r['duree_s']} s).*", "",
-              "## Série DICOM", "",
-              "| Élément | Valeur |", "|---|---|",
-              f"| Étude | {i.get('date', '')} · {i.get('description', '')} |",
-              f"| Scanner | {i.get('fabricant', '')}, noyau {i.get('noyau', '')}, {i.get('kv', '')} kV |",
-              f"| Volume | {' × '.join(map(str, i['dimensions_kji']))} voxels (coupes × lignes × colonnes) |",
+    lignes = [f"# Bone segmentation: {i['nom']}", "",
+              f"*Computed on {r['date']} (duration {r['duree_s']} s).*", "",
+              "## DICOM series", "",
+              "| Item | Value |", "|---|---|",
+              f"| Study | {i.get('date', '')} · {i.get('description', '')} |",
+              f"| Scanner | {i.get('fabricant', '')}, kernel {i.get('noyau', '')}, {i.get('kv', '')} kV |",
+              f"| Volume | {' × '.join(map(str, i['dimensions_kji']))} voxels (slices × rows × columns) |",
               f"| Voxel | {i['espacement_kji_mm'][0]:.3f} × {i['espacement_kji_mm'][1]:.3f} × {i['espacement_kji_mm'][2]:.3f} mm |",
-              f"| Système des STL | {r['parametres']['SYSTEME_COORDONNEES']} (mm, coordonnées du scanner) |", "",
-              "## Os exportés", "",
-              "| Fichier | Os | Volume (cm³) | Triangles | Étanche | Euler | Affinage (moy., mm) | Écart ±50 HU (moy. / P95, mm) |",
+              f"| STL system | {r['parametres']['SYSTEME_COORDONNEES']} (mm, scanner coordinates) |", "",
+              "## Exported bones", "",
+              "| File | Bone | Volume (cm³) | Triangles | Watertight | Euler | Refinement (mean, mm) | Deviation ±50 HU (mean / P95, mm) |",
               "|---|---|---|---|---|---|---|---|"]
     for nom, m in r["os"].items():
         s = m.get("sensibilite_seuil")
-        sens = (f"{s['moins']['ecart_absolu_moyen_mm']:.2f} / {s['moins']['ecart_p95_mm']:.2f} ; "
-                f"{s['plus']['ecart_absolu_moyen_mm']:.2f} / {s['plus']['ecart_p95_mm']:.2f}") if s else "n.d."
+        sens = (f"{s['moins']['ecart_absolu_moyen_mm']:.2f} / {s['moins']['ecart_p95_mm']:.2f}; "
+                f"{s['plus']['ecart_absolu_moyen_mm']:.2f} / {s['plus']['ecart_p95_mm']:.2f}") if s else "n/a"
         aff = m.get("affinage_demi_hauteur")
-        aff_txt = f"{aff['moyen_mm']:+.2f}" if aff else "n.d."
+        aff_txt = f"{aff['moyen_mm']:+.2f}" if aff else "n/a"
         lignes.append(f"| `{m['fichier']}` | {m['libelle']} | {m['volume_cm3'] or m['volume_voxels_cm3']} | {m['triangles']} | "
-                      f"{'oui' if m['etanche'] and m['orientation_coherente'] else '**non**'} | {m['euler']} | "
+                      f"{'yes' if m['etanche'] and m['orientation_coherente'] else '**no**'} | {m['euler']} | "
                       f"{aff_txt} | {sens} |")
-    lignes += ["", "Euler = 2 pour un os d'un seul morceau sans trou (topologie d'une sphère) ; un groupe de n os sans trou "
-                   "donne 2n. Affinage : déplacement moyen des sommets vers le bord « demi-hauteur » (négatif = vers "
-                   "l'intérieur ; corrige le biais d'un seuil bas, voir code_source/README.md). "
-                   "Écart ± 50 HU : distance moyenne et 95e centile entre la surface au seuil de référence "
-                   f"({r['parametres']['SEUIL_OS_HU']} HU) et la surface à {r['parametres']['SEUIL_OS_HU'] - 50} HU puis "
-                   f"{r['parametres']['SEUIL_OS_HU'] + 50} HU (BP, hypothèse H2 : cible < {P.ECART_SURFACE_CIBLE_MM} mm).", "",
-               "## Identification", "", "| Segment | Nom | Volume (cm³) | Raison |", "|---|---|---|---|"]
+    lignes += ["", "Euler = 2 for a one-piece bone without hole (topology of a sphere); a group of n bones without hole "
+                   "gives 2n. Refinement: mean displacement of the vertices towards the “half-height” edge (negative = "
+                   "inwards; corrects the bias of a low threshold, see code_source/README.md). "
+                   "Deviation ± 50 HU: mean distance and 95th percentile between the surface at the reference threshold "
+                   f"({r['parametres']['SEUIL_OS_HU']} HU) and the surface at {r['parametres']['SEUIL_OS_HU'] - 50} HU then "
+                   f"{r['parametres']['SEUIL_OS_HU'] + 50} HU (BP, hypothesis H2: target < {P.ECART_SURFACE_CIBLE_MM} mm).", "",
+               "## Identification", "", "| Segment | Name | Volume (cm³) | Reason |", "|---|---|---|---|"]
     for s in r["segments"]:
         if s["nom"]:
             lignes.append(f"| {s['etiquette']} | {E4.libelle(s['nom'])} | {s['volume_cm3']} | {s['raison']} |")
     autres = [s for s in r["segments"] if not s["nom"]]
     if autres:
-        lignes.append(f"| … | {len(autres)} segment(s) non identifié(s) | {sum(s['volume_cm3'] for s in autres):.1f} | "
-                      "vertèbres, petits os, débris : visibles dans segmentation.seg.nrrd |")
+        lignes.append(f"| … | {len(autres)} unidentified segment(s) | {sum(s['volume_cm3'] for s in autres):.1f} | "
+                      "vertebrae, small bones, debris: visible in segmentation.seg.nrrd |")
     if r["reperes"]:
-        lignes += ["", "## Repères trouvés", ""]
+        lignes += ["", "## Landmarks found", ""]
         for nom, x in r["reperes"].items():
             c = x["centre_lps"]
-            lignes.append(f"* **{nom}** : centre ({c[0]:.1f}, {c[1]:.1f}, {c[2]:.1f}) mm LPS, rayon {x['rayon_mm']} mm "
-                          f"({x['points']} points de l'interligne, couverture {x['couverture']:.0%}) → `reperes_auto.mrk.json`")
+            lignes.append(f"* **{nom}**: centre ({c[0]:.1f}, {c[1]:.1f}, {c[2]:.1f}) mm LPS, radius {x['rayon_mm']} mm "
+                          f"({x['points']} points of the joint space, coverage {x['couverture']:.0%}) → `reperes_auto.mrk.json`")
     if r["avertissements"]:
-        lignes += ["", "## Avertissements", ""] + [f"* {a}" for a in r["avertissements"]]
-    lignes += ["", "## Fichiers", "",
-               "* `*.stl` : un maillage étanche par os (coordonnées du scanner, mm) ; `tarse.stl` = tous les os du tarse ;",
-               "* `segmentation.seg.nrrd` : toutes les étiquettes avec leurs noms, à ouvrir dans 3D Slicer avec la série DICOM ;",
-               "* `apercu_3d.png`, `apercu_coupes.png` : contrôle visuel ;",
-               "* `graines.json` (s'il existe) : points nommés par l'utilisateur, réappliqués à chaque calcul ;",
-               "* `rapport.json` : toutes les valeurs de ce rapport.", ""]
+        lignes += ["", "## Warnings", ""] + [f"* {a}" for a in r["avertissements"]]
+    lignes += ["", "## Files", "",
+               "* `*.stl`: one watertight mesh per bone (scanner coordinates, mm); `tarse.stl` = all the tarsal bones;",
+               "* `segmentation.seg.nrrd`: all the labels with their names, to open in 3D Slicer with the DICOM series;",
+               "* `apercu_3d.png`, `apercu_coupes.png`: visual check;",
+               "* `graines.json` (if present): points named by the user, applied again at each computation;",
+               "* `rapport.json`: all the values of this report.", ""]
     return "\n".join(lignes)
 
 
 def controler(seg, volume, bilan, dossier, debut, avec_sensibilite=True, avec_images=None, journal=print,
               seulement=None):
-    """Sensibilité au seuil, aperçus et rapports d'une série (avec `seulement` : sensibilité de ces os seulement)."""
+    """Sensitivity to the threshold, previews and reports of a series (with `seulement`: sensitivity of these bones only)."""
     dossier = Path(dossier)
     avec_images = P.IMAGES_CONTROLE if avec_images is None else avec_images
     if avec_sensibilite:
@@ -219,18 +219,18 @@ def controler(seg, volume, bilan, dossier, debut, avec_sensibilite=True, avec_im
             if E4.base(nom) in OS_CONTROLES and (seulement is None or nom in seulement or "sensibilite_seuil" not in m):
                 try:
                     m["sensibilite_seuil"] = s = sensibilite_seuil(seg, m["etiquettes"])
-                    journal(f"  seuil ± {P.VARIATION_SEUIL_HU} HU, {nom} : écart moyen {s['moins']['ecart_absolu_moyen_mm']:.2f} / "
+                    journal(f"  threshold ± {P.VARIATION_SEUIL_HU} HU, {nom}: mean deviation {s['moins']['ecart_absolu_moyen_mm']:.2f} / "
                             f"{s['plus']['ecart_absolu_moyen_mm']:.2f} mm, P95 {s['moins']['ecart_p95_mm']:.2f} / "
                             f"{s['plus']['ecart_p95_mm']:.2f} mm, volume {s['moins']['variation_volume_pct']:+.1f} / "
                             f"{s['plus']['variation_volume_pct']:+.1f} %")
                 except Exception as exc:
-                    journal(f"  ⚠ sensibilité au seuil impossible pour {nom} : {exc}")
+                    journal(f"  ⚠ threshold sensitivity impossible for {nom}: {exc}")
     if avec_images:
         try:
             apercu_3d(dossier, bilan, dossier / "apercu_3d.png")
             apercu_coupes(seg, volume, dossier / "apercu_coupes.png")
         except Exception as exc:
-            journal(f"  ⚠ aperçus non produits : {exc}")
+            journal(f"  ⚠ previews not produced: {exc}")
     vox = seg.volume_voxel
     taille = np.bincount(seg.etiquettes.ravel())
     segments = [{"etiquette": int(e), "nom": n, "volume_cm3": round(float(taille[e]) * vox / 1000, 2),

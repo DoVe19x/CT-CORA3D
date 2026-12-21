@@ -1,21 +1,21 @@
 #!/bin/bash
-# lancer_mac.sh — démarre l'application « CT-CORA3D » sur macOS (appelé par « CT-CORA3D.app »).
+# lancer_mac.sh: starts the “CT-CORA3D” application on macOS (called by “CT-CORA3D.app”).
 #
-# Python : 1) l'environnement propre à cet ordinateur, ~/Library/Application Support/CTCORA3D/venv, s'il existe et
-#             contient les bibliothèques (hors OneDrive : rapide) ;
-#          2) sinon l'environnement du projet PMD2/.venv s'il contient les bibliothèques (lent si OneDrive a mis ses
-#             fichiers « en ligne uniquement » : ils sont retéléchargés à l'import, parfois plusieurs minutes) ;
-#          3) sinon l'environnement propre à cet ordinateur est créé (premier lancement, quelques minutes).
-# Fenêtre : native (fenetre.py, bibliothèque pywebview installée une fois dans ce même dossier, hors OneDrive) ;
-#           si l'installation est impossible (pas d'internet), l'application s'ouvre dans Chrome comme avant.
-# Journal : ~/Library/Logs/CTCORA3D.log
+# Python: 1) the environment of this computer, ~/Library/Application Support/CTCORA3D/venv, if it exists and holds
+#            the libraries (outside OneDrive: fast);
+#         2) otherwise the environment of the project PMD2/.venv if it holds the libraries (slow if OneDrive has made
+#            its files “online only”: they are downloaded again at import, sometimes for several minutes);
+#         3) otherwise the environment of this computer is created (first start, a few minutes).
+# Window: native (fenetre.py, pywebview library installed once in this same folder, outside OneDrive);
+#         if it cannot be installed (no internet), the application opens in Chrome.
+# Log: ~/Library/Logs/CTCORA3D.log
 ICI="$(cd "$(dirname "$0")" && pwd)"
 PMD2="$(cd "$ICI/../.." && pwd)"
 LOCAL="$HOME/Library/Application Support/CTCORA3D/venv"
 JOURNAL="$HOME/Library/Logs/CTCORA3D.log"
 export PATH="/opt/homebrew/bin:/usr/local/bin:/Library/Frameworks/Python.framework/Versions/Current/bin:$PATH"
-# vérification rapide : bibliothèques présentes ? (sans les charger : 0,02 s au lieu de 2 s ; le serveur les importe
-# juste après)
+# quick check: are the libraries present? (without loading them: 0.02 s instead of 2 s; the server imports them
+# just after)
 MODULES="import importlib.util as u, sys; sys.exit(any(u.find_spec(m) is None for m in 'numpy scipy pydicom SimpleITK vtk trimesh matplotlib PIL manifold3d'.split()))"
 
 message() { osascript -e "display notification \"$1\" with title \"CT-CORA3D\"" >/dev/null 2>&1; }
@@ -32,22 +32,22 @@ elif [ -x "$PMD2/.venv/bin/python" ] && "$PMD2/.venv/bin/python" -c "$MODULES" 2
 else
   BASE="$(command -v python3)"
   if [ -z "$BASE" ] || ! "$BASE" -c "import sys; assert sys.version_info >= (3, 10)" 2>/dev/null; then
-    alerte "Python 3.10 ou plus récent est introuvable. Installez-le depuis python.org, puis relancez l'application."
+    alerte "Python 3.10 or newer was not found. Install it from python.org, then start the application again."
     exit 1
   fi
-  message "Premier lancement : installation des bibliothèques Python (quelques minutes)…"
+  message "First start: installing the Python libraries (a few minutes)…"
   mkdir -p "$(dirname "$LOCAL")"
   "$BASE" -m venv "$LOCAL" && "$LOCAL/bin/python" -m pip install --upgrade pip \
     && "$LOCAL/bin/python" -m pip install -r "$ICI/requirements.txt"
   if ! "$LOCAL/bin/python" -c "$MODULES" 2>/dev/null; then
-    alerte "L'installation des bibliothèques a échoué (connexion internet ?). Détails : $JOURNAL"
+    alerte "The installation of the libraries failed (internet connection?). Details: $JOURNAL"
     exit 1
   fi
   PY="$LOCAL/bin/python"
 fi
-echo "python : $PY"
+echo "python: $PY"
 if ! "$PY" "$ICI/fenetre.py" --verifier; then
-  message "Premier lancement : installation de la fenêtre de l'application (une minute)…"
+  message "First start: installing the window of the application (one minute)…"
   "$PY" "$ICI/fenetre.py" --installer
 fi
 exec "$PY" "$ICI/serveur.py"

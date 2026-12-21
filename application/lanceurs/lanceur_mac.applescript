@@ -1,6 +1,6 @@
--- Lanceur macOS de « CT-CORA3D » (compilé en .app par creer_app_mac.sh).
--- Démarre application/lancer_mac.sh en arrière-plan : ce script choisit l'environnement Python,
--- lance le serveur local, qui ouvre lui-même la fenêtre de l'application.
+-- macOS launcher of “CT-CORA3D” (compiled into a .app by creer_app_mac.sh).
+-- Starts application/lancer_mac.sh in the background: that script chooses the Python environment
+-- and starts the local server, which opens the window of the application itself.
 on run
 	set appPath to POSIX path of (path to me)
 	set dossier to do shell script "dirname " & quoted form of appPath
@@ -8,7 +8,7 @@ on run
 	try
 		do shell script "test -f " & quoted form of lanceur
 	on error
-		display alert "CT-CORA3D" message "Dossier « application » introuvable : l'application doit rester dans le dossier CT-CORA3D." as critical
+		display alert "CT-CORA3D" message "The “application” folder was not found: the application must stay in the CT-CORA3D folder." as critical
 		return
 	end try
 	do shell script "nohup /bin/bash " & quoted form of lanceur & " > /dev/null 2>&1 &"

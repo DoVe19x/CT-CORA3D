@@ -1,18 +1,18 @@
 """
-etape4_maillage.py — transforme chaque os segmenté en un maillage 3D étanche (STL), comme 3D Slicer.
+etape4_maillage.py: turns each segmented bone into a watertight 3D mesh (STL), like 3D Slicer.
 
-Rôle    : pour chaque os nommé (ou groupe d'os : « tarse » = talus + calcanéus + autres os du tarse) :
-          (1) remplissage : fermeture morphologique (pores de la corticale) puis remplissage des cavités (canal
-              médullaire, os spongieux) ; un os coupé par le bord du champ du scanner reçoit d'abord un « couvercle »
-              (sa section remplie) pour que son canal soit fermé ;
-          (2) surface : léger flou du masque puis « marching cubes » (vtkFlyingEdges3D, isovaleur 0,5) ;
-          (3) lissage « windowed sinc » (ne rétrécit pas le maillage), décimation si trop de triangles ;
-          (4) passage aux coordonnées du scanner (LPS, mm) par la matrice de l'étape 1, normales vers l'extérieur ;
-          (5) contrôle : étanchéité (chaque arête partagée par 2 triangles exactement), orientation cohérente,
-              nombre d'Euler (2 par morceau sans trou), volume ; écriture du STL binaire.
-          Écrit aussi segmentation.seg.nrrd : toutes les étiquettes, avec noms et couleurs, lisible par 3D Slicer.
-Entrées : Segmentation nommée (étapes 2 et 3).
-Sorties : resultats/<série>/<os>.stl, segmentation.seg.nrrd ; dictionnaire des mesures de chaque maillage.
+Role    : for each named bone (or group of bones: “tarse” = talus + calcaneus + other tarsal bones):
+          (1) filling: morphological closing (pores of the cortex) then filling of the cavities (medullary
+              canal, cancellous bone); a bone cut by the border of the scan field first receives a “lid”
+              (its filled section) so that its canal is closed;
+          (2) surface: light blur of the mask then “marching cubes” (vtkFlyingEdges3D, isovalue 0.5);
+          (3) “windowed sinc” smoothing (does not shrink the mesh), decimation if there are too many triangles;
+          (4) change to the scanner coordinates (LPS, mm) with the matrix of step 1, normals pointing outwards;
+          (5) check: watertightness (each edge shared by exactly 2 triangles), consistent orientation,
+              Euler number (2 per piece without a hole), volume; writing of the binary STL.
+          Also writes segmentation.seg.nrrd: all the labels, with names and colours, readable by 3D Slicer.
+Inputs  : named Segmentation (steps 2 and 3).
+Outputs : resultats/<series>/<bone>.stl, segmentation.seg.nrrd; dictionary of the measurements of each mesh.
 """
 import gzip
 from pathlib import Path
@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 import SimpleITK as sitk
 import trimesh
-import vtk_leger as vtk                  # seulement les classes utilisées (voir vtk_leger.py)
+import vtk_leger as vtk                  # only the classes used (see vtk_leger.py)
 from scipy import ndimage as ndi
 from vtkmodules.util import numpy_support as vns
 
@@ -28,9 +28,9 @@ import parametres as P
 from etape2_segmentation import boite_englobante
 
 
-# =============================================================================== noms et groupes
+# =============================================================================== names and groups
 def base(nom):
-    """« femur_gauche » -> « femur »."""
+    """“femur_gauche” -> “femur”."""
     return nom.split("_")[0] if nom else ""
 
 
@@ -39,10 +39,10 @@ def cote(nom):
 
 
 def libelle(nom):
-    """Nom lisible : « fémur gauche », « os 12 »."""
+    """Readable name: “left femur”, “bone 12”."""
     if not nom:
-        return "os non identifié"
-    return P.NOMS_OS.get(base(nom), base(nom)) + (f" {cote(nom)}" if cote(nom) else "")
+        return "unidentified bone"
+    return (f"{P.COTES.get(cote(nom), cote(nom))} " if cote(nom) else "") + P.NOMS_OS.get(base(nom), base(nom))
 
 
 def couleur(nom):
@@ -50,10 +50,10 @@ def couleur(nom):
 
 
 def exports(seg):
-    """{fichier (sans .stl): [étiquettes]} : un fichier par os nommé, plus les groupes (tarse = tout le tarse)."""
+    """{file (without .stl): [labels]}: one file per named bone, plus the groups (tarse = the whole tarsus)."""
     sortie = {}
     for e, n in seg.noms.items():
-        if not n or base(n) in ("objet", "autre"):           # « autre » : non identifié (ou refusé par l'utilisateur)
+        if not n or base(n) in ("objet", "autre"):           # “other”: unidentified (or refused by the user)
             if P.EXPORTER_AUTRES and base(n) != "objet":
                 sortie[f"autre_{e}"] = [e]
             continue
@@ -63,22 +63,22 @@ def exports(seg):
         for c in cotes:
             etiq = [e for e, n in seg.noms.items() if base(n) in membres and cote(n) == c]
             nom = groupe + (f"_{c}" if c else "")
-            sortie[nom] = sorted(etiq)                   # remplace l'export « tarse » seul par le groupe complet
+            sortie[nom] = sorted(etiq)                   # replaces the export of “tarse” alone by the complete group
     return sortie
 
 
-# =============================================================================== remplissage
+# =============================================================================== filling
 def remplir(seg, etiquettes=None, masque=None, boite=None):
-    """Masque plein d'un os : fermeture (RAYON_FERMETURE_MM) + couvercles aux bords du volume + remplissage 3D.
-    L'os est donné par ses étiquettes, ou par un masque booléen de la zone recadrée. Renvoie (masque, coin) :
-    masque booléen d'une boîte englobante agrandie (ou de la boîte imposée), et coin de cette boîte."""
+    """Solid mask of a bone: closing (RAYON_FERMETURE_MM) + lids at the borders of the volume + 3D filling.
+    The bone is given by its labels, or by a boolean mask of the cropped zone. Returns (mask, corner):
+    boolean mask of an enlarged bounding box (or of the imposed box), and corner of this box."""
     esp = np.array(seg.espacement)
     m = np.isin(seg.etiquettes, etiquettes) if masque is None else masque
     b = boite_englobante(m)
     debut, fin = np.array([s.start for s in b]), np.array([s.stop for s in b])
     r = np.ceil(P.RAYON_FERMETURE_MM / esp).astype(int)
     lo, hi = (debut - r - 2, fin + r + 2) if boite is None else (np.array(boite[0]), np.array(boite[1]))
-    # bords du volume COMPLET (le champ du scanner) touchés par l'os : l'os y est coupé
+    # borders of the COMPLETE volume (the scan field) touched by the bone: the bone is cut there
     coupe_bas = np.array(seg.origine_kji) + debut == 0
     coupe_haut = np.array(seg.origine_kji) + fin == np.array(seg.forme_volume)
     bloc = np.zeros(hi - lo, bool)
@@ -88,7 +88,7 @@ def remplir(seg, etiquettes=None, masque=None, boite=None):
     img.SetSpacing(tuple(float(s) for s in esp[::-1]))
     ferme = sitk.GetArrayFromImage(sitk.BinaryMorphologicalClosing(img, [int(x) for x in r[::-1]], sitk.sitkBall)).astype(bool)
     ferme |= bloc
-    # couvercles : là où l'os sort du champ, la tranche au bord est fermée par sa section remplie (2D)
+    # lids: where the bone leaves the field, the border slice is closed by its filled section (2D)
     for axe in range(3):
         for cote_, touche in (("bas", coupe_bas[axe]), ("haut", coupe_haut[axe])):
             if not touche:
@@ -105,16 +105,16 @@ def remplir(seg, etiquettes=None, masque=None, boite=None):
     return plein, lo
 
 
-# =============================================================================== maillage
+# =============================================================================== mesh
 def affiner_demi_hauteur(seg, pts_lps, faces):
-    """Affinage sous-voxel de la surface (« demi-hauteur » locale) : chaque sommet est déplacé le long de sa
-    normale jusqu'au point où l'intensité vaut la moitié entre le pic de la corticale (à l'intérieur) et le fond
-    (à l'extérieur). Pour un bord flou symétrique, ce point est le vrai bord, quel que soit le seuil : on supprime
-    ainsi le biais d'un seuil bas (surface trop à l'extérieur d'environ un écart-type du flou). Déplacement
-    limité à ±DEPLACEMENT_MAX_MM, ignoré si le contraste est trop faible, puis lissé sur le maillage.
-    Renvoie (nouveaux sommets, déplacements en mm)."""
+    """Sub-voxel refinement of the surface (local “half-height”): each vertex is moved along its
+    normal to the point where the intensity is halfway between the peak of the cortex (inside) and the background
+    (outside). For a symmetric blurred edge, this point is the true edge, whatever the threshold: this
+    removes the bias of a low threshold (surface too far outside by about one standard deviation of the blur).
+    Displacement limited to ±DEPLACEMENT_MAX_MM, ignored if the contrast is too low, then smoothed over the mesh.
+    Returns (new vertices, displacements in mm)."""
     tm = trimesh.Trimesh(pts_lps, faces, process=False)
-    n = np.asarray(tm.vertex_normals)                      # normales sortantes (volume > 0 vérifié avant)
+    n = np.asarray(tm.vertex_normals)                      # outward normals (volume > 0 checked before)
     pas = 0.1
     s = np.arange(-P.PROFIL_INTERIEUR_MM, P.PROFIL_EXTERIEUR_MM + 1e-9, pas)
     echant = pts_lps[:, None, :] + s[None, :, None] * n[:, None, :]
@@ -127,7 +127,7 @@ def affiner_demi_hauteur(seg, pts_lps, faces):
     fond = np.min(np.where(apres, prof, 1e9), axis=1)
     h = (pic + fond) / 2
     sous = apres & (prof < h[:, None])
-    i_x = np.argmax(sous, axis=1)                          # premier échantillon sous la demi-hauteur après le pic
+    i_x = np.argmax(sous, axis=1)                          # first sample below the half-height after the peak
     trouve = sous[np.arange(len(prof)), i_x]
     i0 = np.maximum(i_x - 1, 0)
     p0, p1 = prof[np.arange(len(prof)), i0], prof[np.arange(len(prof)), i_x]
@@ -135,7 +135,7 @@ def affiner_demi_hauteur(seg, pts_lps, faces):
     d = s[i0] + t * pas
     valide = trouve & (pic - fond >= P.CONTRASTE_MIN_HU) & (np.abs(d) <= P.DEPLACEMENT_MAX_MM)
     d = np.where(valide, d, 0.0)
-    # lissage du champ de déplacement (moyenne avec les voisins, quelques passes) : pas de bruit voxel par voxel
+    # smoothing of the displacement field (average with the neighbours, a few passes): no voxel-by-voxel noise
     voisins = tm.vertex_neighbors
     lignes = np.repeat(np.arange(len(voisins)), [len(v) for v in voisins])
     cols = np.concatenate([np.asarray(v, int) for v in voisins]) if len(lignes) else np.zeros(0, int)
@@ -173,7 +173,7 @@ def controle(pts, faces):
 
 
 def mailler(seg, etiquettes, systeme=None):
-    """Maillage étanche d'un os (ou d'un groupe) : (sommets en mm, triangles, mesures)."""
+    """Watertight mesh of a bone (or of a group): (vertices in mm, triangles, measurements)."""
     systeme = systeme or P.SYSTEME_COORDONNEES
     esp = np.array(seg.espacement)
     plein, lo = remplir(seg, etiquettes)
@@ -192,12 +192,12 @@ def mailler(seg, etiquettes, systeme=None):
     fe.Update()
     pts, faces = vers_numpy(fe.GetOutput())
     if len(faces) == 0:
-        raise ValueError("maillage vide")
-    # indices (i, j, k) du bloc rembourré -> indices de la zone recadrée -> LPS
+        raise ValueError("empty mesh")
+    # indices (i, j, k) of the padded block -> indices of the cropped zone -> LPS
     ijk = pts + (lo[::-1] - 2)
     pts = ijk @ seg.affine[:3, :3].T + seg.affine[:3, 3]
     pd = vers_vtk(pts, faces)
-    # morceaux : un os seul garde ses morceaux significatifs ; un groupe (bassin, métatarses…) les garde tous
+    # pieces: a single bone keeps its significant pieces; a group (pelvis, metatarsals…) keeps them all
     cf = vtk.vtkPolyDataConnectivityFilter()
     cf.SetInputData(pd)
     cf.SetExtractionModeToAllRegions()
@@ -234,11 +234,11 @@ def mailler(seg, etiquettes, systeme=None):
         dec.VolumePreservationOn()
         dec.Update()
         pts_d, faces_d = vers_numpy(dec.GetOutput())
-        if controle(pts_d, faces_d)["etanche"]:          # la décimation ne doit jamais ouvrir le maillage
+        if controle(pts_d, faces_d)["etanche"]:          # the decimation must never open the mesh
             pts_l, faces_l = pts_d, faces_d
     tm = trimesh.Trimesh(pts_l, faces_l, process=True)
     if tm.is_watertight and tm.volume < 0:
-        tm.invert()                                      # normales vers l'extérieur
+        tm.invert()                                      # normals pointing outwards
     pts_l, faces_l = np.asarray(tm.vertices), np.asarray(tm.faces)
     deplacement = None
     if P.AFFINAGE_DEMI_HAUTEUR and tm.is_watertight:
@@ -249,7 +249,7 @@ def mailler(seg, etiquettes, systeme=None):
                            "sommets_affines_pct": round(100 * part, 1)}
     bords = bords_touches(seg, etiquettes)
     if systeme.upper() == "RAS":
-        pts_l = pts_l * [-1.0, -1.0, 1.0]               # rotation de 180° autour de z : orientation conservée
+        pts_l = pts_l * [-1.0, -1.0, 1.0]               # rotation of 180° around z: orientation kept
         for b in bords:
             b["point"], b["normale"] = [round(float(x), 3) for x in np.array(b["point"]) * [-1, -1, 1]], \
                 [round(float(x), 6) for x in np.array(b["normale"]) * [-1, -1, 1]]
@@ -262,15 +262,15 @@ def mailler(seg, etiquettes, systeme=None):
 
 
 def bords_touches(seg, etiquettes):
-    """Bords du volume COMPLET (champ du scanner) touchés par l'os : là, l'os est coupé et fermé par un couvercle.
-    Chaque bord est un plan (point, normale sortante) en LPS ; l'étape 6 s'en sert pour savoir si une extrémité
-    articulaire manque (méthode CORA impossible)."""
+    """Borders of the COMPLETE volume (scan field) touched by the bone: there, the bone is cut and closed by a lid.
+    Each border is a plane (point, outward normal) in LPS; step 6 uses it to know whether a joint
+    end is missing (CORA method impossible)."""
     m = np.isin(seg.etiquettes, etiquettes)
     b = boite_englobante(m)
     debut, fin = np.array([s.start for s in b]), np.array([s.stop for s in b])
     o, forme = np.array(seg.origine_kji), np.array(seg.forme_volume)
     out = []
-    for axe in range(3):                                 # axes (k, j, i) ; colonne de l'affine : i = 0, j = 1, k = 2
+    for axe in range(3):                                 # axes (k, j, i); column of the affine: i = 0, j = 1, k = 2
         col = seg.affine[:3, 2 - axe]
         for cote_, touche, indice in (("bas", o[axe] + debut[axe] == 0, -o[axe]),
                                       ("haut", o[axe] + fin[axe] == forme[axe], forme[axe] - 1 - o[axe])):
@@ -286,8 +286,8 @@ def bords_touches(seg, etiquettes):
 
 
 def ecrire_stl(chemin, pts, faces, titre=""):
-    """STL binaire (80 octets d'en-tête : programme, version et titre ; nombre de triangles ; puis normale + 3 sommets
-    par triangle). Sert aussi à l'étape 7 (guides) et au serveur."""
+    """Binary STL (80 bytes of header: program, version and title; number of triangles; then normal + 3 vertices
+    per triangle). Also used by step 7 (guides) and by the server."""
     v = np.asarray(pts, np.float32)[np.asarray(faces)]
     n = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
@@ -299,17 +299,17 @@ def ecrire_stl(chemin, pts, faces, titre=""):
         f.write(donnees.tobytes())
 
 
-# =============================================================================== segmentation pour 3D Slicer
+# =============================================================================== segmentation for 3D Slicer
 def ecrire_seg_nrrd(seg, chemin):
-    """Toutes les étiquettes dans un fichier .seg.nrrd (format « Segmentation » de 3D Slicer) : chaque segment a
-    son nom et sa couleur ; la géométrie (origine, directions) place la zone recadrée au bon endroit."""
+    """All the labels in one .seg.nrrd file (“Segmentation” format of 3D Slicer): each segment has
+    its name and colour; the geometry (origin, directions) puts the cropped zone in the right place."""
     lab = seg.etiquettes
     ids = [int(e) for e in np.unique(lab) if e]
     type_ = "unsigned char" if max(ids, default=0) < 256 else "unsigned short"
     data = lab.astype(np.uint8 if type_ == "unsigned char" else np.uint16)
     A = seg.affine
     vec = lambda v: "(" + ",".join(f"{x:.10g}" for x in v) + ")"
-    lignes = ["NRRD0004", f"# fichier écrit par {P.PROGRAMME}", f"type: {type_}", "dimension: 3",
+    lignes = ["NRRD0004", f"# file written by {P.PROGRAMME}", f"type: {type_}", "dimension: 3",
               "space: left-posterior-superior", f"sizes: {lab.shape[2]} {lab.shape[1]} {lab.shape[0]}",
               f"space directions: {vec(A[:3, 0])} {vec(A[:3, 1])} {vec(A[:3, 2])}", "kinds: domain domain domain",
               "encoding: gzip", f"space origin: {vec(A[:3, 3])}",
@@ -331,8 +331,8 @@ def ecrire_seg_nrrd(seg, chemin):
 
 
 def lire_seg_nrrd(chemin):
-    """Relit un .seg.nrrd écrit par ecrire_seg_nrrd (ou par 3D Slicer, en étiquettes sur une couche) : renvoie
-    (étiquettes (k, j, i), origine LPS, directions (colonnes i, j, k), {étiquette: nom})."""
+    """Reads back a .seg.nrrd written by ecrire_seg_nrrd (or by 3D Slicer, as labels on one layer): returns
+    (labels (k, j, i), LPS origin, directions (columns i, j, k), {label: name})."""
     brut = Path(chemin).read_bytes()
     fin = brut.index(b"\n\n")
     entete = brut[:fin].decode("utf-8", "replace").splitlines()
@@ -367,12 +367,12 @@ def lire_seg_nrrd(chemin):
 
 
 def exporter(seg, dossier, journal=print, seulement=None, precedent=None):
-    """STL de la série + segmentation pour Slicer. Renvoie {fichier: mesures}. Avec `seulement` (noms de fichiers),
-    seuls ces os sont remaillés (correction dans l'application) ; les autres gardent leurs mesures `precedent`."""
+    """STL files of the series + segmentation for Slicer. Returns {file: measurements}. With `seulement` (file names),
+    only these bones are meshed again (correction in the application); the others keep their measurements `precedent`."""
     dossier = Path(dossier)
     dossier.mkdir(parents=True, exist_ok=True)
     a_faire = exports(seg)
-    for ancien in dossier.glob("*.stl"):                 # STL d'os qui n'existent plus, ou à refaire
+    for ancien in dossier.glob("*.stl"):                 # STL files of bones that no longer exist, or to be made again
         if seulement is None or ancien.stem in seulement or ancien.stem not in a_faire:
             ancien.unlink()
     bilan = {}
@@ -383,15 +383,15 @@ def exporter(seg, dossier, journal=print, seulement=None, precedent=None):
             continue
         try:
             pts, faces, mesures = mailler(seg, etiq)
-        except Exception as exc:                         # un os raté ne bloque pas les autres
-            journal(f"  ⚠ {nom} : maillage impossible ({exc})")
+        except Exception as exc:                         # a failed bone does not block the others
+            journal(f"  ⚠ {nom}: mesh impossible ({exc})")
             continue
         chemin = dossier / f"{nom}.stl"
         ecrire_stl(chemin, pts, faces, f"{nom} ({mesures['systeme']}, mm)")
         mesures.update({"fichier": chemin.name, "etiquettes": [int(e) for e in etiq], "libelle": libelle(nom)})
         bilan[nom] = mesures
-        etat = "étanche" if mesures["etanche"] and mesures["orientation_coherente"] else "⚠ NON ÉTANCHE"
+        etat = "watertight" if mesures["etanche"] and mesures["orientation_coherente"] else "⚠ NOT WATERTIGHT"
         journal(f"  {nom + '.stl':22s} {mesures['volume_cm3'] or mesures['volume_voxels_cm3']:7.2f} cm³  "
-                f"{mesures['triangles']:7d} triangles  {mesures['morceaux']} morceau(x)  Euler {mesures['euler']:3d}  {etat}")
+                f"{mesures['triangles']:7d} triangles  {mesures['morceaux']} piece(s)  Euler {mesures['euler']:3d}  {etat}")
     ecrire_seg_nrrd(seg, dossier / "segmentation.seg.nrrd")
     return bilan

@@ -1,16 +1,16 @@
 // =============================================================================
-// campagne_export.mjs — campagne de simulation des guides sur l'os fictif : génération des cas
+// campagne_export.mjs: simulation campaign of the guides on the synthetic bone, generation of the cases
 // -----------------------------------------------------------------------------
-// Pour chaque cas (os × varus/valgus × procurvatum/recurvatum × amplitudes × niveau de l'apex × torsion × type de
-// coin), planifie avec le cœur de calcul (référence « os sain ») et écrit dans <sortie>/<id>/ :
-//   prescription.json, os.bin (os planifié), voisin_<nom>.bin (fibula ; rotule et fabelles pour le fémur, déformées
-//   avec l'os : ceux que le cœur a évités), cartilage_<nom>.u8 (cartilage articulaire de chaque maillage, 0-255 par
-//   sommet), planification.json (contrôles de la planification : angle vrai retrouvé, angles après correction, torsion,
-//   règle de Paley, placement des broches, alertes…).
-// Le modèle est celui de l'application : fémur, tibia, fibula, rotule, fabelles ; humérus, radius, ulna (patte avant),
-// avec la carte du cartilage.
-// Usage : node tests/campagne_export.mjs <sortie> [coins|aleatoire|tout] [nombre aléatoire] [graine] [os,os…]
-//         (os : liste facultative, par exemple « radius,humerus » ; par défaut, tous les os de C.OS)
+// For each case (bone × varus/valgus × procurvatum/recurvatum × amplitudes × level of the apex × torsion × type of
+// wedge), plans with the computation core (reference “healthy bone”) and writes in <output>/<id>/:
+//   prescription.json, os.bin (planned bone), voisin_<name>.bin (fibula; patella and fabellae for the femur, deformed
+//   with the bone: those that the core avoided), cartilage_<name>.u8 (joint cartilage of each mesh, 0-255 per
+//   vertex), planification.json (checks of the planning: true angle recovered, angles after correction, torsion,
+//   Paley rule, placement of the pins, warnings…).
+// The model is the one of the application: femur, tibia, fibula, patella, fabellae; humerus, radius, ulna (front limb),
+// with the cartilage map.
+// Usage: node tests/campagne_export.mjs <output> [coins|aleatoire|tout] [random number] [seed] [bone,bone…]
+//        (bone: optional list, for example “radius,humerus”; by default, all the bones of C.OS)
 // =============================================================================
 import fs from 'fs';
 import zlib from 'zlib';
@@ -21,10 +21,10 @@ import * as C from '../cora/app/cora_simple.js';
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const [OUT, MODE = 'tout', NB = '80', GRAINE = '7', OS_CHOISIS = ''] = process.argv.slice(2);
 const LISTE_OS = OS_CHOISIS ? OS_CHOISIS.split(',').filter((b) => C.OS.includes(b)) : C.OS;
-if (!OUT) { console.error('usage : node tests/campagne_export.mjs <sortie> [coins|aleatoire|tout] [nombre] [graine]'); process.exit(1); }
+if (!OUT) { console.error('usage: node tests/campagne_export.mjs <output> [coins|aleatoire|tout] [number] [seed]'); process.exit(1); }
 fs.mkdirSync(OUT, { recursive: true });
 
-// modèle fictif avec la carte du cartilage
+// synthetic model with the cartilage map
 const meta = JSON.parse(fs.readFileSync(path.join(ICI, '../cora/build/bones_pack.json'), 'utf8'));
 const raw = zlib.gunzipSync(fs.readFileSync(path.join(ICI, '../cora/build/bones_pack.bin.gz')));
 const buf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
@@ -42,14 +42,14 @@ const MODELE = { meta, bones: Object.fromEntries(['femur', 'tibia', 'fibula', 'p
 const ecrireBin = (f, pos, idx) => fs.writeFileSync(f, Buffer.concat([Buffer.from(new Uint32Array([pos.length / 3, idx.length / 3]).buffer),
   Buffer.from(Float32Array.from(pos).buffer), Buffer.from(Uint32Array.from(idx).buffer)]));
 
-// --- liste des cas
+// --- list of the cases
 const cas = [];
 let rng = (() => { let s = +GRAINE >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
 if (MODE === 'coins' || MODE === 'tout') {
   for (const bone of LISTE_OS) {
     const R = C.REGLAGES[bone];
     for (const frontal of C.FRONTAL) for (const sagittal of C.SAGITTAL) {
-      for (const F of [R.thetasF[0], R.thetasF[1]]) for (const S of sagittal === 'aucun' ? [0] : [R.thetasS[0], R.thetasS[1]]) {
+      for (const F of [R.thetasF[0], R.thetasF[1]]) for (const S of sagittal === 'none' ? [0] : [R.thetasS[0], R.thetasS[1]]) {
         for (const niveau of [R.niveaux[0], R.niveaux[1]]) for (const torsion of [0, 20]) {
           cas.push({ bone, frontal, sagittal, F, S, niveau, torsion, serie: 'coins' });
         }
@@ -63,13 +63,13 @@ if (MODE === 'aleatoire' || MODE === 'tout') {
     const sagittal = C.SAGITTAL[Math.floor(rng() * 3)];
     cas.push({ bone, frontal: C.FRONTAL[Math.floor(rng() * 2)], sagittal,
       F: Math.round(R.thetasF[0] + rng() * (R.thetasF[1] - R.thetasF[0])),
-      S: sagittal === 'aucun' ? 0 : Math.round(R.thetasS[0] + rng() * (R.thetasS[1] - R.thetasS[0])),
+      S: sagittal === 'none' ? 0 : Math.round(R.thetasS[0] + rng() * (R.thetasS[1] - R.thetasS[0])),
       niveau: +(R.niveaux[0] + rng() * (R.niveaux[1] - R.niveaux[0])).toFixed(3),
       torsion: Math.round(-30 + rng() * 60), serie: 'aleatoire' });
   }
 }
 
-// --- planification et export
+// --- planning and export
 const r6 = (x) => (Number.isFinite(x) ? +x.toFixed(6) : null);
 let n = 0;
 for (const c of cas) {
@@ -101,7 +101,7 @@ for (const c of cas) {
       fs.writeFileSync(path.join(d, 'prescription.json'), JSON.stringify(C.prescription(P, kind)));
       ecrireBin(path.join(d, 'os.bin'), P.pos[c.bone], bones[c.bone].idx);
       fs.writeFileSync(path.join(d, `cartilage_${c.bone}.u8`), cart[c.bone]);
-      // voisins tels que le cœur les a vus : fibula (maillage du tibia), rotule et fabelles (déformées avec le fémur)
+      // neighbours as the core saw them: fibula (mesh of the tibia), patella and fabellae (deformed with the femur)
       const voisins = { ...Object.fromEntries(P.meshes.filter((n) => n !== c.bone).map((n) => [n, P.pos[n]])), ...P.voisins };
       for (const [nom, pos] of Object.entries(voisins)) {
         ecrireBin(path.join(d, `voisin_${nom}.bin`), pos, bones[nom].idx);
@@ -111,4 +111,4 @@ for (const c of cas) {
     fs.writeFileSync(path.join(d, 'planification.json'), JSON.stringify(plan));
   }
 }
-console.log(`${n} cas écrits dans ${OUT} (${cas.length} déformités × 2 types de coin)`);
+console.log(`${n} cases written in ${OUT} (${cas.length} deformities × 2 wedge types)`);

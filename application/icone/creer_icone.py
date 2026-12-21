@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-creer_icone.py — dessine l'icône de CT-CORA3D (coupe de scanner + fémur en 3D + axes et CORA) et l'écrit aux formats
-utiles.
+creer_icone.py: draws the icon of CT-CORA3D (scanner slice + 3D femur + axes and CORA) and writes it in the useful
+formats.
 
-Sorties : icone.png (1024 px), icone.icns (macOS, via iconutil), icone.ico (Windows), ../interface/ct/icone.png (256 px).
-Usage   : ../../../.venv/bin/python creer_icone.py   (depuis ce dossier)
+Outputs : icone.png (1024 px), icone.icns (macOS, through iconutil), icone.ico (Windows), ../interface/ct/icone.png
+          (256 px).
+Usage   : ../../../.venv/bin/python creer_icone.py   (from this folder)
 """
 import shutil
 import subprocess
@@ -28,22 +29,22 @@ ax.axis("off")
 fig.patch.set_alpha(0)
 ax.add_patch(FancyBboxPatch((4, 4), 92, 92, boxstyle="round,pad=0,rounding_size=20", fc=FOND, ec="none"))
 
-# coupe axiale de scanner : cuisse (tissus mous) avec la section du fémur (corticale claire, moelle sombre)
+# axial scanner slice: thigh (soft tissue) with the section of the femur (bright cortex, dark marrow)
 ax.add_patch(Ellipse((36, 38), 50, 42, angle=-12, fc=COUPE, ec="none"))
 ax.add_patch(Circle((38, 40), 9.5, fc=CORTICALE, ec="none"))
 ax.add_patch(Circle((38, 40), 5.2, fc="#5d6b74", ec="none"))
-ax.plot([11, 61], [40, 40], color="#e2574c", lw=3, alpha=0.9)          # réticule (comme dans l'application)
+ax.plot([11, 61], [40, 40], color="#e2574c", lw=3, alpha=0.9)          # crosshair (as in the application)
 ax.plot([38, 38], [17, 59], color="#e7b44a", lw=3, alpha=0.9)
 
-# fémur en 3D (tête, col, diaphyse, condyles) qui sort de la coupe
-ax.add_patch(Polygon([(55, 49), (63, 55), (78, 74), (72, 79)], closed=True, fc=OS, ec="none"))      # diaphyse
-ax.add_patch(Circle((78, 80), 6.5, fc=OS, ec="none"))                                              # tête fémorale
+# 3D femur (head, neck, shaft, condyles) coming out of the slice
+ax.add_patch(Polygon([(55, 49), (63, 55), (78, 74), (72, 79)], closed=True, fc=OS, ec="none"))      # shaft
+ax.add_patch(Circle((78, 80), 6.5, fc=OS, ec="none"))                                              # femoral head
 ax.add_patch(Ellipse((58, 47), 15, 10, angle=40, fc=OS, ec="none"))                               # condyles
-ax.add_patch(Polygon([(59, 54), (63, 55), (78, 74), (76, 75)], closed=True, fc=OMBRE, ec="none"))  # ombre
-# maillage (STL) suggéré par quelques arêtes
+ax.add_patch(Polygon([(59, 54), (63, 55), (78, 74), (76, 75)], closed=True, fc=OMBRE, ec="none"))  # shading
+# mesh (STL) suggested by a few edges
 for a, b in [((66, 62), (71, 68)), ((69, 60), (66, 62)), ((71, 68), (74, 66)), ((69, 60), (74, 66))]:
     ax.plot(*zip(a, b), color=TRAIT, lw=2.2, alpha=0.9)
-# méthode CORA : axe du segment proximal, axe du segment distal, et leur intersection (le CORA)
+# CORA method: axis of the proximal segment, axis of the distal segment, and their intersection (the CORA)
 PROX, DIST, CORA = "#9a86ff", "#35c690", "#ff5b61"
 ax.plot([86, 70.5], [91, 64], color=PROX, lw=6.5, solid_capstyle="round")
 ax.plot([70.5, 50], [64, 47], color=DIST, lw=6.5, solid_capstyle="round")
@@ -57,7 +58,7 @@ plt.close(fig)
 img = Image.open(png).convert("RGBA")
 img.resize((256, 256), Image.LANCZOS).save(ICI.parent / "interface" / "ct" / "icone.png")
 img.save(ICI / "icone.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-if sys.platform == "darwin":                     # .icns : jeu d'images puis iconutil (outil de macOS)
+if sys.platform == "darwin":                     # .icns: set of images, then iconutil (macOS tool)
     jeu = ICI / "icone.iconset"
     jeu.mkdir(exist_ok=True)
     for t in (16, 32, 128, 256, 512):
@@ -65,4 +66,4 @@ if sys.platform == "darwin":                     # .icns : jeu d'images puis ico
         img.resize((2 * t, 2 * t), Image.LANCZOS).save(jeu / f"icon_{t}x{t}@2x.png")
     subprocess.run(["iconutil", "-c", "icns", str(jeu), "-o", str(ICI / "icone.icns")], check=True)
     shutil.rmtree(jeu)
-print("icônes écrites dans", ICI)
+print("icons written in", ICI)

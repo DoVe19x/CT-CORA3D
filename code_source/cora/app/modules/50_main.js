@@ -1,75 +1,75 @@
 // =============================================================================
-// 50 — programme principal : état, interface, caméra, animation, événements
-//      Deux sources : l'os segmenté sur le CT (onglet 1 de CT-CORA3D) ou l'os fictif du modèle synthétique.
+// 50: main program, state, interface, camera, animation, events
+//     Two sources: the bone segmented on the CT (tab 1 of CT-CORA3D) or the synthetic bone of the model.
 // =============================================================================
 const S = {
-  source: 'fictif',           // 'reel' (os segmenté, servi par le serveur local) | 'fictif' (modèle synthétique)
+  source: 'fictif',           // 'reel' (segmented bone, served by the local server) | 'fictif' (synthetic model)
   cas: 'tibia-varus-procurvatum',
   reglages: Object.fromEntries(OS.map((b) => [b, { thetaF: REGLAGES[b].thetaF, thetaS: REGLAGES[b].thetaS, niveau: REGLAGES[b].niveau, torsion: 0 }])),
   step: 0,
-  kind: 'fermeture',          // type de coin : fermeture | ouverture
-  progress: 0,                // avancement de la correction (étape « Correction »)
+  kind: 'fermeture',          // wedge type: fermeture (closing) | ouverture (opening)
+  progress: 0,                // progress of the correction (“Simulation of the correction” step)
   playing: false,
   ghost: true,
-  tor: { tau: 20, rho: 0 },   // étape « torsion » : torsion anatomique et rotation sur la table (°)
+  tor: { tau: 20, rho: 0 },   // “torsion” step: anatomical torsion and rotation on the table (°)
   reel: {
-    serveur: false,           // serveur local joignable (sinon : os fictif seulement)
-    cas: null,                // os détecté dans la série en cours (onglet 1) : /api/cora/cas (cora_cas.json)
-    choix: null,              // { serie, os } chargé
-    json: null,               // cora_<os>.json de l'os chargé
+    serveur: false,           // local server reachable (otherwise: synthetic bone only)
+    cas: null,                // bone detected in the current series (tab 1): /api/cora/cas (cora_cas.json)
+    choix: null,              // { serie, os } loaded
+    json: null,               // cora_<bone>.json of the loaded bone
     chargement: false, erreur: null,
-    test: { on: false, frontal: 'varus', sagittal: 'aucun', thetaF: 15, thetaS: 10, niveau: null, torsion: 0 },
-    reference: 'normales',    // 'normales' (valeurs de référence converties) | 'sain' (os avant la déformité de test)
-    preset: 'vezzoni',        // référence de normalité (publications seulement) : vezzoni | litterature | race
-    race: 'levrier',          // race si preset = race (Tomlinson 2007 pour le fémur, Wilke 2002 pour la pente tibiale)
-    raceRadius: null,         // radius : race de Kwon 2022 choisie ici (null = race de l'étape 6, cora_<radius>.json)
-    normales: {},             // valeurs normales utilisées (définition des repères automatiques)
-    sd: {},                   // écarts-types utilisés pour le dépistage (± 2 écarts-types)
-    sources: {},              // publication d'où vient chaque valeur
+    test: { on: false, frontal: 'varus', sagittal: 'none', thetaF: 15, thetaS: 10, niveau: null, torsion: 0 },
+    reference: 'normales',    // 'normales' (converted reference values) | 'sain' (bone before the test deformity)
+    preset: 'vezzoni',        // reference of normality (publications only): vezzoni | litterature | race
+    race: 'levrier',          // breed if preset = race (Tomlinson 2007 for the femur, Wilke 2002 for the tibial slope)
+    raceRadius: null,         // radius: breed of Kwon 2022 chosen here (null = breed of step 6, cora_<radius>.json)
+    normales: {},             // normal values used (definition of the automatic landmarks)
+    sd: {},                   // standard deviations used for the screening (± 2 standard deviations)
+    sources: {},              // publication each value comes from
     normOuvert: false,
   },
-  // guides imprimables (étape 7, construits par le serveur)
-  guide: { etat: 'aucun', cle: null, dossier: null, info: null, vue: 'coupe', journal: [], erreur: null },
-  // os voisins (ulna, fibula, rotule, fabelles) affichés ? La planification CORA ne montre que l'os planifié par défaut
+  // printable guides (step 7, built by the server)
+  guide: { etat: 'none', cle: null, dossier: null, info: null, vue: 'coupe', journal: [], erreur: null },
+  // neighbouring bones (ulna, fibula, patella, fabellae) shown? The CORA planning only shows the planned bone by default
   voisins: false,
-  // 2e os (radius) : coupe de l'ulna à son propre niveau (null = automatique), son guide de coupe (étape 7)
+  // 2nd bone (radius): cut of the ulna at its own level (null = automatic), its cutting guide (step 7)
   ulna: { actif: false, niveau: null, plan: null, erreurPlan: null, clePlan: null,
-    etat: 'aucun', cle: null, dossier: null, info: null, journal: [], erreur: null },
-  // stratégie chirurgicale (panneau « 2 · Stratégie et guide ») : type de coin (auto = recommandation), niveau du trait
-  // (z, mm du CORA le long de l'os, + vers distal ; null = règle 1, ou règle 2 automatique si le CORA touche le cartilage),
-  // profondeur de la charnière (y, mm de la corticale de la charnière, par type de coin)
+    etat: 'none', cle: null, dossier: null, info: null, journal: [], erreur: null },
+  // surgical strategy (panel “2 · Strategy and guide”): wedge type (auto = recommendation), level of the cut
+  // (z, mm from the CORA along the bone, + towards distal; null = rule 1, or automatic rule 2 if the CORA touches the
+  // cartilage), depth of the hinge (y, mm from the cortex of the hinge, per wedge type)
   strat: { auto: true, decalage: null, charniere: { fermeture: CHARNIERE_RETRAIT, ouverture: CHARNIERE_RETRAIT }, tMax: 0 },
-  guideParams: {},            // dimensions du guide générique changées pour ce cas (clé -> valeur) ; vide = valeurs par défaut
-  preset: '',                 // préréglage clinique choisi
+  guideParams: {},            // dimensions of the generic guide changed for this case (key -> value); empty = default values
+  preset: '',                 // clinical preset chosen
 };
 let PLAN = null, TORS = null;
-let DATA_F = null, MODEL_F = {}, GABARIT = null;          // os fictif (toujours chargé) et gabarit du fémur
-let DATA_R = null, MODEL_R = null;                        // os segmenté chargé
+let DATA_F = null, MODEL_F = {}, GABARIT = null;          // synthetic bone (always loaded) and template of the femur
+let DATA_R = null, MODEL_R = null;                        // segmented bone loaded
 const casCourant = () => casDe(S.cas);
 const ctx = {
   get kind() { return S.kind; },
-  // choix manuel du type de coin (la recommandation automatique est suspendue) ; setKindAuto : revenir à la recommandation
+  // manual choice of the wedge type (the automatic recommendation is suspended); setKindAuto: back to the recommendation
   setKind(k) { S.kind = k; S.strat.auto = false; S.progress = 0; refresh(); },
   setKindAuto() { S.strat.auto = true; if (PLAN?.recommandation) S.kind = PLAN.recommandation.kind; S.progress = 0; refresh(); },
   get strat() { return S.strat; },
   get guideParams() { return S.guideParams; },
   get torsion() { return TORS; },
-  // tau / rho : nouvelles valeurs (null = inchangée) ; complet : reconstruire tout le panneau (boutons)
+  // tau / rho: new values (null = unchanged); complet: rebuild the whole panel (buttons)
   setTorsion(tau, rho, complet = false) {
     if (tau !== null) S.tor.tau = tau;
     if (rho !== null) S.tor.rho = rho;
     majTorsion(complet);
   },
-  // guides imprimables (étape 14)
+  // printable guides (step 14)
   get guide() { return S.guide; },
   get guidePret() { return guidePret(); },
   get serveur() { return S.reel.serveur; },
   construireGuide() { construireGuide(); },
   vueGuide(v) { S.guide.vue = v; refresh(); },
-  // 2e os : l'ulna (guide de coupe à son propre niveau ; son bout distal suit le radius)
+  // 2nd bone: the ulna (cutting guide at its own level; its distal end follows the radius)
   get ulna() { return S.ulna; },
   get ulnaPret() { return ulnaPret(); },
-  // le guide de réduction du radius a-t-il été construit avec ce niveau de coupe de l'ulna ?
+  // was the reduction guide of the radius built with this cutting level of the ulna?
   get radiusAJourUlna() { return !guidePret() || S.guide.niveauUlna === (S.ulna.plan ? S.ulna.plan.niveau : null); },
   ulnaActiver(b) { S.ulna.actif = b; if (!b && S.guide.vue === 'ulna') S.guide.vue = 'coupe'; refresh(); },
   ulnaNiveau(x) { S.ulna.niveau = x; refresh(); },
@@ -78,8 +78,8 @@ const ctx = {
 };
 const INTEGRE = window.parent !== window;
 
-// ------------------------------------------------------------ mise à jour --
-// cas et options de planification de la source courante
+// ------------------------------------------------------------ update --
+// planning case and options of the current source
 const optsStrategie = () => ({ decalageCoupe: S.strat.decalage, tMaxPct: S.strat.tMax, charniere: { ...S.strat.charniere },
   parametresGuide: { ...S.guideParams } });
 function casEtOptions() {
@@ -93,11 +93,11 @@ function casEtOptions() {
 }
 function replan() {
   PLAN_ID++;
-  if (S.guide.etat === 'pret') { S.guide.etat = 'aucun'; viderGuides(); }
+  if (S.guide.etat === 'pret') { S.guide.etat = 'none'; viderGuides(); }
   if (S.source === 'reel' && !MODEL_R) { PLAN = null; TORS = null; clearFragments(); clearGroup(G.bone); clearGroup(G.ghost); return; }
   const { cas, opts } = casEtOptions();
   PLAN = planifier(MODEL, cas, opts);
-  if (S.strat.auto && PLAN.recommandation) S.kind = PLAN.recommandation.kind;     // coin recommandé (critères : étape 11)
+  if (S.strat.auto && PLAN.recommandation) S.kind = PLAN.recommandation.kind;     // recommended wedge (criteria: step 11)
   if (!PLAN.osteo[S.kind]) { const autre = S.kind === 'fermeture' ? 'ouverture' : 'fermeture'; if (PLAN.osteo[autre]) S.kind = autre; }
   buildBones(PLAN);
   clearFragments();
@@ -111,7 +111,7 @@ function calculTorsion() {
   TORS = { ...planTorsion(MODEL, PLAN.bone, S.tor.tau, S.tor.rho), tau: S.tor.tau, rho: S.tor.rho };
   updateTorsionBone(PLAN.bone, S.tor.tau, S.tor.rho);
 }
-// l'os sain (transparence) n'a de sens que s'il diffère de l'os planifié
+// the healthy bone (transparent) only makes sense if it differs from the planned bone
 const fantomeDispo = () => !!PLAN && !!PLAN.D;
 
 function dessiner(st) {
@@ -123,7 +123,7 @@ function dessiner(st) {
   st.dessin(PLAN, ctx);
 }
 function refresh() {
-  demanderImage();                              // (l'image est calculée après ce rafraîchissement)
+  demanderImage();                              // (the image is computed after this refresh)
   const st = ETAPES[S.step];
   $('#vide-reel').hidden = !!PLAN;
   if (!PLAN) {
@@ -135,7 +135,7 @@ function refresh() {
   if (st.torsion) calculTorsion();
   majUlna();
   const coupe = !!st.coupe && PLAN.osteoPossible && !!PLAN.osteo[S.kind];
-  // os intact, fragments ou os tordu
+  // intact bone, fragments or twisted bone
   if (coupe) buildFragments(PLAN, S.kind);
   G.torsion.visible = !!st.torsion;
   G.bone.visible = !coupe && !st.torsion;
@@ -143,10 +143,10 @@ function refresh() {
   G.wedge.visible = coupe && S.kind === 'fermeture';
   G.gap.visible = coupe && S.kind === 'ouverture';
   G.pins.visible = G.pinsDist.visible = coupe && !!st.broches;
-  // guides imprimables (étape 14) : guide de coupe sur l'os intact, ou guide de réduction sur l'os corrigé
+  // printable guides (step 14): cutting guide on the intact bone, or reduction guide on the corrected bone
   const gp = st.id === 'guide' && coupe && guidePret();
   const reduction = gp && S.guide.vue === 'reduction';
-  // vue « guide de l'ulna » (2e os) : os avant correction, broches du radius en place, guide de coupe du radius retiré
+  // view “guide of the ulna” (2nd bone): bones before the correction, pins of the radius in place, cutting guide of the radius removed
   const vueUlna = st.id === 'guide' && coupe && S.guide.vue === 'ulna' && ulnaPret();
   G.guide.visible = gp && !reduction && !vueUlna;
   G.guideRed.visible = reduction;
@@ -156,22 +156,22 @@ function refresh() {
   if (coupe) applyCorrection(PLAN, S.kind, (st.fin || reduction) && !vueUlna ? 1 : st.anime ? S.progress : 0);
   else setMatrix(G.dist, RT.I());
   G.ghost.visible = S.ghost && fantomeDispo();
-  majVoisins(S.voisins || vueUlna);                      // l'ulna est montrée avec son guide
+  majVoisins(S.voisins || vueUlna);                      // the ulna is shown with its guide
   $('#v-ghost').setAttribute('aria-pressed', String(S.ghost && fantomeDispo()));
   $('#v-ghost').disabled = !fantomeDispo();
   dessiner(st);
   renderSteps(); renderExplain(); renderNav(); renderLegend(); renderContext(); renderTimeline();
-  if (st.anime && coupe) majCorrection(true);           // valeurs « en direct » de la simulation (angle, broches)
+  if (st.anime && coupe) majCorrection(true);           // “live” values of the simulation (angle, pins)
   if (!glisseStrat) renderStrategie();
 }
-// os translucide dans les étapes 3D (constructions et broches visibles à travers l'os)
+// translucent bone in the 3D steps (constructions and pins visible through the bone)
 function opaciteOs(o) {
   for (const g of [G.bone, G.prox, G.distFrag]) g.traverse((m) => {
     if (!m.isMesh || m.material === MAT.wedge) return;
     m.material.opacity = o; m.material.depthWrite = o >= 1;
   });
 }
-// étape « torsion » : mise à jour légère pendant le glissement d'un curseur (le panneau n'est pas reconstruit)
+// “torsion” step: light update while a slider is being dragged (the panel is not rebuilt)
 function majTorsion(complet) {
   if (complet) { refresh(); return; }
   calculTorsion();
@@ -183,31 +183,31 @@ function majTorsion(complet) {
   renderContext();
 }
 
-// ------------------------------------------------------------ source : os segmenté / os fictif --
+// ------------------------------------------------------------ source: segmented bone / synthetic bone --
 function renderSource() {
   for (const b of $$('#source button')) {
     b.setAttribute('aria-pressed', String(b.dataset.source === S.source));
-    if (b.dataset.source === 'reel') b.title = S.reel.serveur ? 'Os segmenté dans l\'onglet « Segmentation CT »' : 'Indisponible : ouvrez CT-CORA3D (serveur local) pour les os segmentés';
+    if (b.dataset.source === 'reel') b.title = S.reel.serveur ? 'Bone segmented in the “CT segmentation” tab' : 'Unavailable: open CT-CORA3D (local server) for the segmented bones';
   }
-  $('#h-cas').textContent = S.source === 'reel' ? '1 · Os détecté (scanner)' : '1 · Choisir le cas';
+  $('#h-cas').textContent = S.source === 'reel' ? '1 · Detected bone (CT)' : '1 · Choose the case';
   $('#adjust-wrap').hidden = S.source === 'reel' && !(MODEL_R && S.reel.test.on);
-  $('#adjust-titre').textContent = S.source === 'reel' ? 'Régler la déformité de test' : 'Ajuster les amplitudes et le niveau';
+  $('#adjust-titre').textContent = S.source === 'reel' ? 'Adjust the test deformity' : 'Adjust the amplitudes and the level';
 }
 async function choisirSource(src, cadrer = true) {
   if (src === S.source && (src === 'fictif' || MODEL_R)) return;
   S.source = src; S.step = Math.min(S.step, ETAPES.length - 1); S.progress = 0; S.playing = false;
-  try { localStorage.setItem('ct-cora3d-source', src); } catch (e) { /* stockage indisponible */ }
+  try { localStorage.setItem('ct-cora3d-source', src); } catch (e) { /* storage not available */ }
   if (src === 'fictif') { MODEL = MODEL_F; DATA = DATA_F; MODEL_ID++; }
-  else if (MODEL_R) { MODEL = MODEL_R; DATA = DATA_R; MODEL_ID++; actualiserCas(true); }   // suit la série de l'onglet 1
+  else if (MODEL_R) { MODEL = MODEL_R; DATA = DATA_R; MODEL_ID++; actualiserCas(true); }   // follows the series of tab 1
   else await actualiserCas(true);
   replan();
   renderSource(); renderCases(); renderAdjust(); refresh();
   if (cadrer && PLAN) setView(ETAPES[S.step].vue);
 }
 
-// Os détecté dans la série en cours de l'onglet 1 (un dossier DICOM = un fémur OU un tibia) : /api/cora/cas.
-// auto : charger cet os s'il n'est pas déjà chargé (seulement si l'on travaille sur l'os segmenté).
-// serie : le cas d'une série précise (celle de l'os que l'on vient d'ouvrir) plutôt que celle de l'onglet 1.
+// Bone detected in the current series of tab 1 (one DICOM folder = one femur OR one tibia): /api/cora/cas.
+// auto: load this bone if it is not loaded yet (only when working on the segmented bone).
+// serie: the case of a given series (the one of the bone just opened) rather than the one of tab 1.
 async function actualiserCas(auto = false, serie = null) {
   const R = S.reel;
   try {
@@ -240,7 +240,7 @@ async function ouvrirOs(serie, os, cadrer = true) {
     MODEL = MODEL_R; DATA = DATA_R; MODEL_ID++;
   } catch (e) {
     console.error(e);
-    S.reel.erreur = `${os} (${serie}) : ${e.message}`;
+    S.reel.erreur = `${os} (${serie}): ${e.message}`;
     MODEL_R = DATA_R = null; S.reel.json = null;
   }
   S.reel.chargement = false;
@@ -251,55 +251,55 @@ async function ouvrirOs(serie, os, cadrer = true) {
   if (cadrer && PLAN) setView(ETAPES[S.step].vue);
 }
 
-// ------------------------------------------------------------ références de normalité (os segmenté) --
-// Uniquement des valeurs publiées (définition « radiographique » des articles) ; la valeur utilisée leur ajoute l'écart
-// de définition des repères automatiques (json.normales[k].ecart_definition, mesuré une fois sur l'os sain du modèle).
-// 1. Travaux de l'équipe Vezzoni (vérifiés sur PubMed et dans le texte intégral en accès libre) :
-//    aLDFA 94 ± 3,3° : borne de normalité de Vezzoni L et al. 2022 (valgus distal du fémur en dessous), qui cite Tomlinson ;
-//    mMPTA 93,3 ± 1,78° : Olsen, Vezzoni L, Vezzoni A et al. 2016 (valgus proximal du tibia au-dessus), qui cite Dismukes ;
-//    pente tibiale : témoins de Guénégo, Vezzoni et Vezzoni 2021 (40 Labradors sains de plus de 11 ans), TPA 26,3°
-//    (20,4 à 30,8°) → mCaPTA = 90° − TPA = 63,7°, écart-type estimé = étendue / 4 = 2,6°.
-// Pour les angles que ces travaux ne donnent pas : littérature (LITTERATURE du cœur de calcul).
+// ------------------------------------------------------------ references of normality (segmented bone) --
+// Published values only (“radiographic” definition of the articles); the value used adds to them the difference
+// of definition of the automatic landmarks (json.normales[k].ecart_definition, measured once on the healthy bone of the model).
+// 1. Work of the Vezzoni team (checked on PubMed and in the open access full text):
+//    aLDFA 94 ± 3.3°: limit of normality of Vezzoni L et al. 2022 (distal valgus of the femur below it), quoting Tomlinson;
+//    mMPTA 93.3 ± 1.78°: Olsen, Vezzoni L, Vezzoni A et al. 2016 (proximal valgus of the tibia above it), quoting Dismukes;
+//    tibial slope: controls of Guénégo, Vezzoni and Vezzoni 2021 (40 healthy Labradors over 11 years old), TPA 26.3°
+//    (20.4 to 30.8°) → mCaPTA = 90° − TPA = 63.7°, estimated standard deviation = range / 4 = 2.6°.
+// For the angles this work does not give: literature (LITTERATURE of the computation core).
 const VEZZONI_PUBLIE = {
-  femur: { aLDFA: { m: 94, sd: 3.3, src: 'Vezzoni L et al. 2022 : borne de normalité 94 ± 3,3° (= Tomlinson 2007, berger allemand)' } },
+  femur: { aLDFA: { m: 94, sd: 3.3, src: 'Vezzoni L et al. 2022: normal limit 94 ± 3.3° (= Tomlinson 2007, German Shepherd)' } },
   tibia: {
-    mMPTA: { m: 93.3, sd: 1.78, src: 'Olsen, Vezzoni L, Vezzoni A et al. 2016 : borne de normalité 93,3 ± 1,78° (= Dismukes 2007)' },
-    mCaPTA: { m: 63.7, sd: 2.6, src: 'Guénégo, Vezzoni et Vezzoni 2021 : Labradors sains, TPA 26,3° (20,4 à 30,8°) ; mCaPTA = 90° − TPA, écart-type ≈ étendue / 4' },
+    mMPTA: { m: 93.3, sd: 1.78, src: 'Olsen, Vezzoni L, Vezzoni A et al. 2016: normal limit 93.3 ± 1.78° (= Dismukes 2007)' },
+    mCaPTA: { m: 63.7, sd: 2.6, src: 'Guénégo, Vezzoni and Vezzoni 2021: healthy Labradors, TPA 26.3° (20.4 to 30.8°); mCaPTA = 90° − TPA, standard deviation ≈ range / 4' },
   },
 };
-// 2. Par race : Tomlinson et al. 2007 (résumé PubMed 17686134 : moyennes, sans écart-type) pour le fémur ; Wilke et al.
-//    2002 (résumé PubMed 12458611 : TPA « traditionnel » moyen) pour la pente tibiale (mCaPTA = 90° − TPA). Les
-//    écarts-types manquants sont ceux de la littérature (Labrador de Tomlinson ; Dismukes 2008 pour mCaPTA).
+// 2. By breed: Tomlinson et al. 2007 (PubMed abstract 17686134: means, without standard deviation) for the femur; Wilke et
+//    al. 2002 (PubMed abstract 12458611: mean “traditional” TPA) for the tibial slope (mCaPTA = 90° − TPA). The
+//    missing standard deviations are those of the literature (Labrador of Tomlinson; Dismukes 2008 for mCaPTA).
 const RACES = {
-  levrier: { nom: 'Lévrier', tibia: { mCaPTA: { m: 67.5, src: 'Wilke et al. 2002 : lévriers sains, TPA 22,5° (« à considérer comme normal »)' } } },
-  labrador: { nom: 'Labrador', femur: { aLDFA: { m: 97 }, aLPFA: { m: 103 } }, tibia: { mCaPTA: { m: 62.0, src: 'Wilke et al. 2002 : Labradors sains, TPA 28,0°' } } },
-  golden: { nom: 'Golden retriever', femur: { aLDFA: { m: 97 }, aLPFA: { m: 98 } } },
-  berger: { nom: 'Berger allemand', femur: { aLDFA: { m: 94 }, aLPFA: { m: 101 } } },
+  levrier: { nom: 'Greyhound', tibia: { mCaPTA: { m: 67.5, src: 'Wilke et al. 2002: healthy Greyhounds, TPA 22.5° (“should be considered normal”)' } } },
+  labrador: { nom: 'Labrador', femur: { aLDFA: { m: 97 }, aLPFA: { m: 103 } }, tibia: { mCaPTA: { m: 62.0, src: 'Wilke et al. 2002: healthy Labradors, TPA 28.0°' } } },
+  golden: { nom: 'Golden Retriever', femur: { aLDFA: { m: 97 }, aLPFA: { m: 98 } } },
+  berger: { nom: 'German Shepherd', femur: { aLDFA: { m: 94 }, aLPFA: { m: 101 } } },
   rottweiler: { nom: 'Rottweiler', femur: { aLDFA: { m: 98 }, aLPFA: { m: 96 } } },
-  // 3. Table de référence par race du groupe (documents/Imane, d'après Aghapour et al. 2021, tableau 16) : angles du tibia
-  //    de profil (mêmes définitions que Dismukes 2008 ; mCdPTA = mCaPTA), avec leur écart-type.
-  chihuahua: { nom: 'Chihuahua', tibia: { mCaPTA: { m: 65.3, sd: 2.6, src: 'Phetkaew et al. 2018 (Aghapour 2021, tableau 16)' }, mCrDTA: { m: 94.9, sd: 3.1, src: 'Phetkaew et al. 2018 (Aghapour 2021, tableau 16)' } } },
-  caniche_toy: { nom: 'Caniche toy', tibia: { mCrDTA: { m: 98.5, sd: 3.8, src: 'Yasukawa et al. 2016 (Aghapour 2021, tableau 16)' } } },
-  bouledogue_anglais: { nom: 'Bouledogue anglais', tibia: { mCaPTA: { m: 63.2, sd: 6.1, src: 'Lusetti et al. 2017 (Aghapour 2021, tableau 16)' } } },
-  petites_races: { nom: 'Petites races', tibia: { mCaPTA: { m: 65.0, sd: 3.02, src: 'Olimpo et al. 2016 (Aghapour 2021, tableau 16)' }, mCrDTA: { m: 86.3, sd: 1.5, src: 'Olimpo et al. 2016 (Aghapour 2021, tableau 16)' } } },
+  // 3. Reference table by breed of the group (documents/Imane, after Aghapour et al. 2021, table 16): angles of the tibia
+  //    in the side view (same definitions as Dismukes 2008; mCdPTA = mCaPTA), with their standard deviation.
+  chihuahua: { nom: 'Chihuahua', tibia: { mCaPTA: { m: 65.3, sd: 2.6, src: 'Phetkaew et al. 2018 (Aghapour 2021, table 16)' }, mCrDTA: { m: 94.9, sd: 3.1, src: 'Phetkaew et al. 2018 (Aghapour 2021, table 16)' } } },
+  caniche_toy: { nom: 'Toy Poodle', tibia: { mCrDTA: { m: 98.5, sd: 3.8, src: 'Yasukawa et al. 2016 (Aghapour 2021, table 16)' } } },
+  bouledogue_anglais: { nom: 'English Bulldog', tibia: { mCaPTA: { m: 63.2, sd: 6.1, src: 'Lusetti et al. 2017 (Aghapour 2021, table 16)' } } },
+  petites_races: { nom: 'Small breeds', tibia: { mCaPTA: { m: 65.0, sd: 3.02, src: 'Olimpo et al. 2016 (Aghapour 2021, table 16)' }, mCrDTA: { m: 86.3, sd: 1.5, src: 'Olimpo et al. 2016 (Aghapour 2021, table 16)' } } },
 };
-const PRESETS = [['vezzoni', 'Vezzoni'], ['litterature', 'Littérature'], ['race', 'Race']];
+const PRESETS = [['vezzoni', 'Vezzoni'], ['litterature', 'Literature'], ['race', 'Breed']];
 const NOM_PRESET = {
-  vezzoni: 'travaux de l\'équipe Vezzoni, complétés par la littérature',
-  litterature: 'littérature (Tomlinson 2007, Labrador ; Dismukes 2007-2008)',
-  race: 'valeurs publiées pour la race',
+  vezzoni: 'work of the Vezzoni team, completed by the literature',
+  litterature: 'literature (Tomlinson 2007, Labrador; Dismukes 2007-2008)',
+  race: 'published values for the breed',
 };
 const raceRadiusUtilisee = () => S.reel.raceRadius || S.reel.json?.normales?.MPRA?.race || 'Beagle';
-const nomPreset = () => (S.reel.json?.os === 'radius' ? `${raceRadiusUtilisee().toLowerCase()} (Kwon 2022), courbure de Duncan 2022`
-  : S.reel.preset === 'race' ? `race : ${RACES[S.reel.race].nom.toLowerCase()} (table de référence par race)` : NOM_PRESET[S.reel.preset]);
-// valeur publiée { m, sd, src } de l'angle k pour une référence ; null = pas de valeur publiée (on garde la littérature)
+const nomPreset = () => (S.reel.json?.os === 'radius' ? `${raceRadiusUtilisee()} (Kwon 2022), curvature from Duncan 2022`
+  : S.reel.preset === 'race' ? `breed: ${RACES[S.reel.race].nom} (reference table by breed)` : NOM_PRESET[S.reel.preset]);
+// published value { m, sd, src } of angle k for a reference; null = no published value (the literature is kept)
 function valeurReference(preset, bone, k, race = S.reel.race) {
   const lit = LITTERATURE[bone][k];
   if (!lit) return null;
   if (preset === 'vezzoni') return VEZZONI_PUBLIE[bone]?.[k] || null;
   if (preset === 'race') {
     const r = RACES[race]?.[bone]?.[k];
-    return r ? { m: r.m, sd: r.sd ?? lit.sd, src: r.src || `Tomlinson et al. 2007, ${RACES[race].nom} (écart-type : ${lit.src})` } : null;
+    return r ? { m: r.m, sd: r.sd ?? lit.sd, src: r.src || `Tomlinson et al. 2007, ${RACES[race].nom} (standard deviation: ${lit.src})` } : null;
   }
   return { m: lit.m, sd: lit.sd, src: lit.src };
 }
@@ -312,12 +312,12 @@ function appliquerReference() {
       const r = N && N[k];
       R.normales[k] = r ? r[0] : n.valeur;
       R.sd[k] = r ? r[1] : n.sd;
-      R.sources[k] = r ? `Kwon et al. 2022, ${R.raceRadius}` : [n.source, n.note].filter(Boolean).join(' ; ');
+      R.sources[k] = r ? `Kwon et al. 2022, ${R.raceRadius}` : [n.source, n.note].filter(Boolean).join(', ');
     }
     return;
   }
   for (const [k, n] of Object.entries(J.normales)) {
-    // aCdDFA : pas de valeur publiée de même définition (os sain du modèle mesuré par le programme)
+    // aCdDFA: no published value with the same definition (healthy bone of the model measured by the program)
     const v = k === 'aCdDFA' ? null : valeurReference(R.preset, J.os, k) || valeurReference('litterature', J.os, k);
     R.normales[k] = v ? v.m + (n.ecart_definition || 0) : n.valeur;
     R.sd[k] = v ? v.sd : n.sd;
@@ -325,7 +325,7 @@ function appliquerReference() {
   }
 }
 
-// ------------------------------------------------------------ guides imprimables (étape 7, serveur local) --
+// ------------------------------------------------------------ printable guides (step 7, local server) --
 const cleGuide = () => `${PLAN_ID}|${S.kind}`;
 const guidePret = () => S.guide.etat === 'pret' && S.guide.cle === cleGuide();
 function enBase64(t) {
@@ -337,10 +337,10 @@ function enBase64(t) {
 const fichierGuide = (dossier, nom, telecharger = false) => `/api/cora/guide/fichier?dossier=${encodeURIComponent(dossier)}&f=${nom}${telecharger ? '&telecharger=1' : ''}`;
 function majJournalGuide() {
   const el = $('#guide-journal');
-  if (el) el.textContent = S.guide.journal.length ? S.guide.journal.join('\n') : 'Démarrage…';
+  if (el) el.textContent = S.guide.journal.length ? S.guide.journal.join('\n') : 'Starting…';
 }
-// Envoie la prescription et l'os planifié au serveur, qui construit le guide de coupe et le guide de réduction
-// (code_source/etape7_guide.py) dans le fil de calcul ; suit le calcul, puis charge les maillages pour la vue 3D.
+// Sends the prescription and the planned bone to the server, which builds the cutting guide and the reduction guide
+// (code_source/etape7_guide.py) in the computation thread; follows the computation, then loads the meshes for the 3D view.
 async function construireGuide() {
   const Gd = S.guide;
   if (!PLAN?.osteo[S.kind] || Gd.etat === 'calcul') return;
@@ -348,13 +348,13 @@ async function construireGuide() {
   viderGuides(); refresh();
   try {
     const presc = prescription(PLAN, S.kind, { parametresGuide: S.guideParams });
-    // ulna déjà planifiée (2e os) : le guide de réduction du radius tient compte de SON niveau de coupe
+    // ulna already planned (2nd bone): the reduction guide of the radius takes ITS cutting level into account
     if (ULNA) presc.coupes_voisins = { ulna: { niveau_mm: ULNA.niveau, plans_coupe: ULNA.plans.map((pl) => ({ point: pl.p.map((x) => +x.toFixed(4)), normale: V.norm(pl.n).map((x) => +x.toFixed(5)) })) } };
     Gd.niveauUlna = ULNA ? ULNA.niveau : null;
     const corps = { action: 'guide', prescription: presc,
       sommets: enBase64(Float32Array.from(PLAN.pos[PLAN.bone])), triangles: enBase64(Uint32Array.from(DATA.bones[PLAN.bone].idx)) };
-    // os voisins tels que planifiés (fibula du tibia ; rotule et fabelles du fémur) et cartilage articulaire de l'os :
-    // le guide et les broches doivent les éviter
+    // neighbouring bones as planned (fibula of the tibia; patella and fabellae of the femur) and joint cartilage of the bone:
+    // the guide and the pins must avoid them
     const voisins = { ...Object.fromEntries(PLAN.meshes.filter((n) => n !== PLAN.bone).map((n) => [n, PLAN.pos[n]])), ...(PLAN.voisins || {}) };
     corps.voisins = Object.entries(voisins).filter(([n]) => DATA.bones[n]).map(([nom, pos]) => ({
       nom, sommets: enBase64(Float32Array.from(pos)), triangles: enBase64(Uint32Array.from(DATA.bones[nom].idx)) }));
@@ -366,13 +366,13 @@ async function construireGuide() {
     for (;;) {
       await new Promise((res) => setTimeout(res, 700));
       t = (await lireJSON('/api/etat')).travail;
-      Gd.journal = t.journal.filter((l) => l.startsWith('[étape 7]')).map((l) => l.replace('[étape 7] ', ''));
+      Gd.journal = t.journal.filter((l) => l.startsWith('[step 7]')).map((l) => l.replace('[step 7] ', ''));
       majJournalGuide();
       if (t.etat !== 'en_cours') break;
     }
-    if (t.etat === 'erreur') throw new Error(t.erreur || 'erreur pendant le calcul');
+    if (t.etat === 'erreur') throw new Error(t.erreur || 'error during the computation');
     const dossier = t.resultat?.dossier;
-    if (!dossier) throw new Error('le serveur n\'a pas renvoyé de dossier de résultats');
+    if (!dossier) throw new Error('the server did not return a results folder');
     const info = await lireJSON(`/api/cora/guide?dossier=${encodeURIComponent(dossier)}`);
     const meshes = {};
     const liste = [['proximal', 'guide_coupe_proximal.bin'], ['distal', 'guide_coupe_distal.bin'], ['ponts', 'guide_coupe_ponts.bin'],
@@ -380,7 +380,7 @@ async function construireGuide() {
     for (const [k, n] of liste) {
       if (info.disponibles.includes(n)) meshes[k] = await lireMaillage(fichierGuide(dossier, n));
     }
-    if (Gd.cle !== cleGuide()) { Gd.etat = 'aucun'; refresh(); return; }     // la planification a changé entre-temps
+    if (Gd.cle !== cleGuide()) { Gd.etat = 'none'; refresh(); return; }     // the planning has changed in the meantime
     construireGuides(meshes);
     ajouterZonePlaque(info.plaque);
     Object.assign(Gd, { etat: 'pret', dossier, info });
@@ -391,7 +391,7 @@ async function construireGuide() {
   refresh();
   if (guidePret() && ETAPES[S.step].id === 'guide') setView(ETAPES[S.step].vue);
 }
-// 2e os (radius) : coupe de l'ulna à son propre niveau, recalculée quand le plan du radius, le coin ou le niveau change
+// 2nd bone (radius): cut of the ulna at its own level, computed again when the plane of the radius, the wedge or the level changes
 const ulnaPossible = () => !!(PLAN && PLAN.bone === 'radius' && PLAN.pos.ulna && PLAN.osteo[S.kind] && MODEL.bones?.ulna);
 function majUlna() {
   const U = S.ulna;
@@ -406,7 +406,7 @@ function majUlna() {
 }
 const cleGuideUlna = () => `${S.ulna.clePlan}|${S.ulna.plan?.niveau}`;
 const ulnaPret = () => S.ulna.etat === 'pret' && S.ulna.cle === cleGuideUlna();
-// envoie une construction de guides au serveur (étape 7) et suit le calcul ; renvoie le dossier et guide.json
+// sends a construction of guides to the server (step 7) and follows the computation; returns the folder and guide.json
 async function executerEtape7(corps, Gd, majJournal) {
   const r = await fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erreur || r.statusText);
@@ -414,16 +414,16 @@ async function executerEtape7(corps, Gd, majJournal) {
   for (;;) {
     await new Promise((res) => setTimeout(res, 700));
     t = (await lireJSON('/api/etat')).travail;
-    Gd.journal = t.journal.filter((l) => l.startsWith('[étape 7]')).map((l) => l.replace('[étape 7] ', ''));
+    Gd.journal = t.journal.filter((l) => l.startsWith('[step 7]')).map((l) => l.replace('[step 7] ', ''));
     majJournal();
     if (t.etat !== 'en_cours') break;
   }
-  if (t.etat === 'erreur') throw new Error(t.erreur || 'erreur pendant le calcul');
+  if (t.etat === 'erreur') throw new Error(t.erreur || 'error during the computation');
   const dossier = t.resultat?.dossier;
-  if (!dossier) throw new Error('le serveur n\'a pas renvoyé de dossier de résultats');
+  if (!dossier) throw new Error('the server did not return a results folder');
   return { dossier, info: await lireJSON(`/api/cora/guide?dossier=${encodeURIComponent(dossier)}`) };
 }
-// guide de coupe de l'ulna : ulna planifiée, radius et broches du radius comme obstacles (le guide les évite)
+// cutting guide of the ulna: planned ulna, radius and pins of the radius as obstacles (the guide avoids them)
 async function construireGuideUlna() {
   const Gd = S.ulna, U = Gd.plan;
   if (!U || Gd.etat === 'calcul') return;
@@ -436,12 +436,12 @@ async function construireGuideUlna() {
       voisins: [{ nom: 'radius', sommets: enBase64(Float32Array.from(PLAN.pos.radius)), triangles: enBase64(Uint32Array.from(DATA.bones.radius.idx)) },
         { nom: 'broches_radius', sommets: enBase64(cyl.pos), triangles: enBase64(cyl.idx) }] };
     if (PLAN.reel && S.reel.choix) { corps.serie = S.reel.choix.serie; corps.nom_os = S.reel.choix.os.replace(/^radius/, 'ulna'); }
-    const { dossier, info } = await executerEtape7(corps, Gd, () => { const el = $('#guide-ulna-journal'); if (el) el.textContent = Gd.journal.join('\n') || 'Démarrage…'; });
+    const { dossier, info } = await executerEtape7(corps, Gd, () => { const el = $('#guide-ulna-journal'); if (el) el.textContent = Gd.journal.join('\n') || 'Starting…'; });
     const meshes = {};
     for (const [k, n] of [['proximal', 'guide_coupe_proximal.bin'], ['distal', 'guide_coupe_distal.bin'], ['ponts', 'guide_coupe_ponts.bin']]) {
       if (info.disponibles.includes(n)) meshes[k] = await lireMaillage(fichierGuide(dossier, n));
     }
-    if (Gd.cle !== cleGuideUlna()) { Gd.etat = 'aucun'; refresh(); return; }
+    if (Gd.cle !== cleGuideUlna()) { Gd.etat = 'none'; refresh(); return; }
     construireGuideUlna3D(meshes, U);
     Object.assign(Gd, { etat: 'pret', dossier, info });
     S.guide.vue = 'ulna';
@@ -455,15 +455,15 @@ function montrerDossierGuide() {
   if (S.guide.dossier) fetch('/api/montrer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dossier_guide: S.guide.dossier }) });
 }
 
-// ------------------------------------------------------------ panneau gauche --
+// ------------------------------------------------------------ left panel --
 const ICONE = {
   varus: '<svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true"><path d="M6 1v9l-3 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   valgus: '<svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true"><path d="M10 1v9l3 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  aucun: '<svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true"><path d="M8 1v20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  none: '<svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true"><path d="M8 1v20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
   procurvatum: '<svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true"><path d="M11 1 5 11l6 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   recurvatum: '<svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true"><path d="M5 1l6 10-6 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
-const LIBELLE = { femur: 'Fémur', tibia: 'Tibia', radius: 'Radius', humerus: 'Humérus', varus: 'Varus', valgus: 'Valgus', aucun: 'Aucune', procurvatum: 'Procurv.', recurvatum: 'Recurv.' };
+const LIBELLE = { femur: 'Femur', tibia: 'Tibia', radius: 'Radius', humerus: 'Humerus', varus: 'Varus', valgus: 'Valgus', none: 'None', procurvatum: 'Procurv.', recurvatum: 'Recurv.' };
 const groupeCas = (titre, valeurs, courant, choisir, icones = true) => h('div', { class: 'case-group' },
   h('span', { class: 'case-lbl' }, titre),
   h('div', { class: `case-row n${valeurs.length}`, role: 'group', 'aria-label': titre }, valeurs.map((v) => h('button', {
@@ -475,127 +475,127 @@ function renderCases() {
   const c = casCourant();
   $('#cases').replaceChildren(
     selectPresets(),
-    groupeCas('Os', OS, c.bone, (v) => choisirCas(`${v}-${c.frontal}-${c.sagittal}`), false),
-    groupeCas('Plan frontal (vue de face)', FRONTAL, c.frontal, (v) => choisirCas(`${c.bone}-${v}-${c.sagittal}`)),
-    groupeCas('Plan sagittal (vue de profil)', SAGITTAL, c.sagittal, (v) => choisirCas(`${c.bone}-${c.frontal}-${v}`)),
+    groupeCas('Bone', OS, c.bone, (v) => choisirCas(`${v}-${c.frontal}-${c.sagittal}`), false),
+    groupeCas('Frontal plane (front view)', FRONTAL, c.frontal, (v) => choisirCas(`${c.bone}-${v}-${c.sagittal}`)),
+    groupeCas('Sagittal plane (side view)', SAGITTAL, c.sagittal, (v) => choisirCas(`${c.bone}-${c.frontal}-${v}`)),
     h('p', { class: 'src', id: 'case-sum' }, resumeCas()),
   );
 }
 function resumeCas() {
   if (!PLAN) return '';
   const v = PLAN.validation;
-  if (!PLAN.D) return `θ entre les axes : ${deg(PLAN.theta)} (F ${deg(Math.abs(PLAN.Fm))}, S ${deg(Math.abs(PLAN.Sm))}).`;
-  return PLAN.sagittal === 'aucun'
-    ? `Déformité pure dans le plan frontal : θ = ${deg(v.thetaVrai)}.`
-    : `Une seule angulation de θ = ${deg(v.thetaVrai)} dans un plan oblique à ${deg(v.phiVrai, 0)} du plan frontal.`;
+  if (!PLAN.D) return `θ between the axes: ${deg(PLAN.theta)} (F ${deg(Math.abs(PLAN.Fm))}, S ${deg(Math.abs(PLAN.Sm))}).`;
+  return PLAN.sagittal === 'none'
+    ? `Pure deformity in the frontal plane: θ = ${deg(v.thetaVrai)}.`
+    : `A single angulation of θ = ${deg(v.thetaVrai)} in an oblique plane at ${deg(v.phiVrai, 0)} from the frontal plane.`;
 }
 const nomSerie = (s) => s.replace(/^greyhound_hindlimb_/, '').replace(/_/g, ' ');
-const libOs = (nom) => `${NOM_OS[nom.split('_')[0]] || nom}${nom.includes('_') ? ' ' + nom.split('_')[1] : ''}`;
+const libOs = (nom) => `${NOM_OS[nom.split('_')[0]] || nom}${nom.includes('_') ? ', ' + (NOM_COTE[nom.split('_')[1]] || nom.split('_')[1]) : ''}`;
 function renderReel() {
   const R = S.reel, el = [];
   if (!R.serveur) {
-    el.push(h('div', { class: 'box warn' }, h('h3', {}, 'Serveur local absent'),
-      para('Les os segmentés sont fournis par l\'application CT-CORA3D (double-clic sur <b>CT-CORA3D.app</b> ou <b>Lancer sur Windows.bat</b>). Ouvert seul, ce fichier ne montre que l\'os fictif.'),
-      h('button', { type: 'button', class: 'btn', onclick: () => choisirSource('fictif') }, 'Voir l\'os fictif')));
+    el.push(h('div', { class: 'box warn' }, h('h3', {}, 'No local server'),
+      para('The segmented bones are provided by the CT-CORA3D application (double-click on <b>CT-CORA3D.app</b> or <b>Run on Windows.bat</b>). Opened alone, this file only shows the synthetic bone.'),
+      h('button', { type: 'button', class: 'btn', onclick: () => choisirSource('fictif') }, 'See the synthetic bone')));
     $('#cases').replaceChildren(...el);
     return;
   }
   const cas = R.cas;
   const boutons = h('div', { class: 'ligne-btn' },
-    h('button', { type: 'button', class: 'btn petit', onclick: () => actualiserCas(true) }, 'Actualiser'),
-    INTEGRE ? h('button', { type: 'button', class: 'btn petit', onclick: () => window.parent.postMessage({ type: 'onglet', nom: 'ct' }, '*') }, '← Segmentation CT') : null);
+    h('button', { type: 'button', class: 'btn petit', onclick: () => actualiserCas(true) }, 'Refresh'),
+    INTEGRE ? h('button', { type: 'button', class: 'btn petit', onclick: () => window.parent.postMessage({ type: 'onglet', nom: 'ct' }, '*') }, '← CT segmentation') : null);
   if (!cas || !cas.serie || !cas.cible) {
-    el.push(h('div', { class: 'box warn' }, h('h3', {}, cas?.serie ? 'Aucun os planifiable dans cette série' : 'Aucun os détecté'),
-      para(cas?.raison || 'Segmentez une série dans l\'onglet « Segmentation CT » : le fémur, le tibia ou le radius complet y est détecté automatiquement.'),
-      ...(cas?.candidats || []).map((c) => h('p', { class: 'src' }, `${libOs(c.nom)} : ${c.complet ? 'complet' : c.raison}`))), boutons);
+    el.push(h('div', { class: 'box warn' }, h('h3', {}, cas?.serie ? 'No bone can be planned in this series' : 'No bone detected'),
+      para(cas?.raison || 'Segment a series in the “CT segmentation” tab: the complete femur, tibia or radius is detected there automatically.'),
+      ...(cas?.candidats || []).map((c) => h('p', { class: 'src' }, `${libOs(c.nom)}: ${c.complet ? 'complete' : c.raison}`))), boutons);
     $('#cases').replaceChildren(...el);
     return;
   }
-  // l'os détecté (fémur, tibia ou radius complet) ; les autres os du scanner ne sont pas planifiables
+  // the detected bone (complete femur, tibia or radius); the other bones of the scan cannot be planned
   const actif = R.choix && R.choix.serie === cas.serie ? R.choix.os : cas.cible;
   const c = cas.candidats.find((x) => x.nom === actif) || cas.candidats.find((x) => x.nom === cas.cible);
   const complets = cas.candidats.filter((x) => x.complet), ignores = cas.candidats.filter((x) => !x.complet);
   const J = R.json && MODEL_R && R.choix?.serie === cas.serie && R.choix?.os === c.nom ? R.json : null;
   el.push(h('div', { class: 'os-detecte' },
-    h('div', { class: 'od-tete' }, h('b', {}, `${libOs(c.nom)}${c.nom.includes('_') ? '' : ` ${c.cote || ''}`}`), h('span', { class: 'tag ok' }, 'détecté')),
-    h('div', { class: 'od-meta' }, `Série ${nomSerie(cas.serie)}${c.longueur_mm ? ` · ${fr(c.longueur_mm, 0)} mm` : ''}${J ? ` · ${Object.keys(J.reperes).length} repères automatiques` : ''}`),
-    h('p', { class: 'src' }, cas.raison + (cas.ouverte === false ? ' (la série ouverte dans l\'onglet 1 n\'est pas encore segmentée : dernière série segmentée)' : '')),
-    J?.miroir ? h('p', { class: 'src' }, 'Membre gauche : analysé en miroir, comme un membre droit.') : null,
-    complets.length > 1 ? h('div', { class: 'case-row n2', role: 'group', 'aria-label': 'Os complets' }, complets.map((x) => h('button', {
+    h('div', { class: 'od-tete' }, h('b', {}, `${libOs(c.nom)}${c.nom.includes('_') || !c.cote ? '' : `, ${NOM_COTE[c.cote] || c.cote}`}`), h('span', { class: 'tag ok' }, 'detected')),
+    h('div', { class: 'od-meta' }, `Series ${nomSerie(cas.serie)}${c.longueur_mm ? ` · ${fr(c.longueur_mm, 0)} mm` : ''}${J ? ` · ${Object.keys(J.reperes).length} automatic landmarks` : ''}`),
+    h('p', { class: 'src' }, cas.raison + (cas.ouverte === false ? ' (the series open in tab 1 is not segmented yet: last segmented series)' : '')),
+    J?.miroir ? h('p', { class: 'src' }, 'Left limb: analysed mirrored, as a right limb.') : null,
+    complets.length > 1 ? h('div', { class: 'case-row n2', role: 'group', 'aria-label': 'Complete bones' }, complets.map((x) => h('button', {
       type: 'button', class: 'case', 'aria-pressed': String(x.nom === c.nom), onclick: () => ouvrirOs(cas.serie, x.nom),
-    }, h('span', {}, libOs(x.nom) + (x.nom === cas.controlateral ? ' (contro.)' : ''))))) : null,
-    ignores.length ? h('p', { class: 'src' }, `Ignoré${ignores.length > 1 ? 's' : ''} : ${ignores.map((x) => `${libOs(x.nom).toLowerCase()} (${(x.raison || 'incomplet').split(' :')[0]})`).join(' ; ')}.`) : null));
+    }, h('span', {}, libOs(x.nom) + (x.nom === cas.controlateral ? ' (opp.)' : ''))))) : null,
+    ignores.length ? h('p', { class: 'src' }, `Ignored: ${ignores.map((x) => `${libOs(x.nom).toLowerCase()} (${(x.raison || 'incomplete').split(/ ?:/)[0]})`).join('; ')}.`) : null));
   el.push(boutons);
-  if (R.chargement) el.push(h('p', { class: 'src' }, `Chargement de l'os (${nomSerie(cas.serie)})…`));
+  if (R.chargement) el.push(h('p', { class: 'src' }, `Loading the bone (${nomSerie(cas.serie)})…`));
   if (R.erreur) el.push(h('div', { class: 'box warn' }, para(R.erreur)));
   if (J) {
-    // déformité de test
+    // test deformity
     const T = R.test;
     el.push(h('div', { class: 'case-group' },
-      h('span', { class: 'case-lbl' }, 'Déformité de test (simulation)'),
+      h('span', { class: 'case-lbl' }, 'Test deformity (simulation)'),
       h('label', { class: 'bascule' }, h('input', { type: 'checkbox', checked: T.on, onchange: (e) => { T.on = e.target.checked; if (!T.on) R.reference = 'normales'; replanUI(); } }),
-        h('span', {}, T.on ? 'Imposer une déformité connue à cet os réel' : 'Os analysé tel quel (pas de déformité imposée)'))));
+        h('span', {}, T.on ? 'Impose a known deformity on this real bone' : 'Bone analysed as is (no imposed deformity)'))));
     if (PRESETS_DEFORMITE.some((p) => p.os === J.os)) el.push(selectPresets(J.os));
     if (T.on) {
-      el.push(groupeCas('Plan frontal', FRONTAL, T.frontal, (v) => { T.frontal = v; replanUI(); }));
-      el.push(groupeCas('Plan sagittal', SAGITTAL, T.sagittal, (v) => { T.sagittal = v; replanUI(); }));
+      el.push(groupeCas('Frontal plane', FRONTAL, T.frontal, (v) => { T.frontal = v; replanUI(); }));
+      el.push(groupeCas('Sagittal plane', SAGITTAL, T.sagittal, (v) => { T.sagittal = v; replanUI(); }));
     }
-    // référence
+    // reference
     el.push(h('div', { class: 'case-group' },
-      h('span', { class: 'case-lbl' }, 'Référence'),
-      h('div', { class: 'case-row n2', role: 'group', 'aria-label': 'Référence' },
-        h('button', { type: 'button', class: 'case', 'aria-pressed': String(R.reference === 'normales' || !T.on), onclick: () => { R.reference = 'normales'; replanUI(); } }, h('span', {}, 'Valeurs normales')),
-        h('button', { type: 'button', class: 'case', 'aria-pressed': String(R.reference === 'sain' && T.on), disabled: !T.on, title: T.on ? 'L\'os avant la déformité de test joue le rôle du membre controlatéral sain' : 'Disponible avec une déformité de test', onclick: () => { R.reference = 'sain'; replanUI(); } }, h('span', {}, 'Os avant déformité')))));
+      h('span', { class: 'case-lbl' }, 'Reference'),
+      h('div', { class: 'case-row n2', role: 'group', 'aria-label': 'Reference' },
+        h('button', { type: 'button', class: 'case', 'aria-pressed': String(R.reference === 'normales' || !T.on), onclick: () => { R.reference = 'normales'; replanUI(); } }, h('span', {}, 'Normal values')),
+        h('button', { type: 'button', class: 'case', 'aria-pressed': String(R.reference === 'sain' && T.on), disabled: !T.on, title: T.on ? 'The bone before the test deformity plays the role of the healthy opposite limb' : 'Available with a test deformity', onclick: () => { R.reference = 'sain'; replanUI(); } }, h('span', {}, 'Bone before deformity')))));
     if (R.reference === 'normales' || !T.on) el.push(tableNormales());
     el.push(h('p', { class: 'src', id: 'case-sum' }, resumeCas()));
   }
   $('#cases').replaceChildren(...el);
 }
-// valeurs normales de l'os segmenté : choix de la référence (publications seulement) et valeurs utilisées, avec leur source
+// normal values of the segmented bone: choice of the reference (publications only) and values used, with their source
 function tableNormales() {
   const R = S.reel, J = R.json, bone = J.os;
   if (bone === 'radius') return tableNormalesRadius();
   const nouveau = (f) => () => { f(); appliquerReference(); replanUI(); };
-  const presets = h('div', { class: 'seg presets', role: 'group', 'aria-label': 'Référence de normalité' },
+  const presets = h('div', { class: 'seg presets', role: 'group', 'aria-label': 'Reference for normality' },
     PRESETS.map(([id, nom]) => h('button', { type: 'button', 'aria-pressed': String(R.preset === id), onclick: nouveau(() => { R.preset = id; }) }, nom)));
   const race = R.preset === 'race'
-    ? h('select', { class: 'choix', 'aria-label': 'Race', onchange: (e) => { R.race = e.target.value; appliquerReference(); replanUI(); } },
+    ? h('select', { class: 'choix', 'aria-label': 'Breed', onchange: (e) => { R.race = e.target.value; appliquerReference(); replanUI(); } },
       Object.entries(RACES).map(([k, r]) => h('option', { value: k, selected: k === R.race },
-        `${r.nom} : ${[r.femur ? 'fémur' : null, r.tibia ? 'tibia de profil' : null].filter(Boolean).join(', ')}`)))
+        `${r.nom}: ${[r.femur ? 'femur' : null, r.tibia ? 'tibia in side view' : null].filter(Boolean).join(', ')}`)))
     : null;
   const ligne = (k) => h('tr', {}, h('td', {}, court(k)),
     h('td', { class: 'hi' }, deg(R.normales[k])),
-    h('td', { class: 'src', title: `${R.sources[k] || ''} ; écart de définition ${degS(J.normales[k].ecart_definition)}` },
-      k === 'aCdDFA' ? 'os du modèle' : `${fr(R.normales[k] - (J.normales[k].ecart_definition || 0))} ± ${fr(R.sd[k], 1)}`));
+    h('td', { class: 'src', title: `${R.sources[k] || ''}; definition offset ${degS(J.normales[k].ecart_definition)}` },
+      k === 'aCdDFA' ? 'bone of the model' : `${fr(R.normales[k] - (J.normales[k].ecart_definition || 0))} ± ${fr(R.sd[k], 1)}`));
   const det = h('details', { class: 'adjust' },
-    h('summary', {}, `Valeurs normales : ${nomPreset()}`),
+    h('summary', {}, `Normal values: ${nomPreset()}`),
     h('div', { class: 'adjust-body' }, presets, race,
-      h('table', { class: 't compact' }, h('thead', {}, h('tr', {}, h('th', {}, 'Angle'), h('th', {}, 'Utilisée'), h('th', {}, 'Publiée'))),
+      h('table', { class: 't compact' }, h('thead', {}, h('tr', {}, h('th', {}, 'Angle'), h('th', {}, 'Used'), h('th', {}, 'Published'))),
         h('tbody', {}, Object.keys(J.normales).filter((k) => k !== 'varusFem').map(ligne))),
-      h('p', { class: 'src' }, 'Valeurs tirées uniquement de publications (survolez une ligne pour sa source). « Utilisée » = valeur publiée + écart de définition des repères automatiques. Comparaison et explications : étape 1.')));
+      h('p', { class: 'src' }, 'Values taken only from publications (hover over a row for its source). “Used” = published value + definition offset of the automatic landmarks. Comparison and explanations: step 1.')));
   det.open = R.normOuvert;
   det.addEventListener('toggle', () => { R.normOuvert = det.open; });
   return det;
 }
-// radius : race de Kwon 2022 (angles articulaires) ; courbure de Duncan 2022 ; valeurs utilisées et leur source
+// radius: breed of Kwon 2022 (joint angles); bowing of Duncan 2022; values used and their source
 function tableNormalesRadius() {
   const R = S.reel, J = R.json, n6 = J.normales.MPRA || {};
-  const choix = h('select', { class: 'choix', 'aria-label': 'Race du chien (Kwon 2022)', onchange: (e) => { R.raceRadius = e.target.value || null; appliquerReference(); replanUI(); } },
-    h('option', { value: '', selected: !R.raceRadius }, `Race proposée par le calcul des repères : ${n6.race || 'Beagle'}${(n6.note || '').includes('proches') ? ' (la plus proche des angles mesurés)' : ''}`),
+  const choix = h('select', { class: 'choix', 'aria-label': 'Breed of the dog (Kwon 2022)', onchange: (e) => { R.raceRadius = e.target.value || null; appliquerReference(); replanUI(); } },
+    h('option', { value: '', selected: !R.raceRadius }, `Breed suggested by the landmark computation: ${n6.race || 'Beagle'}${/closest|proches/.test(n6.note || '') ? ' (the closest to the measured angles)' : ''}`),
     ...Object.keys(RACES_RADIUS).map((k) => h('option', { value: k, selected: R.raceRadius === k }, k)));
   const ligne = (k) => h('tr', {}, h('td', {}, court(k)), h('td', { class: 'hi' }, deg(R.normales[k])),
     h('td', { class: 'src', title: R.sources[k] || '' }, `± ${fr(R.sd[k], 1)}`));
   const det = h('details', { class: 'adjust' },
-    h('summary', {}, `Valeurs normales : ${nomPreset()}`),
+    h('summary', {}, `Normal values: ${nomPreset()}`),
     h('div', { class: 'adjust-body' }, choix,
-      h('table', { class: 't compact' }, h('thead', {}, h('tr', {}, h('th', {}, 'Angle'), h('th', {}, 'Normale'), h('th', {}, 'Écart-type'))),
+      h('table', { class: 't compact' }, h('thead', {}, h('tr', {}, h('th', {}, 'Angle'), h('th', {}, 'Normal'), h('th', {}, 'Standard deviation'))),
         h('tbody', {}, Object.keys(J.normales).map(ligne))),
-      h('p', { class: 'src' }, 'Angles articulaires : Kwon et al. 2022 (six races de chiens sains ; race inconnue : celle dont les normes sont les plus proches des angles mesurés, à confirmer). Courbure : Duncan et al. 2022. La race change l\'axe distal construit, donc la correction. Survolez une ligne pour sa source.')));
+      h('p', { class: 'src' }, 'Joint angles: Kwon et al. 2022 (six breeds of healthy dogs; unknown breed: the one whose norms are the closest to the measured angles, to be confirmed). Curvature: Duncan et al. 2022. The breed changes the constructed distal axis, and therefore the correction. Hover over a row for its source.')));
   det.open = R.normOuvert;
   det.addEventListener('toggle', () => { R.normOuvert = det.open; });
   return det;
 }
-// nouvelle planification après un changement de réglage (os segmenté)
+// new planning after a change of setting (segmented bone)
 function replanUI(reconstruire = true) {
   S.progress = 0; S.playing = false;
   replan();
@@ -608,32 +608,32 @@ function renderAdjust() {
     const T = S.reel.test, bone = S.reel.json.os, R = REGLAGES[bone];
     if (T.niveau === null) T.niveau = R.niveau;
     $('#adjust').replaceChildren(
-      curseur('r-thetaF', `Composante frontale F (${T.frontal})`, 0, R.thetasF[1], 1, T.thetaF, (x) => deg(x, 0), (x) => { T.thetaF = x; planifierBientot(); }, `${R.thetasF[0]}°`, `${R.thetasF[1]}°`),
-      curseur('r-thetaS', `Composante sagittale S${T.sagittal === 'aucun' ? ' (aucune)' : ` (${T.sagittal})`}`, R.thetasS[0], R.thetasS[1], 1, T.thetaS, (x) => deg(x, 0), (x) => { T.thetaS = x; planifierBientot(); }, `${R.thetasS[0]}°`, `${R.thetasS[1]}°`, T.sagittal === 'aucun'),
-      curseur('r-niveau', 'Niveau de l\'apex', R.niveaux[0], R.niveaux[1], 0.01, T.niveau, (x) => `${fr(x * 100, 0)} %`, (x) => { T.niveau = x; planifierBientot(); }, 'plus proximal', 'plus distal'),
-      curseur('r-tau', 'Torsion de test τ (segment distal)', -30, 30, 1, T.torsion, (x) => `${x > 0 ? '+' : ''}${fr(x, 0)}°`, (x) => { T.torsion = x; planifierBientot(); }, 'interne', 'externe'),
-      h('p', { class: 'src' }, `Déformité imposée à l'os réel (rotation du segment distal autour d'un axe oblique passant par l'apex, et torsion τ autour de son axe long). Niveau : fraction de la longueur ${depuis({ bone })}. Si la torsion sort de la normale, la correction ajoute une dérotation (étapes 10 à 12).`),
+      curseur('r-thetaF', `Frontal component F (${T.frontal})`, 0, R.thetasF[1], 1, T.thetaF, (x) => deg(x, 0), (x) => { T.thetaF = x; planifierBientot(); }, `${R.thetasF[0]}°`, `${R.thetasF[1]}°`),
+      curseur('r-thetaS', `Sagittal component S${T.sagittal === 'none' ? ' (none)' : ` (${T.sagittal})`}`, R.thetasS[0], R.thetasS[1], 1, T.thetaS, (x) => deg(x, 0), (x) => { T.thetaS = x; planifierBientot(); }, `${R.thetasS[0]}°`, `${R.thetasS[1]}°`, T.sagittal === 'none'),
+      curseur('r-niveau', 'Level of the apex', R.niveaux[0], R.niveaux[1], 0.01, T.niveau, (x) => `${fr(x * 100, 0)} %`, (x) => { T.niveau = x; planifierBientot(); }, 'more proximal', 'more distal'),
+      curseur('r-tau', 'Test torsion τ (distal segment)', -30, 30, 1, T.torsion, (x) => `${x > 0 ? '+' : ''}${fr(x, 0)}°`, (x) => { T.torsion = x; planifierBientot(); }, 'internal', 'external'),
+      h('p', { class: 'src' }, `Deformity imposed on the real bone (rotation of the distal segment around an oblique axis through the apex, and torsion τ around its long axis). Level: fraction of the length ${depuis({ bone })}. If the torsion is outside the normal range, the correction adds a derotation (steps 10 to 12).`),
     );
     return;
   }
   const c = casCourant(), R = REGLAGES[c.bone], v = S.reglages[c.bone];
   $('#adjust').replaceChildren(
-    curseur('r-thetaF', `Composante frontale F (${c.frontal})`, 0, R.thetasF[1], 1, v.thetaF, (x) => deg(x, 0), (x) => { v.thetaF = x; S.preset = ''; planifierBientot(); }, '0°', `${R.thetasF[1]}°`),
-    curseur('r-thetaS', `Composante sagittale S${c.sagittal === 'aucun' ? ' (aucune)' : ` (${c.sagittal})`}`, R.thetasS[0], R.thetasS[1], 1, v.thetaS, (x) => deg(x, 0), (x) => { v.thetaS = x; planifierBientot(); }, `${R.thetasS[0]}°`, `${R.thetasS[1]}°`, c.sagittal === 'aucun'),
-    curseur('r-niveau', 'Niveau de l\'apex', R.niveaux[0], R.niveaux[1], 0.01, v.niveau, (x) => `${fr(x * 100, 0)} %`, (x) => { v.niveau = x; planifierBientot(); }, 'plus proximal', 'plus distal'),
-    curseur('r-tau', 'Torsion τ du segment distal', -30, 30, 1, v.torsion, (x) => `${x > 0 ? '+' : ''}${fr(x, 0)}°`, (x) => { v.torsion = x; planifierBientot(); }, 'interne', 'externe'),
-    h('p', { class: 'src' }, `F et S sont les angles projetés (ce que montrent la vue de face et la vue de profil). Niveau : fraction de la longueur ${depuis(PLAN || { bone: c.bone })}, plage limitée pour que les repères utilisés restent hors de la zone déformée.`),
-    h('button', { type: 'button', class: 'btn', onclick: () => { Object.assign(v, { thetaF: R.thetaF, thetaS: R.thetaS, niveau: R.niveau, torsion: 0 }); renderAdjust(); planifierBientot(); } }, 'Valeurs par défaut'),
+    curseur('r-thetaF', `Frontal component F (${c.frontal})`, 0, R.thetasF[1], 1, v.thetaF, (x) => deg(x, 0), (x) => { v.thetaF = x; S.preset = ''; planifierBientot(); }, '0°', `${R.thetasF[1]}°`),
+    curseur('r-thetaS', `Sagittal component S${c.sagittal === 'none' ? ' (none)' : ` (${c.sagittal})`}`, R.thetasS[0], R.thetasS[1], 1, v.thetaS, (x) => deg(x, 0), (x) => { v.thetaS = x; planifierBientot(); }, `${R.thetasS[0]}°`, `${R.thetasS[1]}°`, c.sagittal === 'none'),
+    curseur('r-niveau', 'Level of the apex', R.niveaux[0], R.niveaux[1], 0.01, v.niveau, (x) => `${fr(x * 100, 0)} %`, (x) => { v.niveau = x; planifierBientot(); }, 'more proximal', 'more distal'),
+    curseur('r-tau', 'Torsion τ of the distal segment', -30, 30, 1, v.torsion, (x) => `${x > 0 ? '+' : ''}${fr(x, 0)}°`, (x) => { v.torsion = x; planifierBientot(); }, 'internal', 'external'),
+    h('p', { class: 'src' }, `F and S are the projected angles (what the front view and the side view show). Level: fraction of the length ${depuis(PLAN || { bone: c.bone })}, with a limited range so that the landmarks used stay outside the deformed zone.`),
+    h('button', { type: 'button', class: 'btn', onclick: () => { Object.assign(v, { thetaF: R.thetaF, thetaS: R.thetaS, niveau: R.niveau, torsion: 0 }); renderAdjust(); planifierBientot(); } }, 'Default values'),
   );
 }
-// ------------------------------------------------------------ préréglages cliniques --
-// Liste déroulante : déformités typiques (PRESETS_DEFORMITE du cœur de calcul). Os fictif : choisit l'os et la déformité ;
-// os segmenté : impose la déformité comme déformité de test (seulement les préréglages de cet os).
+// ------------------------------------------------------------ clinical presets --
+// Drop-down list: typical deformities (PRESETS_DEFORMITE of the computation core). Synthetic bone: chooses the bone and the
+// deformity; segmented bone: imposes the deformity as a test deformity (only the presets of this bone).
 function selectPresets(bone = null) {
   const liste = PRESETS_DEFORMITE.filter((p) => !bone || p.os === bone);
-  const groupes = [['Tibia', (p) => p.os === 'tibia'], ['Fémur', (p) => p.os === 'femur'], ['Radius (patte avant)', (p) => p.os === 'radius'], ['Humérus (patte avant)', (p) => p.os === 'humerus']];
-  const sel = h('select', { class: 'choix', 'aria-label': 'Préréglage clinique', onchange: (e) => appliquerPreset(e.target.value) },
-    h('option', { value: '', selected: !S.preset }, bone ? 'Déformité de test : préréglage clinique…' : 'Préréglage clinique…'),
+  const groupes = [['Tibia', (p) => p.os === 'tibia'], ['Femur', (p) => p.os === 'femur'], ['Radius (front leg)', (p) => p.os === 'radius'], ['Humerus (front leg)', (p) => p.os === 'humerus']];
+  const sel = h('select', { class: 'choix', 'aria-label': 'Clinical preset', onchange: (e) => appliquerPreset(e.target.value) },
+    h('option', { value: '', selected: !S.preset }, bone ? 'Test deformity: clinical preset…' : 'Clinical preset…'),
     ...groupes.map(([nom, f]) => {
       const items = liste.filter(f);
       return items.length ? h('optgroup', { label: nom }, items.map((p) => h('option', { value: p.id, selected: S.preset === p.id }, p.titre))) : null;
@@ -658,18 +658,18 @@ function appliquerPreset(id) {
   if (PLAN) setView(ETAPES[S.step].vue);
 }
 
-// ------------------------------------------------------------ stratégie : coin, niveau de coupe, charnière, broches --
-// Panneau de gauche (survit aux rafraîchissements) : pendant qu'on fait glisser un de ses curseurs, la planification est
-// refaite en continu mais le panneau n'est reconstruit qu'au relâchement (sinon le curseur serait remplacé sous la souris).
+// ------------------------------------------------------------ strategy: wedge, cutting level, hinge, pins --
+// Left panel (survives the refreshes): while one of its sliders is being dragged, the planning is
+// computed again continuously but the panel is only rebuilt on release (otherwise the slider would be replaced under the mouse).
 let glisseStrat = false;
 const RAISON_RECO = {
-  abord: 'seul type de coin dont la face d\'entrée de la lame est accessible par un abord usuel',
-  charniere: 'il garde la charnière corticale (stabilité, pas de translation)',
-  regle: 'il permet de couper au CORA (règle 1, sans translation)',
-  coinFin: 'le coin de fermeture serait trop fin pour deux fentes',
-  ouverture: 'l\'ouverture serait trop grande (greffe, consolidation longue)',
-  stabilite: 'par défaut : surfaces d\'os en contact, stabilité primaire, pas de greffe',
-  seul: 'seul type de coin possible',
+  abord: 'only wedge type whose blade entry face is accessible through a usual approach',
+  charniere: 'it keeps the cortical hinge (stability, no translation)',
+  regle: 'it allows cutting at the CORA (rule 1, without translation)',
+  coinFin: 'the closing wedge would be too thin for two slots',
+  ouverture: 'the opening would be too large (graft, long healing)',
+  stabilite: 'by default: bone surfaces in contact, primary stability, no graft',
+  seul: 'only possible wedge type',
 };
 function curseurStrat(...args) {
   const row = curseur(...args);
@@ -685,59 +685,59 @@ function renderStrategie() {
   $('#sec-strat').hidden = !PLAN;
   if (!PLAN) { el.replaceChildren(); return; }
   const Sg = S.strat;
-  if (!PLAN.osteoPossible) { el.replaceChildren(h('p', { class: 'strat-note' }, 'Pas d\'ostéotomie au CORA pour ce cas.')); return; }
+  if (!PLAN.osteoPossible) { el.replaceChildren(h('p', { class: 'strat-note' }, 'No osteotomy at the CORA for this case.')); return; }
   const O = PLAN.osteo[S.kind], rec = PLAN.recommandation;
-  const nomK = { fermeture: 'fermeture', ouverture: 'ouverture' };
+  const nomK = { fermeture: 'closing', ouverture: 'opening' };
   const fe = PLAN.osteo.fermeture, neutreActif = !Sg.auto && S.kind === 'fermeture' && !!fe && fe.h >= fe.hMax - 0.05;
   const btnK = (k) => h('button', { type: 'button', 'aria-pressed': String(!Sg.auto && S.kind === k && !(k === 'fermeture' && neutreActif)), disabled: !PLAN.osteo[k],
-    title: PLAN.osteo[k]?.faisable === false ? 'pas réalisable par un abord usuel (voir l\'étape 11)' : '', onclick: () => {
+    title: PLAN.osteo[k]?.faisable === false ? 'not possible through a usual approach (see step 11)' : '', onclick: () => {
       if (k === 'fermeture' && neutreActif) { Sg.charniere.fermeture = CHARNIERE_RETRAIT; replanStrat(); }
       ctx.setKind(k);
     } },
-  k === 'fermeture' ? 'Fermeture' : 'Ouverture', rec?.kind === k ? h('span', { class: 'etoile', title: 'recommandé' }, '★') : null);
-  const coin = h('div', { class: 'case-group' }, h('span', { class: 'case-lbl' }, 'Type d\'ostéotomie'),
-    h('div', { class: 'seg coin', role: 'group', 'aria-label': 'Type d\'ostéotomie' },
-      h('button', { type: 'button', 'aria-pressed': String(Sg.auto), onclick: () => ctx.setKindAuto() }, `Auto (${rec ? nomK[rec.kind] : '—'})`),
+  k === 'fermeture' ? 'Closing' : 'Opening', rec?.kind === k ? h('span', { class: 'etoile', title: 'recommended' }, '★') : null);
+  const coin = h('div', { class: 'case-group' }, h('span', { class: 'case-lbl' }, 'Type of osteotomy'),
+    h('div', { class: 'seg coin', role: 'group', 'aria-label': 'Type of osteotomy' },
+      h('button', { type: 'button', 'aria-pressed': String(Sg.auto), onclick: () => ctx.setKindAuto() }, `Auto (${rec ? nomK[rec.kind] : 'n/a'})`),
       btnK('fermeture'), btnK('ouverture'),
-      // neutre : coin de fermeture dont la charnière est au centre de l'os (longueur conservée)
-      h('button', { type: 'button', disabled: !PLAN.osteo.fermeture, title: 'coin de fermeture, charnière au centre de l\'os : longueur conservée',
+      // neutral: closing wedge whose hinge is in the centre of the bone (length kept)
+      h('button', { type: 'button', disabled: !PLAN.osteo.fermeture, title: 'closing wedge, hinge in the centre of the bone: length kept',
         'aria-pressed': String(neutreActif),
-        onclick: () => { Sg.charniere.fermeture = PLAN.osteo.fermeture.hMax; replanStrat(); ctx.setKind('fermeture'); renderStrategie(); } }, 'Neutre')),
-    rec ? h('p', { class: 'strat-note' }, `★ ${nomK[rec.kind]} recommandée : ${RAISON_RECO[rec.decisif] || rec.decisif}.`) : null,
+        onclick: () => { Sg.charniere.fermeture = PLAN.osteo.fermeture.hMax; replanStrat(); ctx.setKind('fermeture'); renderStrategie(); } }, 'Neutral')),
+    rec ? h('p', { class: 'strat-note' }, `★ ${rec.kind === 'fermeture' ? 'Closing' : 'Opening'} wedge recommended: ${RAISON_RECO[rec.decisif] || rec.decisif}.`) : null,
     O && O.faisable === false ? h('p', { class: 'strat-note', style: { color: 'var(--c-warn)' } }, O.voisinSurLame
-      ? `Ce coin n'est pas réalisable par un abord usuel : par la face ${nomDirection(O.faceCoin)}, ${O.voisinSurLame} est sur le trajet de la lame ; un guide y occuperait l'espace entre l'os et ${O.voisinSurLame} : pas de guide de coupe.`
-      : `Ce coin n'est pas réalisable par un abord usuel : le guide est posé sur la face ${nomDirection(O.faceCoin)} (abord non usuel).`) : null);
+      ? `This wedge cannot be done through a usual approach: through the ${nomDirection(O.faceCoin)} face, ${O.voisinSurLame} is in the path of the blade; a guide would fill the space between the bone and ${O.voisinSurLame}: no cutting guide.`
+      : `This wedge cannot be done through a usual approach: the guide is placed on the ${nomDirection(O.faceCoin)} face (unusual approach).`) : null);
   if (!O) { el.replaceChildren(coin); return; }
   const Lg = PLAN.validation.longueurOs, zMax = Math.round(0.3 * Lg);
   const zVal = Sg.decalage ?? O.z;
-  const niveau = curseurStrat('s-z', 'Distance d1 entre le CORA et le plan de coupe', -zMax, zMax, 1, zVal,
-    (x) => (Math.abs(x) < 0.5 ? 'au CORA (règle 1)' : `${x > 0 ? '+' : '−'}${fr(Math.abs(x), 0)} mm`),
+  const niveau = curseurStrat('s-z', 'Distance d1 (CORA to cut)', -zMax, zMax, 1, zVal,
+    (x) => (Math.abs(x) < 0.5 ? 'at the CORA (rule 1)' : `${x > 0 ? '+' : '−'}${fr(Math.abs(x), 0)} mm`),
     (x) => { Sg.decalage = x; replanStrat(); }, '← proximal', 'distal →');
   const auto = Sg.decalage === null;
   const niveauBtns = h('div', { class: 'ligne-btn' },
-    h('button', { type: 'button', class: 'btn petit', 'aria-pressed': String(Sg.decalage === 0), onclick: () => { Sg.decalage = 0; replanStrat(); renderStrategie(); } }, 'Au CORA (règle 1)'),
-    h('button', { type: 'button', class: 'btn petit', 'aria-pressed': String(auto), onclick: () => { Sg.decalage = null; replanStrat(); renderStrategie(); } }, 'Automatique'));
+    h('button', { type: 'button', class: 'btn petit', 'aria-pressed': String(Sg.decalage === 0), onclick: () => { Sg.decalage = 0; replanStrat(); renderStrategie(); } }, 'At the CORA (rule 1)'),
+    h('button', { type: 'button', class: 'btn petit', 'aria-pressed': String(auto), onclick: () => { Sg.decalage = null; replanStrat(); renderStrategie(); } }, 'Automatic'));
   const noteZ = h('p', { class: 'strat-note' }, auto
-    ? (O.regle === 2 ? `Automatique : le CORA touche le cartilage, la coupe est déplacée de ${fr(O.decalageCoupe, 0)} mm (règle 2).` : 'Automatique : règle 1 de Paley, coupe au CORA.')
-    : O.regle === 3 ? `Règle 3 : T = 2·d1·tan(θ/2) = ${fr(O.tBarksfield, 1)} mm ≤ T_max = ${fr(O.tMax, 1)} mm. L'ACA est sur la charnière : rotation seule, les axes restent parallèles mais décalés (décalage accepté).`
-      : `Règle 2 : T = 2·d1·tan(θ/2) = ${fr(O.tBarksfield, 1)} mm${O.tMax ? ` > T_max = ${fr(O.tMax, 1)} mm` : ' (T_max non fixé)'}. L'ACA reste au CORA (axes réalignés) et le fragment glisse de ${fr(O.translationOsteo, 1)} mm le long de la coupe. Contraintes au niveau choisi : étape « Ostéotomie et règle de Paley ».`);
-  const tmax = curseurStrat('s-tmax', 'Tolérance T_max (% de la largeur de l\'os)', 0, 50, 1, Sg.tMax,
-    (x) => (x === 0 ? 'non fixée (règle 2)' : `${fr(x, 0)} %${O.tMax ? ` = ${fr(O.tMax, 1)} mm` : ''}`), (x) => { Sg.tMax = x; replanStrat(); }, '0 %', '50 %');
+    ? (O.regle === 2 ? `Automatic: the CORA touches the cartilage, the cut is moved by ${fr(O.decalageCoupe, 0)} mm (rule 2).` : 'Automatic: Paley rule 1, cut at the CORA.')
+    : O.regle === 3 ? `Rule 3: T = 2·d1·tan(θ/2) = ${fr(O.tBarksfield, 1)} mm ≤ T_max = ${fr(O.tMax, 1)} mm. The ACA is on the hinge: rotation alone, the axes stay parallel but offset (offset accepted).`
+      : `Rule 2: T = 2·d1·tan(θ/2) = ${fr(O.tBarksfield, 1)} mm${O.tMax ? ` > T_max = ${fr(O.tMax, 1)} mm` : ' (T_max not set)'}. The ACA stays at the CORA (axes realigned) and the fragment slides by ${fr(O.translationOsteo, 1)} mm along the cut. Constraints at the chosen level: “Osteotomy and Paley rule” step.`);
+  const tmax = curseurStrat('s-tmax', 'Tolerance T_max (% of the bone width)', 0, 50, 1, Sg.tMax,
+    (x) => (x === 0 ? 'not set (rule 2)' : `${fr(x, 0)} %${O.tMax ? ` = ${fr(O.tMax, 1)} mm` : ''}`), (x) => { Sg.tMax = x; replanStrat(); }, '0 %', '50 %');
   const hMax = Math.max(0.6, O.hMax);
-  const prof = curseurStrat('s-h', `Profondeur de la charnière (y) : depuis la corticale ${S.kind === 'fermeture' ? 'concave' : 'convexe'}`, 0.5, Math.round(hMax * 10) / 10, 0.1, O.h,
+  const prof = curseurStrat('s-h', `Depth of the hinge (y): from the ${S.kind === 'fermeture' ? 'concave' : 'convex'} cortex`, 0.5, Math.round(hMax * 10) / 10, 0.1, O.h,
     (x) => `${fr(x, 1)} mm`, (x) => { Sg.charniere[S.kind] = x; replanStrat(); },
-    'au ras de la corticale', S.kind === 'fermeture' ? 'centre (coin neutre)' : `${fr(hMax, 1)} mm (max.)`);
+    'flush with the cortex', S.kind === 'fermeture' ? 'centre (neutral wedge)' : `${fr(hMax, 1)} mm (max.)`);
   const noteH = h('p', { class: 'strat-note' }, S.kind === 'fermeture'
-    ? `≤ ${PONT_MAX} mm : pont d'os qui plie (charnière conservée). Au-delà : coin mixte, ostéotomie complète ; au centre, coin neutre (longueur conservée). Actuellement : ${O.coinMixte ? 'coin mixte' : O.charniereConservee ? 'charnière conservée' : 'ostéotomie complète'}, longueur ${O.deltaOperation >= 0 ? '+' : '−'}${fr(Math.abs(O.deltaOperation), 1)} mm.`
-    : `Coin d'ouverture : la charnière reste au plus à ${CHARNIERE_OUVERTURE_MAX} mm de la corticale convexe (au-delà, la partie convexe devrait se chevaucher). Actuellement : ${O.charniereConservee ? 'charnière conservée' : 'ostéotomie complète'}, longueur +${fr(Math.abs(O.deltaOperation), 1)} mm.`);
-  const broches = h('div', { class: 'case-group' }, h('span', { class: 'case-lbl' }, 'Broches de réduction'),
-    h('p', { class: 'strat-note' }, `${NOM_BROCHES}${O.placementBroches.ok ? '' : ' : placement incomplet, voir les alertes (étape 14)'}.`));
+    ? `≤ ${PONT_MAX} mm: bone bridge that bends (hinge kept). Beyond: mixed wedge, complete osteotomy; in the centre, neutral wedge (length kept). Currently: ${O.coinMixte ? 'mixed wedge' : O.charniereConservee ? 'hinge kept' : 'complete osteotomy'}, length ${O.deltaOperation >= 0 ? '+' : '−'}${fr(Math.abs(O.deltaOperation), 1)} mm.`
+    : `Opening wedge: the hinge stays at most ${CHARNIERE_OUVERTURE_MAX} mm from the convex cortex (beyond, the convex part would have to overlap). Currently: ${O.charniereConservee ? 'hinge kept' : 'complete osteotomy'}, length +${fr(Math.abs(O.deltaOperation), 1)} mm.`);
+  const broches = h('div', { class: 'case-group' }, h('span', { class: 'case-lbl' }, 'Reduction pins'),
+    h('p', { class: 'strat-note' }, `${NOM_BROCHES}${O.placementBroches.ok ? '' : ': incomplete placement, see the warnings (step 14)'}.`));
   el.replaceChildren(...[coin, niveau, niveauBtns, tmax, noteZ, prof, noteH, broches].filter(Boolean));
 }
 
-// ------------------------------------------------------------ guide générique : dimensions --
-// Toutes les dimensions de conception du guide sont des paramètres (PARAMS_GUIDE) ; celles qui dépendent de l'os en
-// découlent pour chaque scanner. Valeur changée -> nouvelle planification (broches, tours) et guide à reconstruire.
+// ------------------------------------------------------------ generic guide: dimensions --
+// All the design dimensions of the guide are parameters (PARAMS_GUIDE); those that depend on the bone
+// follow from them for each scan. Changed value -> new planning (pins, towers) and guide to be rebuilt.
 function renderGuideParams() {
   const el = $('#gparams');
   if (!el) return;
@@ -747,7 +747,7 @@ function renderGuideParams() {
   for (const p of PARAMS_GUIDE) {
     if (p.groupe !== groupe) { groupe = p.groupe; lignes.push(h('tr', {}, h('td', { colspan: 3, class: 'gparams-groupe' }, groupe))); }
     const val = G_[p.cle] ?? p.def;
-    // paramètre à choix (mode de l'entraxe…) : liste déroulante, la valeur est le numéro du choix
+    // parameter with a choice (mode of the pin spacing…): drop-down list, the value is the number of the choice
     const inp = p.choix
       ? h('select', { 'aria-label': p.nom, class: G_[p.cle] !== undefined ? 'modifie' : '' }, p.choix.map((txt, i) => h('option', { value: i, selected: i === Math.round(val) }, txt)))
       : h('input', { type: 'number', min: p.min, max: p.max, step: p.pas, value: val, 'aria-label': p.nom, class: G_[p.cle] !== undefined ? 'modifie' : '' });
@@ -758,14 +758,14 @@ function renderGuideParams() {
       if (Math.abs(x - p.def) < 1e-9) delete G_[p.cle]; else G_[p.cle] = x;
       renderGuideParams(); replanStrat();
     });
-    lignes.push(h('tr', { title: p.choix ? `${p.nom} : défaut ${p.choix[p.def]}` : `${p.nom} : défaut ${fr(p.def, p.pas < 0.1 ? 2 : 1)} ${p.unite}, de ${fr(p.min, p.pas < 0.1 ? 2 : 1)} à ${fr(p.max, p.pas < 0.1 ? 2 : 1)}` },
+    lignes.push(h('tr', { title: p.choix ? `${p.nom}: default ${p.choix[p.def]}` : `${p.nom}: default ${fr(p.def, p.pas < 0.1 ? 2 : 1)} ${p.unite}, from ${fr(p.min, p.pas < 0.1 ? 2 : 1)} to ${fr(p.max, p.pas < 0.1 ? 2 : 1)}` },
       h('td', {}, h('b', {}, p.sym), ` ${p.nom}`), h('td', {}, inp), h('td', {}, p.unite)));
   }
   const n = Object.keys(G_).length;
   el.replaceChildren(
-    h('p', { class: 'strat-note' }, 'Le guide est un modèle paramétrique : ces dimensions de conception sont les mêmes pour tous les cas (sauf si vous les changez ici). Celles qui dépendent de l\'os (longueur des fentes, hauteur des tours, position des broches, longueur de la coque…) en découlent pour chaque scanner : plan 2D coté à l\'étape 14.'),
+    h('p', { class: 'strat-note' }, 'The guide is a parametric model: these design dimensions are the same for all cases (unless you change them here). Those that depend on the bone (length of the slots, height of the towers, position of the pins, length of the shell…) derive from them for each CT: dimensioned 2D plan in step 14.'),
     h('table', { class: 't compact gp' }, h('tbody', {}, lignes)),
-    h('div', { class: 'ligne-btn' }, h('button', { type: 'button', class: 'btn petit', disabled: !n, onclick: () => { S.guideParams = {}; renderGuideParams(); replanStrat(); } }, `Valeurs par défaut${n ? ` (${n} changée${n > 1 ? 's' : ''})` : ''}`)));
+    h('div', { class: 'ligne-btn' }, h('button', { type: 'button', class: 'btn petit', disabled: !n, onclick: () => { S.guideParams = {}; renderGuideParams(); replanStrat(); } }, `Default values${n ? ` (${n} changed)` : ''}`)));
 }
 
 let planTimer = null;
@@ -786,14 +786,14 @@ function renderSteps() {
   });
 }
 
-// ------------------------------------------------------------ explication --
+// ------------------------------------------------------------ explanation --
 function renderExplain() {
   const st = ETAPES[S.step];
   if (!PLAN) {
-    $('#explain').replaceChildren(h('h2', { class: 'title' }, 'Os segmenté'),
-      para('Choisissez un fémur, un tibia ou un radius <b>complet</b> dans le panneau de gauche. Il vient de la segmentation du scanner (onglet 1) ; ses repères anatomiques sont placés automatiquement.'),
-      para('Un os coupé par le champ du scanner n\'est pas planifiable : la méthode CORA a besoin des deux articulations.'),
-      h('button', { type: 'button', class: 'btn', onclick: () => choisirSource('fictif') }, 'Voir plutôt l\'os fictif'));
+    $('#explain').replaceChildren(h('h2', { class: 'title' }, 'Segmented bone'),
+      para('Choose a <b>complete</b> femur, tibia or radius in the left panel. It comes from the segmentation of the CT (tab 1); its anatomical landmarks are placed automatically.'),
+      para('A bone cut by the field of the scanner cannot be planned: the CORA method needs both joints.'),
+      h('button', { type: 'button', class: 'btn', onclick: () => choisirSource('fictif') }, 'See the synthetic bone instead'));
     return;
   }
   $('#explain').replaceChildren(
@@ -803,12 +803,12 @@ function renderExplain() {
 }
 function renderNav() {
   const st = ETAPES[S.step];
-  $('#where-title').textContent = PLAN ? st.titre(PLAN) : 'Aucun os chargé';
-  $('#where-n').textContent = `Étape ${S.step + 1} sur ${ETAPES.length} · ← → pour naviguer`;
+  $('#where-title').textContent = PLAN ? st.titre(PLAN) : 'No bone loaded';
+  $('#where-n').textContent = `Step ${S.step + 1} of ${ETAPES.length} · ← → to navigate`;
   $('#prev').setAttribute('aria-disabled', String(S.step === 0 || !PLAN));
   const nx = $('#next');
   nx.setAttribute('aria-disabled', String(S.step === ETAPES.length - 1 || !PLAN));
-  $('.t', nx).textContent = S.step === ETAPES.length - 1 ? 'Terminé' : 'Suivant';
+  $('.t', nx).textContent = S.step === ETAPES.length - 1 ? 'Done' : 'Next';
 }
 function renderLegend() {
   const st = ETAPES[S.step], L = $('#legend');
@@ -826,7 +826,7 @@ function renderLegend() {
   }
   L.replaceChildren(...keys.map((k) => {
     const [c, t, forme] = LEG[k];
-    const txt = k === 'mech' ? (PLAN.bone === 'tibia' || PLAN.bone === 'humerus' ? 'Axe mécanique (os entier)' : PLAN.bone === 'radius' ? 'Axes anatomiques (milieux de la diaphyse)' : 'Axe anatomique (milieux de la diaphyse)') : k === 'plan' ? (st.plan2D === 'S' ? 'Plan sagittal' : 'Plan frontal') : k === 'ghost' && PLAN.reel ? 'Os avant déformité (transparence)' : t;
+    const txt = k === 'mech' ? (PLAN.bone === 'tibia' || PLAN.bone === 'humerus' ? 'Mechanical axis (whole bone)' : PLAN.bone === 'radius' ? 'Anatomical axes (midpoints of the shaft)' : 'Anatomical axis (midpoints of the shaft)') : k === 'plan' ? (st.plan2D === 'S' ? 'Sagittal plane' : 'Frontal plane') : k === 'ghost' && PLAN.reel ? 'Bone before deformity (transparent)' : t;
     const col = c.startsWith('--') ? `var(${c})` : c;
     return h('div', {}, h('i', { class: forme || '', style: { background: col, color: col } }), txt);
   }));
@@ -839,27 +839,27 @@ function renderContext() {
   if (PLAN.reel) {
     const R = PLAN.reel;
     pills = [
-      h('span', { class: 'glass pill' }, `${nomOs} ${R.cote}${R.miroir ? ' (miroir)' : ''} · ${nomSerie(R.serie)}`),
-      st.torsion ? h('span', { class: 'glass pill' }, `torsion τ ${deg(S.tor.tau, 0)} · rotation sur la table ρ ${deg(S.tor.rho, 0)}`)
-        : h('span', { class: 'glass pill' }, PLAN.D ? `test : ${PLAN.frontal} ${deg(PLAN.thetaF, 0)}${PLAN.sagittal === 'aucun' ? '' : ` + ${PLAN.sagittal} ${deg(PLAN.thetaS, 0)}`} · θ vrai ${deg(v.thetaVrai)}` : `θ entre les axes ${deg(PLAN.theta)}`),
-      st.torsion ? null : h('span', { class: `glass pill ${PLAN.anomalies.length ? 'bad' : 'ok'}` }, PLAN.anomalies.length ? `${PLAN.anomalies.length} angle(s) hors normes` : 'angles dans les normes'),
+      h('span', { class: 'glass pill' }, `${nomOs}, ${NOM_COTE[R.cote] || R.cote}${R.miroir ? ' (mirrored)' : ''} · ${nomSerie(R.serie)}`),
+      st.torsion ? h('span', { class: 'glass pill' }, `torsion τ ${deg(S.tor.tau, 0)} · rotation on the table ρ ${deg(S.tor.rho, 0)}`)
+        : h('span', { class: 'glass pill' }, PLAN.D ? `test: ${PLAN.frontal} ${deg(PLAN.thetaF, 0)}${PLAN.sagittal === 'none' ? '' : ` + ${PLAN.sagittal} ${deg(PLAN.thetaS, 0)}`} · true θ ${deg(v.thetaVrai)}` : `θ between the axes ${deg(PLAN.theta)}`),
+      st.torsion ? null : h('span', { class: `glass pill ${PLAN.anomalies.length ? 'bad' : 'ok'}` }, PLAN.anomalies.length ? `${PLAN.anomalies.length} angle${PLAN.anomalies.length > 1 ? 's' : ''} outside the norms` : 'angles within the norms'),
     ];
   } else {
-    const comp = `${PLAN.frontal} ${deg(PLAN.thetaF, 0)}${PLAN.sagittal === 'aucun' ? '' : ` + ${PLAN.sagittal} ${deg(PLAN.thetaS, 0)}`}`;
+    const comp = `${PLAN.frontal} ${deg(PLAN.thetaF, 0)}${PLAN.sagittal === 'none' ? '' : ` + ${PLAN.sagittal} ${deg(PLAN.thetaS, 0)}`}`;
     pills = [
       st.torsion
-        ? h('span', { class: 'glass pill' }, `${nomOs} sain · torsion τ ${deg(S.tor.tau, 0)} · rotation sur la table ρ ${deg(S.tor.rho, 0)}`)
-        : h('span', { class: 'glass pill' }, `${nomOs} droit · ${comp} · θ vrai ${deg(v.thetaVrai)}`),
-      st.torsion ? null : h('span', { class: 'glass pill' }, `apex à ${fr(PLAN.niveau * 100, 0)} % (${mm(v.niveauApex, 0)})`),
+        ? h('span', { class: 'glass pill' }, `healthy ${nomOs.toLowerCase()} · torsion τ ${deg(S.tor.tau, 0)} · rotation on the table ρ ${deg(S.tor.rho, 0)}`)
+        : h('span', { class: 'glass pill' }, `right ${nomOs.toLowerCase()} · ${comp} · true θ ${deg(v.thetaVrai)}`),
+      st.torsion ? null : h('span', { class: 'glass pill' }, `apex at ${fr(PLAN.niveau * 100, 0)} % (${mm(v.niveauApex, 0)})`),
     ];
   }
-  // os voisins (ulna, fibula, rotule, fabelles) : cachés par défaut, une case les affiche (ils restent pris en compte)
+  // neighbouring bones (ulna, fibula, patella, fabellae): hidden by default, a box shows them (they are still taken into account)
   const noms = [...PLAN.meshes.filter((n) => n !== PLAN.bone), ...Object.keys(PLAN.voisins || {}).filter((n) => DATA.bones[n])];
   if (noms.length) {
-    const NOMS = { fibula: 'la fibula', ulna: 'l\'ulna', patella: 'la rotule', fabellae: 'les fabelles' };
-    pills.push(h('label', { class: 'glass pill case-voisin', title: 'Os voisin : pris en compte par la planification (lame, guide, broches) même caché' },
+    const NOMS = { fibula: 'the fibula', ulna: 'the ulna', patella: 'the patella', fabellae: 'the fabellae' };
+    pills.push(h('label', { class: 'glass pill case-voisin', title: 'Neighbouring bone: taken into account by the planning (blade, guide, pins) even when hidden' },
       h('input', { type: 'checkbox', checked: S.voisins, onchange: (e) => { S.voisins = e.target.checked; refresh(); } }),
-      ` Afficher ${noms.map((n) => NOMS[n] || n).join(' et ')}`));
+      ` Show ${noms.map((n) => NOMS[n] || n).join(' and ')}`));
   }
   $('#ctx').replaceChildren(...pills.filter(Boolean));
 }
@@ -869,10 +869,10 @@ function renderTimeline() {
   if ($('#timeline').hidden) return;
   $('#sim-progress').value = Math.round(S.progress * 1000);
   $('#sim-pct').textContent = `${Math.round(S.progress * 100)} %`;
-  const lab = S.kind === 'fermeture' ? ['Coin retiré', 'Fermeture', 'Axes réalignés'] : ['Trait de scie', 'Ouverture', 'Axes réalignés'];
+  const lab = S.kind === 'fermeture' ? ['Removed wedge', 'Closing', 'Realigned axes'] : ['Saw cut', 'Opening', 'Realigned axes'];
   $('#tl-steps').replaceChildren(...lab.map((t) => h('span', {}, t)));
   $('#ico-play').hidden = S.playing; $('#ico-pause').hidden = !S.playing;
-  $('#sim-play').setAttribute('aria-label', S.playing ? 'Mettre en pause' : 'Lancer la correction');
+  $('#sim-play').setAttribute('aria-label', S.playing ? 'Pause' : 'Play the correction');
 }
 
 // ------------------------------------------------------------ navigation --
@@ -891,7 +891,7 @@ function choisirCas(id) {
   if (S.cas === id) return;
   const ancienOs = casCourant().bone;
   S.cas = casDe(id).id; S.progress = 0; S.playing = false;
-  S.preset = '';                                          // choix manuel : plus de préréglage
+  S.preset = '';                                          // manual choice: no more preset
   replan();
   renderCases();
   renderAdjust();
@@ -899,22 +899,22 @@ function choisirCas(id) {
   if (casCourant().bone !== ancienOs || ETAPES[S.step].vue.dir === 'aca') setView(ETAPES[S.step].vue);
 }
 
-// ------------------------------------------------------------ caméra --
+// ------------------------------------------------------------ camera --
 let orthoR = 120, tween = null, currentDir = 'iso';
-// direction de la caméra (depuis la cible) et haut de l'écran
+// direction of the camera (from the target) and top of the screen
 const DIRS = {
-  cc: { d: [0, 0, -1] },                       // crânio-caudale : depuis crânial, médial à droite
-  ml: { d: [1, 0, 0] },                        // médio-latérale : depuis latéral, crânial à droite
-  iso: { d: [0.62, 0.26, -0.74] },             // 3/4 crânio-latéral
-  haut: { d: [0.5, 0.62, -0.6] },              // 3/4 plongeant depuis proximal (plan transverse lisible)
-  ax: { d: [0, 1, 0], up: [0, 0, -1] },        // axiale : depuis proximal, crânial en haut
+  cc: { d: [0, 0, -1] },                       // craniocaudal: from cranial, medial on the right
+  ml: { d: [1, 0, 0] },                        // mediolateral: from lateral, cranial on the right
+  iso: { d: [0.62, 0.26, -0.74] },             // craniolateral 3/4
+  haut: { d: [0.5, 0.62, -0.6] },              // 3/4 from above, proximal (readable transverse plane)
+  ax: { d: [0, 1, 0], up: [0, 0, -1] },        // axial: from proximal, cranial at the top
 };
 function dirVue(dir) {
-  if (dir === 'aca') {                         // le long de l'ACA, du côté crânial : on voit l'angle vrai θ
+  if (dir === 'aca') {                         // along the ACA, from the cranial side: the true angle θ is visible
     const n = PLAN.bis.n;
     return { d: n[2] <= 0 ? n : V.neg(n) };
   }
-  if (dir === 'face') {                        // trois quarts depuis la face d'appui du guide : guides vus de dessus
+  if (dir === 'face') {                        // three-quarter view from the bearing face of the guide: guides seen from above
     const O = PLAN.osteo[S.kind];
     if (O) return { d: V.norm(V.add(V.mul(O.face, 0.8), V.mul(V.norm(V.cross([0, 1, 0], O.face)), 0.45))) };
     return DIRS.iso;
@@ -923,11 +923,11 @@ function dirVue(dir) {
 }
 function setView(spec, animate = true) {
   if (!PLAN) return;
-  if (spec.focus === 'cora' && !PLAN.coraDansOs) spec = { ...spec, focus: 'os' };   // pas de CORA dans l'os : on cadre l'os
+  if (spec.focus === 'cora' && !PLAN.coraDansOs) spec = { ...spec, focus: 'os' };   // no CORA inside the bone: the bone is framed
   currentDir = spec.dir;
   for (const b of $$('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === spec.dir));
   const w = viewportEl.clientWidth || 1, hpx = viewportEl.clientHeight || 1, a = w / hpx;
-  // place réellement libre : sous les pastilles du haut (≈ 56 px) et au-dessus de la navigation du bas
+  // space really free: below the badges at the top (≈ 56 px) and above the navigation at the bottom
   const bas = ($('.ov-bc').offsetHeight || 60) + 24, haut = 56;
   const libre = Math.max(120, hpx - bas - haut);
   const D = dirVue(spec.dir);
@@ -937,18 +937,18 @@ function setView(spec, animate = true) {
   let center, halfH, halfW;
   if (spec.focus === 'cora') {
     center = new THREE.Vector3(...PLAN.coraC);
-    // os segmenté : les distances sont à l'échelle de l'os (le modèle fait ≈ 200 mm)
+    // segmented bone: the distances are at the scale of the bone (the model measures ≈ 200 mm)
     halfH = halfW = spec.r * (PLAN.reel ? PLAN.validation.longueurOs / 200 : 1);
   } else {
     const { lo, hi } = PLAN.box;
     center = new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
     const size = new THREE.Vector3(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
     const ext = (ax) => 0.5 * (Math.abs(ax.x) * size.x + Math.abs(ax.y) * size.y + Math.abs(ax.z) * size.z);
-    halfH = ext(upS) + 14; halfW = ext(right) + 40;     // marge pour les étiquettes latérales
+    halfH = ext(upS) + 14; halfW = ext(right) + 40;     // margin for the side labels
     if (spec.dir === 'ax') { halfH = ext(upS) + 18; halfW = ext(right) + 18; }
   }
   const r = Math.max(halfH * hpx / libre, halfW / a);
-  // décale la cible pour centrer l'os dans la zone libre
+  // shifts the target to centre the bone in the free zone
   const shift = ((bas - haut) / 2) * (2 * r / hpx);
   const target = center.clone().addScaledVector(upS, -shift);
   const to = { pos: target.clone().addScaledVector(d, 800), target, up: upS.clone(), r };
@@ -997,9 +997,9 @@ function majCorrection(force) {
     if (pins && PLAN.osteo[S.kind]) pins.textContent = deg(PLAN.osteo[S.kind].angleBroches * (1 - e), 1);
   }
 }
-// Rendu À LA DEMANDE : une image seulement quand quelque chose change (caméra, transition de vue, animation de la
-// correction, refresh(), interaction, message de la page d'accueil), au lieu de 60 images par seconde en permanence ;
-// au repos, la 3D et ses étiquettes ne coûtent plus rien (processeur graphique, ventilateur, batterie).
+// Rendering ON DEMAND: an image only when something changes (camera, view transition, animation of the
+// correction, refresh(), interaction, message of the home page), instead of 60 images per second all the time;
+// at rest, the 3D and its labels cost nothing (graphics processor, fan, battery).
 let imageDemandee = false;
 function demanderImage() {
   if (imageDemandee) return;
@@ -1011,9 +1011,9 @@ function animate(t) {
   const dt = Math.min(0.05, (t - lastT) / 1000);
   lastT = t;
   if (tween) stepTween(t);
-  controls.update();                            // déclenche « change » (donc une autre image) tant que la vue bouge
+  controls.update();                            // triggers “change” (hence another image) as long as the view moves
   if (S.playing && PLAN && PLAN.osteoPossible && ETAPES[S.step].anime) {
-    S.progress = Math.min(1, S.progress + dt / 4.5);       // correction complète en 4,5 s
+    S.progress = Math.min(1, S.progress + dt / 4.5);       // complete correction in 4.5 s
     if (S.progress >= 1) S.playing = false;
     majCorrection(!S.playing);
   }
@@ -1030,7 +1030,7 @@ function togglePlay() {
   demanderImage();
 }
 
-// ------------------------------------------------------------ thème --
+// ------------------------------------------------------------ theme --
 function appliquerTheme(theme) {
   if (theme) document.documentElement.dataset.theme = theme; else delete document.documentElement.dataset.theme;
   $('meta[name="color-scheme"]').content = theme || 'light dark';
@@ -1039,62 +1039,62 @@ function appliquerTheme(theme) {
 function toggleTheme() {
   const sysLight = matchMedia('(prefers-color-scheme: light)').matches;
   const next = isLight() ? 'dark' : 'light';
-  const pinned = (next === 'light') === sysLight ? null : next;     // revenir au réglage système si identique
-  try { if (pinned) localStorage.setItem('cora3d-simple-theme', pinned); else localStorage.removeItem('cora3d-simple-theme'); } catch (e) { /* stockage indisponible */ }
+  const pinned = (next === 'light') === sysLight ? null : next;     // back to the system setting if identical
+  try { if (pinned) localStorage.setItem('cora3d-simple-theme', pinned); else localStorage.removeItem('cora3d-simple-theme'); } catch (e) { /* storage not available */ }
   appliquerTheme(pinned);
 }
 
-// ------------------------------------------------------------ aide --
+// ------------------------------------------------------------ help --
 function renderHelp() {
   const b = $('#help-body');
   if (b.childElementCount) return;
   const li = (html) => h('li', { html });
   b.append(
-    h('h3', {}, 'Ce que fait l\'application'),
-    h('p', {}, 'Deux sources, même méthode. « Os segmenté (CT) » : le fémur, le tibia ou le radius segmenté sur le scanner (onglet 1 de CT-CORA3D), avec ses repères anatomiques placés automatiquement ; on peut l\'analyser tel quel ou lui imposer une déformité de test. « Os fictif (modèle) » : un os synthétique (fémur ou tibia droit, modèle procédural calibré sur la littérature) auquel on impose une déformité connue (varus ou valgus, seul ou associé à un procurvatum ou un recurvatum).'),
-    h('p', {}, 'On suit ensuite, étape par étape, la planification par la méthode CORA de Paley dans les deux vues puis en 3D, jusqu\'à la prescription du guide de coupe. Une dernière étape explique pourquoi la torsion se mesure en 3D.'),
-    h('h3', {}, 'La méthode en bref'),
+    h('h3', {}, 'What the application does'),
+    h('p', {}, 'Two sources, same method. “Segmented bone (CT)”: the femur, tibia or radius segmented on the CT (tab 1 of CT-CORA3D), with its anatomical landmarks placed automatically; it can be analysed as is or given a test deformity. “Synthetic bone (model)”: a synthetic bone (right femur, tibia, radius or humerus, procedural model calibrated on the literature) on which a known deformity is imposed (varus or valgus, alone or combined with a procurvatum or a recurvatum).'),
+    h('p', {}, 'The planning with the CORA method of Paley is then followed step by step in both views, then in 3D, up to the prescription of the cutting guide. A last step explains why the torsion is measured in 3D.'),
+    h('h3', {}, 'The method in short'),
     h('ol', {},
-      li('Vue de face puis vue de profil : lignes d\'orientation articulaire (JOL) et angles articulaires.'),
-      li('Axe de chaque segment, construit depuis ses JOL avec l\'orientation <b>normale</b> : os sain (membre controlatéral) ou valeurs normales publiées.'),
-      li('CORA de chaque vue : composantes F (frontale) et S (sagittale). Mêmes niveaux = une seule angulation oblique.'),
-      li('En 3D : <b>angle vrai θ</b> (tan²θ = tan²F + tan²S), plan de la déformité (φ), plan bissecteur, <b>ACA oblique</b> (orientation ψ).'),
-      li('<b>Règle 1</b> : ostéotomie au CORA, coin de fermeture (charnière concave, 2 traits ⊥ aux axes) ou d\'ouverture (charnière convexe, 1 trait bissecteur). Même angle θ dans les deux cas.'),
-      li('Correction (avec dérotation si la torsion sort de la normale), contrôle dans les deux plans, puis prescription : fentes, charnière, 4 broches de réduction (2 par fragment), parallèles après correction.'),
-      li('<b>Guides imprimables</b> (étape 14, application CT-CORA3D) : guide de coupe moulé sur l\'os (deux moitiés reliées par des ponts sécables) et guide de réduction, construits et contrôlés par <code>etape7_guide.py</code> ; STL à télécharger.')),
-    h('h3', {}, 'Stratégie chirurgicale (panneau « 2 · Stratégie et guide »)'),
+      li('Front view then side view: joint orientation lines (JOL) and joint angles.'),
+      li('Axis of each segment, built from its JOLs with the <b>normal</b> orientation: healthy bone (opposite limb) or published normal values.'),
+      li('CORA of each view: components F (frontal) and S (sagittal). Same levels = a single oblique angulation.'),
+      li('In 3D: <b>true angle θ</b> (tan²θ = tan²F + tan²S), deformity plane (φ), bisector plane, <b>oblique ACA</b> (orientation ψ).'),
+      li('<b>Rule 1</b>: osteotomy at the CORA, closing wedge (concave hinge, 2 cuts ⊥ to the axes) or opening wedge (convex hinge, 1 cut along the bisector). Same angle θ in both cases.'),
+      li('Correction (with derotation if the torsion is outside the normal range), check in both planes, then prescription: slots, hinge, 4 reduction pins (2 per fragment), parallel after correction.'),
+      li('<b>Printable guides</b> (step 14, CT-CORA3D application): cutting guide moulded on the bone (two halves joined by breakable bridges) and reduction guide, built and checked by <code>etape7_guide.py</code>; STL files to download.')),
+    h('h3', {}, 'Surgical strategy (“2 · Strategy and guide” panel)'),
     h('ul', {},
-      li('<b>Préréglages cliniques</b> : 17 déformités prêtes à l\'emploi, avec leur contexte et leur référence.'),
-      li('<b>Où se pose le guide</b> : la lame entre toujours du côté opposé à la charnière (face convexe en fermeture, concave en ouverture) ; le guide se pose sur cette face, dans un abord usuel. Si c\'est impossible à moins de 60°, ce coin est déclaré non réalisable par un abord usuel et l\'autre est recommandé.'),
-      li('<b>Ouverture ou fermeture</b> : « Auto » suit la recommandation (★), décidée par le premier critère qui départage : accès, charnière conservée, règle 1, coin assez épais, ouverture ≤ 40 % de la largeur, longueur, puis stabilité.'),
-      li('<b>Niveau du trait (z)</b> : règle 1 de Paley par défaut (coupe au CORA) ; le curseur translate le plan de coupe le long de l\'os (règle 2 : translation chiffrée). <b>Profondeur de la charnière (y)</b> : 2 mm dans la corticale par défaut (pont d\'os qui plie) ; plus profond, ostéotomie complète.'),
-      li('<b>Contraintes biologiques</b> au niveau du trait : cartilage, tubérosité tibiale, épicondyles, place pour la fixation, consolidation, structures de l\'abord.'),
-      li('<b>Guide générique</b> : 21 dimensions de conception modifiables (panneau « Guide générique : dimensions ») ; les autres découlent de l\'os. Étape 14 : guide 3D et <b>plans 2D</b> (générique et coté).')),
-    h('h3', {}, 'Os segmenté : repères et références'),
+      li('<b>Clinical presets</b>: ready-to-use deformities, with their context and their reference.'),
+      li('<b>Where the guide is placed</b>: the blade always enters from the side opposite to the hinge (convex face for closing, concave for opening); the guide is placed on this face, within a usual approach. If this is impossible within 60°, the wedge is declared not possible through a usual approach and the other one is recommended.'),
+      li('<b>Opening or closing</b>: “Auto” follows the recommendation (★), decided by the first criterion that separates them: access, hinge kept, rule 1, wedge thick enough, opening ≤ 40 % of the width, then stability.'),
+      li('<b>Level of the cut (z)</b>: Paley rule 1 by default (cut at the CORA); the slider moves the cutting plane along the bone (rule 2: computed translation). <b>Depth of the hinge (y)</b>: 2 mm inside the cortex by default (bone bridge that bends); deeper, complete osteotomy.'),
+      li('<b>Biological constraints</b> at the level of the cut: cartilage, tibial tuberosity, epicondyles, room for the fixation, healing, structures of the approach.'),
+      li('<b>Generic guide</b>: adjustable design dimensions (“Generic guide: dimensions” panel); the others derive from the bone. Step 14: 3D guide and <b>2D plans</b> (generic and dimensioned).')),
+    h('h3', {}, 'Segmented bone: landmarks and references'),
     h('ul', {},
-      li('L\'onglet CORA prend l\'os complet détecté dans la série de l\'onglet 1 : fémur, tibia ou radius (les os coupés par le champ du scanner sont ignorés). S\'il y en a plusieurs (les deux membres), on choisit l\'os à planifier.'),
-      li('<b>Radius</b> (patte avant) : axe proximal anatomique (milieux de la diaphyse à 20 et 40 %), axe distal construit depuis la surface carpienne avec les angles normaux LDRA et CdDRA de la race (Kwon 2022), moins la courbure normale (Duncan 2022) ; l\'ulna est coupée au même niveau ; la torsion se corrige vers 3,6° (Kroner 2017).'),
-      li('Les repères (éminence, plateaux, cochlée, malléoles ; tête fémorale, condyles, trochlée…) sont placés par <code>etape6_reperes.py</code> : repère de l\'os, côté reconnu par l\'anatomie (un membre gauche est traité en miroir comme un droit).'),
-      li('<b>Valeurs normales</b> : uniquement des valeurs publiées : travaux de l\'équipe Vezzoni (par défaut, complétés par la littérature), littérature, ou valeurs par race (Tomlinson 2007, Wilke 2002 pour le lévrier) ; toujours corrigées de l\'écart de définition des repères automatiques.'),
-      li('<b>Os avant déformité</b> (avec une déformité de test) : l\'os réel non déformé joue le rôle du membre controlatéral ; la méthode doit retrouver exactement la déformité imposée.')),
+      li('The CORA tab takes the complete bone detected in the series of tab 1: femur, tibia or radius (the bones cut by the field of the scanner are ignored). If there are several (both limbs), choose the bone to plan.'),
+      li('<b>Radius</b> (front leg): proximal anatomical axis (midpoints of the shaft at 20 and 40 %), distal axis built from the carpal surface with the normal angles LDRA and CdDRA of the breed (Kwon 2022), minus the normal curvature (Duncan 2022); the ulna is cut at the same level; the torsion is corrected towards 3.6° (Kroner 2017).'),
+      li('The landmarks (eminence, plateaus, cochlea, malleoli; femoral head, condyles, trochlea…) are placed by <code>etape6_reperes.py</code>: frame of the bone, side recognised from the anatomy (a left limb is processed mirrored, as a right one).'),
+      li('<b>Normal values</b>: only published values: work of the Vezzoni team (by default, completed by the literature), literature, or values by breed (Tomlinson 2007, Wilke 2002 for the Greyhound); always corrected by the definition offset of the automatic landmarks.'),
+      li('<b>Bone before deformity</b> (with a test deformity): the undeformed real bone plays the role of the opposite limb; the method must find exactly the imposed deformity.')),
     h('h3', {}, 'Conventions'),
     h('ul', {},
-      li('Membre droit (un gauche est mis en miroir). Repère de l\'os : X latéral, Y proximal, Z caudal (mm).'),
-      li('<b>Varus</b> : segment distal dévié vers médial. <b>Valgus</b> : vers latéral. <b>Procurvatum</b> : apex crânial (distal vers caudal). <b>Recurvatum</b> : apex caudal.'),
-      li('Vue de face (CrCd) : depuis crânial, médial à droite. Vue de profil (ML) : depuis latéral, crânial à droite. Vue axiale (Ax) : depuis proximal.'),
-      li('« Anormal » = écart à la référence de plus de 2 écarts-types publiés.')),
-    h('h3', {}, 'Commandes'),
+      li('Right limb (a left one is mirrored). Frame of the bone: X lateral, Y proximal, Z caudal (mm).'),
+      li('<b>Varus</b>: distal segment deviated medially. <b>Valgus</b>: laterally. <b>Procurvatum</b>: cranial apex (distal part pointing caudally). <b>Recurvatum</b>: caudal apex.'),
+      li('Front view (CrCd): from cranial, medial on the right. Side view (ML): from lateral, cranial on the right. Axial view (Ax): from proximal.'),
+      li('“Abnormal” = more than 2 published standard deviations from the reference.')),
+    h('h3', {}, 'Controls'),
     h('ul', {},
-      li('<b>← →</b> : étape précédente / suivante · <b>Espace</b> : lecture de la correction (étape 12).'),
-      li('Clic-glisser : tourner · molette : zoomer · clic droit-glisser : déplacer · bouton de cadrage : revenir à la vue de l\'étape.')),
-    h('h3', {}, 'Références'),
+      li('<b>← →</b>: previous / next step · <b>Space</b>: play the correction (step 12).'),
+      li('Click and drag: rotate · wheel: zoom · right-click and drag: move · framing button: back to the view of the step.')),
+    h('h3', {}, 'References'),
     h('ul', {}, Object.keys(REFS).map((k) => h('li', {}, srcLink(k)))),
-    h('h3', {}, 'Limites'),
-    h('p', {}, 'Os rigide, un seul apex (comme CORA 3D), tissus mous non modélisés ; pas d\'ostéotomie en dôme ; fémur : déformités distales seulement (apex entre 62 et 82 % de la longueur ; coxa vara ou valga et antéversion du col : autre méthode, hors champ). Os fictif : repères exacts. Os segmenté : repères automatiques (≈ 1 mm pour les repères robustes sur l\'os du modèle ; les angles sagittaux, mesurés sur des lignes articulaires de 20 à 30 mm, sont sensibles à quelques degrés près ; antéversion fémorale indicative). Guides : prototypes de recherche, non validés cliniquement (imprimer des coupons de réglage des jeux).'),
+    h('h3', {}, 'Limitations'),
+    h('p', {}, 'Rigid bone, a single apex (as CORA 3D), soft tissues not modelled; no dome osteotomy; femur: distal deformities only (apex between 62 and 82 % of the length; coxa vara or valga and anteversion of the neck: other method, out of scope). Synthetic bone: exact landmarks. Segmented bone: automatic landmarks (≈ 1 mm for the robust landmarks on the bone of the model; the sagittal angles, measured on joint lines of 20 to 30 mm, are sensitive to a few degrees; femoral anteversion indicative). Guides: research prototypes, not clinically validated (print test pieces to adjust the clearances).'),
   );
 }
 
-// ------------------------------------------------------------ événements --
+// ------------------------------------------------------------ events --
 function wire() {
   $('#prev').addEventListener('click', () => allerA(S.step - 1));
   $('#next').addEventListener('click', () => allerA(S.step + 1));
@@ -1117,19 +1117,19 @@ function wire() {
   });
   new ResizeObserver(() => resize()).observe(viewportEl);
   controls.addEventListener('change', demanderImage);
-  // filet de sécurité du rendu à la demande : toute interaction ou réponse peut changer la scène → une image
+  // safety net of the rendering on demand: any interaction or answer may change the scene → one image
   for (const ev of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'input', 'change', 'click']) document.addEventListener(ev, demanderImage, { capture: true, passive: true });
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { readColors(); refresh(); });
-  // messages de la page à deux onglets (CT-CORA3D)
+  // messages of the two-tab page (CT-CORA3D)
   window.addEventListener('message', (e) => {
     demanderImage();
     const m = e.data || {};
     if (m.type === 'theme') appliquerTheme(m.theme);
     else if (m.type === 'ouvrir-os' && m.serie && m.os) ouvrirOs(m.serie, m.os);
-    else if (m.type === 'actualiser') actualiserCas(true);                     // une segmentation vient de finir
-    else if (m.type === 'visible') {                                           // l'onglet CORA redevient visible
+    else if (m.type === 'actualiser') actualiserCas(true);                     // a segmentation has just finished
+    else if (m.type === 'visible') {                                           // the CORA tab becomes visible again
       resize(); if (PLAN) setView(ETAPES[S.step].vue, false);
-      if (S.reel.serveur && S.guide.etat !== 'calcul') actualiserCas(true);     // suit la série de l'onglet 1
+      if (S.reel.serveur && S.guide.etat !== 'calcul') actualiserCas(true);     // follows the series of tab 1
     }
   });
 }
@@ -1139,22 +1139,22 @@ async function init() {
   try {
     if (INTEGRE) document.body.classList.add('integre');
     DATA_F = await loadBones(prog);
-    // le cœur reçoit aussi la carte du cartilage (zones articulaires à éviter par les traits et les broches)
+    // the core also receives the cartilage map (joint zones to be avoided by the cuts and the pins)
     MODEL_F = { meta: DATA_F.meta, bones: Object.fromEntries(Object.entries(DATA_F.bones).map(([k, b]) => [k, { pos: b.pos, idx: b.idx, cart: b.cart }])) };
     GABARIT = gabaritFemur(MODEL_F);
     MODEL = MODEL_F; DATA = DATA_F;
-    prog(0.8, 'Construction de la scène…');
+    prog(0.8, 'Building the scene…');
     await new Promise((r) => setTimeout(r, 0));
     readColors();
     initGroups();
     wire();
     resize();
-    // source au démarrage : os segmenté si le serveur en propose un, sinon os fictif
+    // source at start-up: segmented bone if the server offers one, otherwise synthetic bone
     let pref = null;
-    try { pref = localStorage.getItem('ct-cora3d-source'); } catch (e) { /* rien */ }
+    try { pref = localStorage.getItem('ct-cora3d-source'); } catch (e) { /* nothing */ }
     await actualiserCas(false);
     const cas = S.reel.cas;
-    if (S.reel.serveur && pref !== 'fictif' && cas?.cible) { prog(0.9, 'Chargement de l\'os détecté…'); await ouvrirOs(cas.serie, cas.cible, false); }
+    if (S.reel.serveur && pref !== 'fictif' && cas?.cible) { prog(0.9, 'Loading the detected bone…'); await ouvrirOs(cas.serie, cas.cible, false); }
     else { S.source = 'fictif'; replan(); }
     renderSource();
     renderCases();
@@ -1166,9 +1166,9 @@ async function init() {
     demanderImage();
   } catch (err) {
     console.error(err);
-    $('#loading-text').textContent = `Impossible de démarrer la vue 3D : ${err.message}. Vérifiez que WebGL est activé et que le navigateur est à jour (Chrome, Edge, Safari ou Firefox récents).`;
+    $('#loading-text').textContent = `The 3D view could not start: ${err.message}. Check that WebGL is enabled and that the browser is up to date (recent Chrome, Edge, Safari or Firefox).`;
   }
 }
-// poignée de diagnostic dans la console du navigateur
+// diagnostic handle in the console of the browser
 window.CORA3D = { S, get PLAN() { return PLAN; }, get TORS() { return TORS; }, allerA, choisirCas, choisirSource, ouvrirOs, setView, camera, controls, construireGuide, replanUI, appliquerPreset };
 init();

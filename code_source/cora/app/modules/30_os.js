@@ -1,18 +1,18 @@
 // =============================================================================
-// 30 — os dans la scène : os déformé, os sain (fantôme), fragments d'ostéotomie,
-//      broches de réduction, os tordu de l'étape « torsion »
+// 30: bones in the scene, deformed bone, healthy bone (ghost), osteotomy fragments,
+//     reduction pins, twisted bone of the “torsion” step
 // =============================================================================
-let DATA = null;                     // { meta, bones } : os affichés (modèle synthétique ou os segmenté)
-let MODEL = {};                      // modèle passé au cœur de calcul (meta + maillages sains)
-let PLAN_ID = 0;                     // change à chaque nouvelle planification (caches des fragments)
-let MODEL_ID = 0;                    // change quand on passe d'un os à un autre (cache de l'os tordu)
-const G = {};                        // groupes de la scène
-const OV = {};                       // calques de tracés : base (immobile) et dist (suit le fragment distal)
+let DATA = null;                     // { meta, bones }: bones shown (synthetic model or segmented bone)
+let MODEL = {};                      // model passed to the computation core (meta + healthy meshes)
+let PLAN_ID = 0;                     // changes at each new planning (caches of the fragments)
+let MODEL_ID = 0;                    // changes when going from one bone to another (cache of the twisted bone)
+const G = {};                        // groups of the scene
+const OV = {};                       // drawing layers: base (fixed) and dist (follows the distal fragment)
 
 function initGroups() {
   for (const k of ['bone', 'ghost', 'prox', 'dist', 'wedge', 'gap', 'pins', 'torsion', 'guide', 'guideRed', 'guideUlna']) { G[k] = new THREE.Group(); scene.add(G[k]); }
-  G.distFrag = new THREE.Group(); G.dist.add(G.distFrag);      // fragments distaux (le calque OV.dist est à côté)
-  G.pinsDist = new THREE.Group(); G.dist.add(G.pinsDist);      // broche distale : suit le fragment distal
+  G.distFrag = new THREE.Group(); G.dist.add(G.distFrag);      // distal fragments (the layer OV.dist is beside)
+  G.pinsDist = new THREE.Group(); G.dist.add(G.pinsDist);      // distal pin: follows the distal fragment
   G.dist.matrixAutoUpdate = false;
   G.wedge.matrixAutoUpdate = false;
   OV.base = new Overlay(scene);
@@ -26,7 +26,7 @@ function clearGroup(g) {
   g.clear();
 }
 
-// géométrie Three.js d'un os (positions éventuellement déformées) avec ses attributs de rendu
+// Three.js geometry of a bone (positions possibly deformed) with its rendering attributes
 function boneGeometry(name, pos) {
   const b = DATA.bones[name];
   const g = new THREE.BufferGeometry();
@@ -40,8 +40,8 @@ function boneGeometry(name, pos) {
   return g;
 }
 
-// os déformé intact + os sain en transparence ; os voisins (rotule et fabelles du fémur), que le guide et les broches
-// évitent, tels que planifiés
+// intact deformed bone + transparent healthy bone; neighbouring bones (patella and fabellae of the femur), which the
+// guide and the pins avoid, as planned
 function buildBones(P) {
   clearGroup(G.bone); clearGroup(G.ghost);
   const voisins = Object.entries(P.voisins || {}).filter(([n]) => DATA.bones[n]);
@@ -49,13 +49,13 @@ function buildBones(P) {
     const m = new THREE.Mesh(boneGeometry(n, pos), boneMaterial());
     const gh = new THREE.Mesh(boneGeometry(n, DATA.bones[n].pos), MAT.ghost);
     gh.renderOrder = 4;
-    if (n !== P.bone) m.userData.voisin = gh.userData.voisin = true;     // os voisin : affiché seulement à la demande
+    if (n !== P.bone) m.userData.voisin = gh.userData.voisin = true;     // neighbouring bone: shown only on request
     G.bone.add(m);
     G.ghost.add(gh);
   }
 }
-// Os voisins (ulna, fibula, rotule, fabelles) : la planification CORA ne montre que l'os planifié ; la case « afficher »
-// les fait apparaître. Ils restent pris en compte (lame, guide, broches) qu'ils soient affichés ou non.
+// Neighbouring bones (ulna, fibula, patella, fabellae): the CORA planning only shows the planned bone; the “show” box
+// makes them appear. They are taken into account (blade, guide, pins) whether they are shown or not.
 function majVoisins(visible) {
   for (const g of [G.bone, G.ghost, G.prox, G.distFrag, G.wedge]) g.traverse((o) => { if (o.userData.voisin) o.visible = visible; });
 }
@@ -94,10 +94,10 @@ function fragmentObject(M, surfaceMat) {
 }
 
 const FRAG = { key: null, gapLoops: null, raw: null };
-// ULNA : coupe de l'ulna (2e os, planifierUlna) quand elle est planifiée ; sinon l'ulna reste intacte dans le plan du radius
+// ULNA: cut of the ulna (2nd bone, planifierUlna) when it is planned; otherwise the ulna stays intact in the plane of the radius
 let ULNA = null;
 const cleFragments = (P, kind) => `${PLAN_ID}|${kind}|${ULNA ? ULNA.niveau : '-'}`;
-// Découpe réelle du maillage déformé par les plans de l'ostéotomie choisie.
+// Real cutting of the deformed mesh by the planes of the osteotomy chosen.
 function buildFragments(P, kind) {
   const key = cleFragments(P, kind);
   if (FRAG.key === key) return;
@@ -105,7 +105,7 @@ function buildFragments(P, kind) {
   FRAG.key = key;
   const O = P.osteo[kind];
   const [P1, P2b] = O.plans;
-  // fermeture : chaque trait de scie enlève l'épaisseur de la lame, centrée sur son plan (comme os_corrige de l'étape 7)
+  // closing: each saw cut removes the thickness of the blade, centred on its plane (like os_corrige of step 7)
   const s2 = (O.traitScie || 0) / 2;
   const decale = (pl, s) => V.add(pl.p, V.mul(V.norm(pl.n), s));
   const voisin = (o) => { o.userData.voisin = true; return o; };
@@ -115,8 +115,8 @@ function buildFragments(P, kind) {
     const M = meshFromArrays(P.pos[n], b.idx, geo.attributes.normal.array, { ao: b.ao, cart: b.cart, med: b.med });
     let prox, dist, wedge = null;
     if (P.bone === 'radius' && n !== P.bone) {
-      // ulna : pas coupée par le plan du radius (obstacle seulement) ; coupée à son propre niveau quand le 2e os est
-      // planifié, son bout distal suivant alors le fragment distal du radius (trait de scie de l'ulna compris)
+      // ulna: not cut by the plane of the radius (obstacle only); cut at its own level when the 2nd bone is
+      // planned, its distal end then following the distal fragment of the radius (saw kerf of the ulna included)
       if (!ULNA) { G.prox.add(voisin(fragmentObject(M))); continue; }
       const pu = ULNA.plans[0], su = (INSTRUMENT.lame || 0) / 2;
       G.prox.add(voisin(fragmentObject(clipMesh(M, decale(pu, -su), pu.n, -1, 1, triangulate2D))));
@@ -124,24 +124,24 @@ function buildFragments(P, kind) {
       continue;
     }
     if (kind === 'fermeture') {
-      // au-delà de la charnière, les deux plans se croisent : le fragment distal y est sous le 1er trait (un seul trait
-      // y passe, l'os s'y ouvre à la fermeture) ; l'ulna ou la fibula, de ce côté, est donc coupée une seule fois
-      prox = clipMesh(M, decale(P1, -s2), P1.n, -1, 1, triangulate2D);      // au-dessus du trait proximal
+      // beyond the hinge, the two planes cross: the distal fragment is there below the 1st cut (a single cut
+      // passes there, the bone opens during the closing); the ulna or the fibula, on that side, is therefore cut only once
+      prox = clipMesh(M, decale(P1, -s2), P1.n, -1, 1, triangulate2D);      // above the proximal cut
       const below = clipMesh(M, decale(P1, s2), P1.n, +1, 1, triangulate2D);
-      dist = clipMesh(below, decale(P2b, s2), P2b.n, +1, 2, triangulate2D);  // au-dessous du trait distal
-      wedge = clipMesh(below, decale(P2b, -s2), P2b.n, -1, 2, triangulate2D); // entre les deux : coin retiré
+      dist = clipMesh(below, decale(P2b, s2), P2b.n, +1, 2, triangulate2D);  // below the distal cut
+      wedge = clipMesh(below, decale(P2b, -s2), P2b.n, -1, 2, triangulate2D); // between the two: wedge removed
     } else {
       prox = clipMesh(M, P1.p, P1.n, -1, 1, triangulate2D);
       dist = clipMesh(M, P1.p, P1.n, +1, 1, triangulate2D);
-      if (n === P.bone) FRAG.gapLoops = prox.loops;                          // contour de la coupe (espace d'ouverture)
+      if (n === P.bone) FRAG.gapLoops = prox.loops;                          // outline of the cut (opening gap)
     }
-    if (n === P.bone) FRAG.raw = { prox, dist, kind };                       // pour l'export de l'os corrigé prévu
+    if (n === P.bone) FRAG.raw = { prox, dist, kind };                       // for the export of the planned corrected bone
     const marque = (o) => (n === P.bone ? o : voisin(o));
     G.prox.add(marque(fragmentObject(prox)));
     G.distFrag.add(marque(fragmentObject(dist)));
     if (wedge && wedge.tri.length) G.wedge.add(marque(fragmentObject(wedge, MAT.wedge)));
   }
-  // os voisins entiers : du côté distal de la coupe, ils suivent le fragment distal (rotule, fabelles)
+  // whole neighbouring bones: on the distal side of the cut, they follow the distal fragment (patella, fabellae)
   const Pl = O.plans[O.plans.length - 1];
   for (const [n, pos] of Object.entries(P.voisins || {})) {
     if (!DATA.bones[n]) continue;
@@ -157,8 +157,9 @@ function clearFragments() {
   FRAG.key = null; FRAG.gapLoops = null; FRAG.gap = null; FRAG.raw = null;
 }
 
-// Broches de réduction (Kirschner) : deux par fragment (système de réduction de CT-CORA3D). Les distales sont forées avec l'inverse de la correction : toutes deviennent
-// parallèles quand la correction (angle + dérotation) est faite : le guide de réduction s'enfile alors sur elles.
+// Reduction pins (Kirschner): two per fragment (reduction system of CT-CORA3D). The distal ones are drilled with the
+// inverse of the correction: all of them become parallel when the correction (angle + derotation) is made: the reduction
+// guide then slides onto them.
 function buildPins(P, O) {
   const r = INSTRUMENT.broche / 2, longueur = P.section.largeur + 26;
   for (const bb of O.brochesReduction || O.broches) {
@@ -166,14 +167,14 @@ function buildPins(P, O) {
     const m = new THREE.Mesh(g, MAT.pin);
     const d = new THREE.Vector3(...bb.dir).normalize();
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
-    // la broche entre par la face d'appui (côté −dir) et traverse l'os
+    // the pin enters through the bearing face (side −dir) and crosses the bone
     m.position.set(...V.add(bb.point, V.mul(bb.dir, 4 - longueur / 2 + P.section.largeur / 2)));
     (bb.fragment === 'proximal' ? G.pins : G.pinsDist).add(m);
   }
 }
 
-// Espace d'ouverture : volume balayé par le contour de la coupe quand le fragment distal tourne
-// autour de la charnière. K anneaux entre l'angle 0 et l'angle courant ; mis à jour à chaque image.
+// Opening gap: volume swept by the outline of the cut when the distal fragment turns
+// around the hinge. K rings between angle 0 and the current angle; updated at each image.
 const GAP_K = 10;
 function buildGap(P, O) {
   const loops = FRAG.gapLoops.filter((l) => l.length >= 3);
@@ -209,17 +210,17 @@ function updateGap(angle) {
   gp.mesh.visible = Math.abs(angle) > 1e-4;
 }
 
-// Avancement de la correction p ∈ [0, 1] -> transformations des fragments
-//   fermeture : 0–0,25 le coin est retiré (glisse vers le côté convexe), 0,25–1 rotation
-//   ouverture : 0–1 rotation, l'espace d'ouverture apparaît
-//   la dérotation éventuelle se fait en même temps : autour de l'axe distal pour un coin de fermeture (avant la
-//   fermeture dans la composition), autour de l'axe réaligné pour un coin d'ouverture (après l'ouverture) ; radius en
-//   règle 1 ou 3 : autour de la ligne centrale réelle de l'os à la coupe (O.axeDerotation, voir planifier)
-//   fermeture : en fin de fermeture, le fragment distal avance encore de l'épaisseur des traits de scie le long de la
-//   normale au 1er plan (fragments coupés avec la lame : buildFragments), comme transformation_reelle de l'étape 7
-//   la rotation angulaire se fait autour de l'ACA (O.aca) : la charnière en règles 1 et 3, le point de la bissectrice qui
-//   réaligne les axes en règle 2 (le fragment glisse alors le long de la coupe : translation de la règle 2), exactement
-//   comme la correction prescrite O.T (sinon, en règle 2, le fragment et sa broche seraient affichés à côté du guide)
+// Progress of the correction p ∈ [0, 1] -> transformations of the fragments
+//   closing: 0 to 0.25 the wedge is removed (slides towards the convex side), 0.25 to 1 rotation
+//   opening: 0 to 1 rotation, the opening gap appears
+//   the possible derotation is made at the same time: around the distal axis for a closing wedge (before the
+//   closing in the composition), around the realigned axis for an opening wedge (after the opening); radius in
+//   rule 1 or 3: around the real centre line of the bone at the cut (O.axeDerotation, see planifier)
+//   closing: at the end of the closing, the distal fragment moves further by the thickness of the saw cuts along the
+//   normal to the 1st plane (fragments cut with the blade: buildFragments), like transformation_reelle of step 7
+//   the angular rotation is made around the ACA (O.aca): the hinge in rules 1 and 3, the point of the bisector that
+//   realigns the axes in rule 2 (the fragment then slides along the cut: translation of rule 2), exactly
+//   like the prescribed correction O.T (otherwise, in rule 2, the fragment and its pin would be shown beside the guide)
 function transformCorrection(O, kind, e) {
   const Ta = RT.aboutAxis(O.aca || O.charniere, O.k, O.corr * RAD * e);
   let T = Ta;
@@ -248,7 +249,7 @@ function applyCorrection(P, kind, p) {
 }
 
 // ------------------------------------------------------------ torsion --
-// Os sain tordu de τ et posé de travers de ρ (étape « torsion ») : géométries réutilisées, positions mises à jour.
+// Healthy bone twisted by τ and laid askew by ρ (“torsion” step): geometries reused, positions updated.
 const TOR = { cle: null, meshes: [] };
 function buildTorsionBone(bone) {
   if (TOR.cle === `${MODEL_ID}|${bone}`) return;
@@ -275,16 +276,16 @@ function updateTorsionBone(bone, tau, rho) {
   }
 }
 
-// ------------------------------------------------------------ guides imprimables (étape 7) --
-// Maillages lus sur le serveur (repère de l'os) : moitiés du guide de coupe et ponts sécables ; après la correction
-// (fragment proximal fixe) : guide de réduction.
+// ------------------------------------------------------------ printable guides (step 7) --
+// Meshes read from the server (frame of the bone): halves of the cutting guide and breakable bridges; after the
+// correction (proximal fragment fixed): reduction guide.
 const MAT_GUIDE = {
   proximal: new THREE.MeshStandardMaterial({ color: 0x2f6db5, roughness: 0.55, metalness: 0.05 }),
   distal: new THREE.MeshStandardMaterial({ color: 0x23a08f, roughness: 0.55, metalness: 0.05 }),
   ponts: new THREE.MeshStandardMaterial({ color: 0xe8822b, roughness: 0.5, metalness: 0.05 }),
   reduction: new THREE.MeshStandardMaterial({ color: 0x8e44ad, roughness: 0.5, metalness: 0.05 }),
 };
-// pièces montrées après la correction (vue « réduction ») et leur matériau
+// parts shown after the correction (“reduction” view) and their material
 const APRES_CORRECTION = { reduction: 'reduction' };
 function meshGuide(m, mat) {
   const g = new THREE.BufferGeometry();
@@ -295,13 +296,13 @@ function meshGuide(m, mat) {
 }
 function construireGuides(meshes) {
   clearGroup(G.guide); clearGroup(G.guideRed);
-  // clés « proximal », « distal », « ponts » (guide de coupe) ; « reduction » (après la correction)
+  // keys “proximal”, “distal”, “ponts” (cutting guide); “reduction” (after the correction)
   for (const [k, m] of Object.entries(meshes)) {
     if (APRES_CORRECTION[k]) G.guideRed.add(meshGuide(m, MAT_GUIDE[APRES_CORRECTION[k]]));
     else if (MAT_GUIDE[k]) G.guide.add(meshGuide(m, MAT_GUIDE[k]));
   }
 }
-// zone de la plaque (option) : pavé gris translucide, montré avec le guide de réduction (configuration corrigée)
+// plate zone (option): translucent grey box, shown with the reduction guide (corrected configuration)
 function ajouterZonePlaque(pl) {
   if (!pl?.centre || !pl.demi_mm || !pl.axes) return;
   const [a, w, f] = pl.axes.map((x) => new THREE.Vector3(...x));
@@ -312,7 +313,7 @@ function ajouterZonePlaque(pl) {
   G.guideRed.add(m);
 }
 function viderGuides() { clearGroup(G.guide); clearGroup(G.guideRed); }
-// guide de coupe de l'ulna (2e os) et ses broches, sur les os avant correction
+// cutting guide of the ulna (2nd bone) and its pins, on the bones before the correction
 function construireGuideUlna3D(meshes, U) {
   clearGroup(G.guideUlna);
   for (const [k, m] of Object.entries(meshes)) if (MAT_GUIDE[k]) G.guideUlna.add(meshGuide(m, MAT_GUIDE[k]));

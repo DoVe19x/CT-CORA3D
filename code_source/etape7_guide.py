@@ -1,46 +1,46 @@
 """
-etape7_guide.py — guides imprimables à partir de la prescription CORA (format v2.2), sur l'os planifié (os segmenté sur
-CT ou os fictif) : un guide de coupe et un guide de réduction.
+etape7_guide.py: printable guides from the CORA prescription (format v2.2), on the planned bone (bone segmented on
+CT or synthetic bone): a cutting guide and a reduction guide.
 
-Rôle    : 1. GUIDE DE COUPE patient-spécifique : coque moulée sur l'os, fente(s) de scie dans le(s) plan(s) prescrit(s),
-             4 manchons de broches (2 par fragment). Il s'imprime d'une pièce, mais il est fait de deux moitiés
-             (proximale, distale) reliées par 2 ponts sécables, aux extrémités de la 1re fente : après la coupe, on coupe
-             les ponts et chaque moitié glisse le long de SES deux broches, parallèles entre elles (les broches distales
-             ne sont pas parallèles aux proximales avant la correction). En fermeture, la 2e fente est une fente fermée
-             de la moitié distale. Chaque fente est parallèle à la charnière : la profondeur de lame, du haut de la tour à la
-             charnière (ou à la corticale opposée en coupe complète), est la même sur toute la fente ; elle est donnée
-             dans le mode opératoire et sur le plan coté.
-          2. GUIDE DE RÉDUCTION séparé : barre à 4 manchons parallèles. Après la correction, les 4 broches sont
-             parallèles ; on enfile la barre sur les broches jusqu'au contact de l'os : elle tient les fragments dans la
-             position planifiée pendant la fixation. Deux broches par fragment bloquent la rotation de chaque fragment
-             autour de ses broches ; seul le glissement le long des broches reste libre (tenu par l'appui des manchons
-             sur l'os, puis par la fixation provisoire).
-          3. Finitions : arêtes des tours arrondies, entrées chanfreinées (fentes, manchons).
-          (Version simplifiée du 06/11/2026 : la butée graduée, le verrou de réduction intégré « 2 en 1 », la pièce du
-          coin séparée et les gravures de la v3 ont été retirés.)
-Entrées : prescription.json (onglet CORA, étape 12) + maillage de l'os planifié (repère de l'os, .bin ou .stl).
-Sorties : guide_coupe.stl (à imprimer d'une pièce, + repère du scanner), guide_reduction.stl, os_corrige.stl, guide.json
-          (contrôles, mode opératoire), guide.png, plans 2D ; fichiers .bin (moitiés, ponts, guide de réduction, os
-          corrigé) pour l'affichage dans l'application.
+Role    : 1. Patient-specific CUTTING GUIDE: shell moulded on the bone, saw slot(s) in the prescribed plane(s),
+             4 pin sleeves (2 per fragment). It is printed in one piece, but it is made of two halves
+             (proximal, distal) linked by 2 breakable bridges, at the ends of the 1st slot: after the cut, the bridges
+             are cut and each half slides along ITS two pins, parallel to each other (the distal pins
+             are not parallel to the proximal ones before the correction). In closing, the 2nd slot is a closed slot
+             of the distal half. Each slot is parallel to the hinge: the blade depth, from the top of the tower to the
+             hinge (or to the opposite cortex for a complete cut), is the same over the whole slot; it is given
+             in the operating procedure and on the dimensioned drawing.
+          2. Separate REDUCTION GUIDE: bar with 4 parallel sleeves. After the correction, the 4 pins are
+             parallel; the bar is slid onto the pins until it touches the bone: it holds the fragments in the
+             planned position during the fixation. Two pins per fragment block the rotation of each fragment
+             around its pins; only the sliding along the pins stays free (held by the sleeves resting on the
+             bone, then by the provisional fixation).
+          3. Finishing: rounded edges of the towers, chamfered entries (slots, sleeves).
+          (Simplified version of 06/11/2026: the graduated stop, the built-in “2 in 1” reduction lock, the separate
+          wedge piece and the engravings of v3 were removed.)
+Inputs  : prescription.json (CORA tab, step 14) + mesh of the planned bone (frame of the bone, .bin or .stl).
+Outputs : guide_coupe.stl (to be printed in one piece, + scanner frame), guide_reduction.stl, os_corrige.stl, guide.json
+          (checks, operating procedure), guide.png, 2D drawings; .bin files (halves, bridges, reduction guide, corrected
+          bone) for the display in the application.
 
-Méthode (modélisation implicite) :
-  - distance signée d à l'os sur une grille de pas 0,3 mm : signe exact (voxelisation par rayons, VTK), valeur exacte
-    près de l'os (distance au triangle le plus proche), approchée ailleurs (transformée de Maurer, SimpleITK) ;
-  - guide = union lisse (congés de 0,8 mm) de primitives : coque J ≤ d ≤ J + e limitée à la zone d'appui, tours des
-    fentes, manchons des broches ;
-  - contraintes dures : d ≥ J partout (aucune interpénétration) et aucune contre-dépouille : pas de matière « sous »
-    l'os vu depuis la direction de retrait (carte de hauteur de l'os + cône de dépouille de 5°). La moitié distale
-    respecte deux directions : la pose du guide entier et son propre retrait le long des broches distales ;
-  - isosurface (Flying Edges, VTK) -> solide exact (manifold3d) ; fentes, trous et séparation des moitiés par booléens
-    exacts (plans et cylindres exacts, indépendants de la grille) ;
-  - os voisins (fibula, rotule, fabelles) : jeu dur de GUIDE_JEU_VOISIN_MM et pas de contre-dépouille contre eux non plus
-    (ils entrent dans les cartes de hauteur) ; l'espace entre l'os et un os voisin reste vide ; cartilage articulaire :
-    la coque d'appui s'en tient à l'écart ;
-  - guide de réduction : construit sur l'os corrigé (correction réelle : trait de scie compensé en fermeture), autour
-    des broches dans leur position après la correction ;
-  - contrôles indépendants de la construction : distance exacte guide-os, volume d'interpénétration, lancer de rayons
-    dans la direction de retrait de chaque moitié, balayage exact contre l'autre moitié, étanchéité du STL relu, appui de
-    chaque moitié, lame contre broches, guides et broches contre les os voisins et le cartilage.
+Method (implicit modelling):
+  - signed distance d to the bone on a grid of step 0.3 mm: exact sign (voxelisation by rays, VTK), exact value
+    close to the bone (distance to the closest triangle), approximate elsewhere (Maurer transform, SimpleITK);
+  - guide = smooth union (0.8 mm fillets) of primitives: shell J ≤ d ≤ J + e limited to the bearing zone, slot
+    towers, pin sleeves;
+  - hard constraints: d ≥ J everywhere (no interpenetration) and no undercut: no material “under”
+    the bone seen from the removal direction (height map of the bone + 5° draft cone). The distal half
+    respects two directions: the placement of the whole guide and its own removal along the distal pins;
+  - isosurface (Flying Edges, VTK) -> exact solid (manifold3d); slots, holes and separation of the halves by exact
+    booleans (exact planes and cylinders, independent of the grid);
+  - neighbouring bones (fibula, patella, fabellae): hard clearance of GUIDE_JEU_VOISIN_MM and no undercut against them
+    either (they enter the height maps); the space between the bone and a neighbouring bone stays empty; joint cartilage:
+    the bearing shell keeps away from it;
+  - reduction guide: built on the corrected bone (real correction: saw kerf compensated in closing), around
+    the pins in their position after the correction;
+  - checks independent of the construction: exact distance guide-bone, interpenetration volume, ray casting
+    in the removal direction of each half, exact sweep against the other half, watertightness of the STL read back,
+    bearing of each half, blade against pins, guides and pins against the neighbouring bones and the cartilage.
 """
 import argparse
 import json
@@ -51,55 +51,55 @@ from pathlib import Path
 import manifold3d as m3d
 import numpy as np
 import SimpleITK as sitk
-import vtk_leger as vtk                  # seulement les classes utilisées (voir vtk_leger.py)
+import vtk_leger as vtk                  # only the classes used (see vtk_leger.py)
 from scipy import ndimage
 from scipy.spatial import cKDTree
 from vtkmodules.util import numpy_support as ns
 
 import parametres as P
-from etape4_maillage import ecrire_stl   # STL binaire, en-tête avec le nom et la version du programme
+from etape4_maillage import ecrire_stl   # binary STL, header with the name and version of the program
 
-# --------------------------------------------------------------------------- guide générique (paramètres)
-# Le guide est un modèle PARAMÉTRIQUE : ses dimensions de conception sont des paramètres (valeurs par défaut dans
-# parametres.py), que l'interface peut changer pour un cas (prescription.json > "parametres_guide"). Les dimensions
-# qui dépendent de l'os (longueur des fentes, hauteur des tours, position des broches, étendue de la coque…) en
-# découlent pour chaque scanner : elles sont recalculées à chaque construction (guide.json > "dimensions").
-# clé de la prescription -> (attribut de parametres.py, minimum, maximum, symbole du plan, description)
+# --------------------------------------------------------------------------- generic guide (parameters)
+# The guide is a PARAMETRIC model: its design dimensions are parameters (default values in
+# parametres.py), which the interface can change for a case (prescription.json > "parametres_guide"). The dimensions
+# that depend on the bone (length of the slots, height of the towers, position of the pins, extent of the shell…)
+# follow from them for each scan: they are computed again at each construction (guide.json > "dimensions").
+# key of the prescription -> (attribute of parametres.py, minimum, maximum, symbol on the drawing, description)
 PARAMETRES_GUIDE = {
-    "jeu_mm": ("GUIDE_JEU_MM", 0.1, 1.0, "j", "jeu entre l'os et la surface d'appui"),
-    "epaisseur_coque_mm": ("GUIDE_EPAISSEUR_MM", 1.5, 6.0, "e", "épaisseur de la coque"),
-    "guidage_mm": ("GUIDE_GUIDAGE_MM", 4.0, 25.0, "g", "hauteur de guidage minimale des tours de fente et des manchons au-dessus de la coque"),
-    "paroi_mm": ("GUIDE_PAROI_MM", 1.2, 4.0, "p", "épaisseur des parois des tours et des manchons"),
-    "lame_mm": ("GUIDE_LAME_MM", 0.3, 1.5, "s", "épaisseur de la lame de scie"),
-    "jeu_fente_mm": ("GUIDE_JEU_FENTE_MM", 0.05, 0.6, "js", "jeu ajouté à la lame dans la fente"),
-    "broche_mm": ("GUIDE_BROCHE_MM", 1.0, 3.2, "Øb", "diamètre des broches de Kirschner"),
-    "jeu_broche_mm": ("GUIDE_JEU_BROCHE_MM", 0.05, 0.6, "jb", "jeu ajouté au diamètre de la broche dans le manchon"),
-    "marge_mm": ("GUIDE_MARGE_MM", 3.0, 25.0, "m", "dépassement de la coque au-delà des broches extrêmes"),
-    "secteur_deg": ("GUIDE_SECTEUR_DEG", 30.0, 120.0, "α", "demi-ouverture de la coque autour de la face d'appui"),
-    "pont_mm": ("GUIDE_PONT_MM", 2.0, 10.0, "hp", "hauteur des ponts sécables"),
-    "chanfrein_mm": ("GUIDE_CHANFREIN_MM", 0.0, 1.5, "c", "chanfreins d'entrée (fentes, manchons)"),
-    "depouille_deg": ("GUIDE_DEPOUILLE_DEG", 1.0, 15.0, "δ", "angle de dépouille (pose et retrait sans contre-dépouille)"),
-    "conge_mm": ("GUIDE_CONGE_MM", 0.0, 2.0, "r", "rayon des congés"),
-    "epaisseur_min_mm": ("GUIDE_EPAISSEUR_MIN_MM", 0.6, 3.0, "emin", "épaisseur minimale imprimable"),
-    "jeu_voisin_mm": ("GUIDE_JEU_VOISIN_MM", 0.5, 4.0, "jv", "distance minimale aux os voisins"),
-    "marge_cartilage_mm": ("GUIDE_MARGE_CARTILAGE_MM", 0.5, 5.0, "mc", "écart supplémentaire de la coque au cartilage"),
-    "reduction_ecart_mm": ("REDUCTION_ECART_MM", 2.0, 15.0, "er", "guide de réduction : distance de la barre à l'os"),
-    "reduction_manchon_mm": ("REDUCTION_MANCHON_MM", 6.0, 25.0, "lr", "guide de réduction : longueur des manchons"),
-    "reduction_barre_mm": ("REDUCTION_BARRE_MM", 3.0, 12.0, "tb", "guide de réduction : épaisseur de la barre"),
+    "jeu_mm": ("GUIDE_JEU_MM", 0.1, 1.0, "j", "clearance between the bone and the bearing surface"),
+    "epaisseur_coque_mm": ("GUIDE_EPAISSEUR_MM", 1.5, 6.0, "e", "shell thickness"),
+    "guidage_mm": ("GUIDE_GUIDAGE_MM", 4.0, 25.0, "g", "minimum guiding height of the slot towers and sleeves above the shell"),
+    "paroi_mm": ("GUIDE_PAROI_MM", 1.2, 4.0, "p", "wall thickness of the towers and sleeves"),
+    "lame_mm": ("GUIDE_LAME_MM", 0.3, 1.5, "s", "saw blade thickness"),
+    "jeu_fente_mm": ("GUIDE_JEU_FENTE_MM", 0.05, 0.6, "js", "clearance added to the blade in the slot"),
+    "broche_mm": ("GUIDE_BROCHE_MM", 1.0, 3.2, "Øb", "diameter of the Kirschner pins"),
+    "jeu_broche_mm": ("GUIDE_JEU_BROCHE_MM", 0.05, 0.6, "jb", "clearance added to the pin diameter in the sleeve"),
+    "marge_mm": ("GUIDE_MARGE_MM", 3.0, 25.0, "m", "extension of the shell beyond the outermost pins"),
+    "secteur_deg": ("GUIDE_SECTEUR_DEG", 30.0, 120.0, "α", "half-opening of the shell around the bearing face"),
+    "pont_mm": ("GUIDE_PONT_MM", 2.0, 10.0, "hp", "height of the breakable bridges"),
+    "chanfrein_mm": ("GUIDE_CHANFREIN_MM", 0.0, 1.5, "c", "entry chamfers (slots, sleeves)"),
+    "depouille_deg": ("GUIDE_DEPOUILLE_DEG", 1.0, 15.0, "δ", "draft angle (fitting and removal without undercut)"),
+    "conge_mm": ("GUIDE_CONGE_MM", 0.0, 2.0, "r", "fillet radius"),
+    "epaisseur_min_mm": ("GUIDE_EPAISSEUR_MIN_MM", 0.6, 3.0, "emin", "minimum printable thickness"),
+    "jeu_voisin_mm": ("GUIDE_JEU_VOISIN_MM", 0.5, 4.0, "jv", "minimum distance to the neighbouring bones"),
+    "marge_cartilage_mm": ("GUIDE_MARGE_CARTILAGE_MM", 0.5, 5.0, "mc", "extra distance between the shell and the cartilage"),
+    "reduction_ecart_mm": ("REDUCTION_ECART_MM", 2.0, 15.0, "er", "reduction guide: distance from the bar to the bone"),
+    "reduction_manchon_mm": ("REDUCTION_MANCHON_MM", 6.0, 25.0, "lr", "reduction guide: sleeve length"),
+    "reduction_barre_mm": ("REDUCTION_BARRE_MM", 3.0, 12.0, "tb", "reduction guide: bar thickness"),
 }
 
 
 class parametres_du_cas:
-    """Applique les dimensions choisies pour un cas (prescription > parametres_guide) aux réglages de parametres.py, le
-    temps d'une construction (bornées par PARAMETRES_GUIDE ; une valeur absente ou invalide garde sa valeur par défaut),
-    puis rétablit les valeurs par défaut. Une construction à la fois par processus (serveur : fil de calcul unique)."""
+    """Applies the dimensions chosen for a case (prescription > parametres_guide) to the settings of parametres.py, for
+    the duration of a construction (limited by PARAMETRES_GUIDE; a missing or invalid value keeps its default value),
+    then restores the default values. One construction at a time per process (server: single computation thread)."""
 
     def __init__(self, pr):
         self.demandes = dict((pr or {}).get("parametres_guide") or {})
         self.anciens, self.appliques = {}, {}
 
     def __enter__(self):
-        self.defauts = valeurs_parametres()            # valeurs de parametres.py avant les réglages du cas
+        self.defauts = valeurs_parametres()            # values of parametres.py before the settings of the case
         for cle, x in self.demandes.items():
             if cle not in PARAMETRES_GUIDE:
                 continue
@@ -122,28 +122,28 @@ class parametres_du_cas:
 
 
 def valeurs_parametres():
-    """Valeurs courantes des paramètres du guide générique (clés de la prescription)."""
+    """Current values of the parameters of the generic guide (keys of the prescription)."""
     return {cle: getattr(P, attr) for cle, (attr, *_r) in PARAMETRES_GUIDE.items()}
 
 
-PARAMETRES_DEFAUT = valeurs_parametres()      # valeurs de parametres.py au chargement (avant tout réglage d'un cas)
+PARAMETRES_DEFAUT = valeurs_parametres()      # values of parametres.py at loading (before any setting of a case)
 
 
-VIDE = np.float32(-1e3)          # hauteur d'une colonne sans os (cartes de hauteur)
-COMPENSATION_MM = 0.04           # l'isosurface interpole linéairement la distance entre les nœuds : sur un os convexe elle
-                                 # passe jusqu'à ≈ 0,03 mm trop près ; le jeu visé est J + 0,04 mm pour garantir d ≥ J
-FROTTEMENT_MM3 = 0.5             # deux pièces qui glissent l'une contre l'autre en s'interpénétrant de moins de 0,5 mm³
-                                 # (parois de fente sur toute leur hauteur : quelques µm d'épaisseur) frottent sans bloquer
-# recherches dans les arbres k-d (scipy) réparties sur tous les cœurs (5 fois plus rapide sur 10 cœurs) ; une limite
-# fixée par OMP_NUM_THREADS (campagnes : plusieurs guides en parallèle) est respectée
+VIDE = np.float32(-1e3)          # height of a column without bone (height maps)
+COMPENSATION_MM = 0.04           # the isosurface interpolates the distance linearly between the nodes: on a convex bone it
+                                 # goes up to ≈ 0.03 mm too close; the clearance aimed at is J + 0.04 mm to guarantee d ≥ J
+FROTTEMENT_MM3 = 0.5             # two parts that slide against each other with an interpenetration below 0.5 mm³
+                                 # (slot walls over their whole height: a few µm thick) rub without blocking
+# searches in the k-d trees (scipy) shared over all the cores (5 times faster on 10 cores); a limit
+# set by OMP_NUM_THREADS (campaigns: several guides in parallel) is respected
 FILS = int(os.environ.get("OMP_NUM_THREADS") or 0) or -1
-TOL_OMBRE_MM = 0.5               # la contrainte « pas de contre-dépouille » est abaissée de 0,5 mm (verticalement) : sur
-                                 # la face visible de l'os, c'est le jeu exact d ≥ J qui commande (la carte de hauteur,
-                                 # discrétisée à 0,3 mm, surestime l'os sur les pentes) ; près de la silhouette, le cône de
-                                 # dépouille est presque vertical : 0,5 mm vertical = 0,04 mm latéral pour 5°
+TOL_OMBRE_MM = 0.5               # the constraint “no undercut” is lowered by 0.5 mm (vertically): on
+                                 # the visible face of the bone, the exact clearance d ≥ J decides (the height map,
+                                 # sampled at 0.3 mm, overestimates the bone on slopes); close to the silhouette, the draft
+                                 # cone is almost vertical: 0.5 mm vertical = 0.04 mm lateral for 5°
 
 
-# --------------------------------------------------------------------------- géométrie
+# --------------------------------------------------------------------------- geometry
 def unitaire(v):
     v = np.asarray(v, float)
     n = np.linalg.norm(v)
@@ -151,20 +151,20 @@ def unitaire(v):
 
 
 def perp(a, axe):
-    """Composante de a perpendiculaire à axe (unitaire), normalisée."""
+    """Component of a perpendicular to axe (unit vector), normalised."""
     a = np.asarray(a, float)
     return unitaire(a - (a @ axe) * axe)
 
 
 def base(e0, e2):
-    """Repère orthonormé direct (lignes e0, e1, e2) : e0 imposé, e2 ≈ e2 donné."""
+    """Right-handed orthonormal frame (rows e0, e1, e2): e0 imposed, e2 ≈ the e2 given."""
     e0 = unitaire(e0)
     e2 = perp(e2, e0)
     return np.vstack([e0, np.cross(e2, e0), e2])
 
 
 def smin(a, b, k):
-    """Minimum lisse (union avec congé de rayon ≈ k) de deux champs."""
+    """Smooth minimum (union with a fillet of radius ≈ k) of two fields."""
     h = np.clip(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
     return b + (a - b) * h - k * h * (1.0 - h)
 
@@ -173,9 +173,9 @@ def angle_deg(a, b):
     return float(np.degrees(np.arccos(np.clip(unitaire(a) @ unitaire(b), -1.0, 1.0))))
 
 
-# --------------------------------------------------------------------------- maillages
+# --------------------------------------------------------------------------- meshes
 def lire_maillage(chemin):
-    """Maillage (sommets, triangles) : format .bin de l'application (nb sommets, nb triangles, float32, uint32) ou STL."""
+    """Mesh (vertices, triangles): .bin format of the application (number of vertices, number of triangles, float32, uint32) or STL."""
     chemin = Path(chemin)
     if chemin.suffix.lower() == ".bin":
         b = chemin.read_bytes()
@@ -212,7 +212,7 @@ def vers_manifold(v, f):
         mesh.merge()
         man = m3d.Manifold(mesh)
     if man.status() != m3d.Error.NoError:
-        raise ValueError(f"maillage non manifold ({man.status()})")
+        raise ValueError(f"non-manifold mesh ({man.status()})")
     return man
 
 
@@ -222,19 +222,19 @@ def depuis_manifold(man):
 
 
 def boite_m(centre, axes, demi):
-    """Pavé exact : centre, 3 axes orthonormés directs, demi-dimensions."""
+    """Exact box: centre, 3 right-handed orthonormal axes, half-dimensions."""
     A = np.column_stack(axes)
     demi = np.asarray(demi, float)
     return m3d.Manifold.cube(tuple(2 * demi)).transform(np.column_stack([A, np.asarray(centre) - A @ demi]))
 
 
 def cylindre_m(a, o, t0, t1, r, segments=48):
-    """Cylindre exact d'axe (a, o) entre les abscisses t0 et t1."""
+    """Exact cylinder of axis (a, o) between the abscissas t0 and t1."""
     return cone_m(a, o, t0, t1, r, r, segments)
 
 
 def cone_m(a, o, t0, t1, r0, r1, segments=48):
-    """Tronc de cône exact d'axe (a, o) : rayon r0 à l'abscisse t0, r1 à t1 (chanfreins d'entrée)."""
+    """Exact truncated cone of axis (a, o): radius r0 at abscissa t0, r1 at t1 (entry chamfers)."""
     o = unitaire(o)
     b1 = perp([1.0, 0, 0] if abs(o[0]) < 0.9 else [0, 1.0, 0], o)
     b2 = np.cross(o, b1)
@@ -243,10 +243,10 @@ def cone_m(a, o, t0, t1, r0, r1, segments=48):
 
 
 def transformation_reelle(pr, plans):
-    """Correction obtenue au bloc (repère de l'os, fragment proximal fixe). C'est T de la prescription, sauf pour un coin
-    de fermeture : chaque trait de scie enlève l'épaisseur de la lame s, centrée sur son plan ; quand le chirurgien ferme
-    le coin jusqu'au contact des surfaces osseuses, le fragment distal avance encore de s vers le proximal, le long de la
-    normale au 1er plan. Sans cette compensation du trait de scie, un ajustement à 0,1 mm près ne s'emboîterait pas."""
+    """Correction obtained in the operating room (frame of the bone, proximal fragment fixed). It is T of the
+    prescription, except for a closing wedge: each saw cut removes the thickness of the blade s, centred on its plane; when
+    the surgeon closes the wedge until the bone surfaces touch, the distal fragment moves further by s towards proximal,
+    along the normal to the 1st plane. Without this compensation of the kerf, a fit within 0.1 mm would not assemble."""
     T = np.asarray(pr["correction"]["T_4x4"], float).copy()
     if pr["strategie"]["type_coin"] == "fermeture" and len(plans) == 2:
         T[:3, 3] -= P.GUIDE_LAME_MM * unitaire(plans[0][1])
@@ -254,14 +254,14 @@ def transformation_reelle(pr, plans):
 
 
 def appliquer(T, x):
-    """Transformation rigide 4 × 4 appliquée à des points (…, 3)."""
+    """4 × 4 rigid transformation applied to points (…, 3)."""
     T = np.asarray(T, float)
     return np.asarray(x, float) @ T[:3, :3].T + T[:3, 3]
 
 
 def profondeurs_fentes(pr):
-    """Profondeur de chaque fente : « charniere » (la lame s'arrête à la charnière) ou « complete » (jusqu'à la corticale
-    opposée) ; celle de la prescription, sinon selon l'ostéotomie (complète si elle est prescrite ou s'il faut dérouter)."""
+    """Depth of each slot: “charniere” (the blade stops at the hinge) or “complete” (down to the opposite
+    cortex); the one of the prescription, otherwise from the osteotomy (complete if prescribed or if a derotation is needed)."""
     st = pr["strategie"]
     derot = float(pr.get("correction", {}).get("derotation_deg", 0) or 0)
     complete = bool(st.get("osteotomie_complete", abs(derot) >= 1))
@@ -269,7 +269,7 @@ def profondeurs_fentes(pr):
 
 
 def echantillons(v, f, pas, graine=0):
-    """Points sur la surface (sommets + points tirés dans chaque triangle, ≈ 8 par pixel de côté `pas`)."""
+    """Points on the surface (vertices + points drawn in each triangle, ≈ 8 per pixel of side `pas`)."""
     tri = v[f]
     aire = 0.5 * np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
     k = np.ceil(aire / (pas * pas / 8)).astype(np.int64)
@@ -281,9 +281,9 @@ def echantillons(v, f, pas, graine=0):
 
 
 def dist2_point_triangle(p, a, b, c, point=False):
-    """Carré de la distance exacte de points p à des triangles (a, b, c), tableaux diffusables (…, 3) : point le plus
-    proche par les régions de Voronoï du triangle (Ericson, Real-Time Collision Detection, § 5.1.5). point=True : renvoie
-    aussi le point le plus proche."""
+    """Square of the exact distance from points p to triangles (a, b, c), broadcastable arrays (…, 3): closest
+    point through the Voronoi regions of the triangle (Ericson, Real-Time Collision Detection, § 5.1.5). point=True:
+    also returns the closest point."""
     ab, ac, ap = b - a, c - a, p - a
     d1, d2 = np.einsum("...i,...i", ab, ap), np.einsum("...i,...i", ac, ap)
     bp = p - b
@@ -293,42 +293,42 @@ def dist2_point_triangle(p, a, b, c, point=False):
     va, vb, vc = d3 * d6 - d5 * d4, d5 * d2 - d1 * d6, d1 * d4 - d3 * d2
     sur = lambda x: np.where(x == 0, 1.0, x)
     den = 1.0 / sur(va + vb + vc)
-    q = a + ab * (vb * den)[..., None] + ac * (vc * den)[..., None]            # intérieur de la face
-    # du moins prioritaire au plus prioritaire (dans l'algorithme, les tests sont faits dans l'ordre inverse)
-    m = (va <= 0) & (d4 - d3 >= 0) & (d5 - d6 >= 0)                              # arête BC
+    q = a + ab * (vb * den)[..., None] + ac * (vc * den)[..., None]            # inside of the face
+    # from the lowest to the highest priority (in the algorithm, the tests are made in the reverse order)
+    m = (va <= 0) & (d4 - d3 >= 0) & (d5 - d6 >= 0)                              # edge BC
     q = np.where(m[..., None], b + (c - b) * ((d4 - d3) / sur((d4 - d3) + (d5 - d6)))[..., None], q)
-    m = (vb <= 0) & (d2 >= 0) & (d6 <= 0)                                        # arête AC
+    m = (vb <= 0) & (d2 >= 0) & (d6 <= 0)                                        # edge AC
     q = np.where(m[..., None], a + ac * (d2 / sur(d2 - d6))[..., None], q)
-    q = np.where(((d6 >= 0) & (d5 <= d6))[..., None], c, q)                      # sommet C
-    m = (vc <= 0) & (d1 >= 0) & (d3 <= 0)                                        # arête AB
+    q = np.where(((d6 >= 0) & (d5 <= d6))[..., None], c, q)                      # vertex C
+    m = (vc <= 0) & (d1 >= 0) & (d3 <= 0)                                        # edge AB
     q = np.where(m[..., None], a + ab * (d1 / sur(d1 - d3))[..., None], q)
-    q = np.where(((d3 >= 0) & (d4 <= d3))[..., None], b, q)                      # sommet B
-    q = np.where(((d1 <= 0) & (d2 <= 0))[..., None], a, q)                       # sommet A
+    q = np.where(((d3 >= 0) & (d4 <= d3))[..., None], b, q)                      # vertex B
+    q = np.where(((d1 <= 0) & (d2 <= 0))[..., None], a, q)                       # vertex A
     d2_ = np.einsum("...i,...i", p - q, p - q)
     return (d2_, q) if point else d2_
 
 
 class DistanceSurface:
-    """Distance exacte (non signée) de points à une surface triangulée. Triangles candidats : ceux des k échantillons
-    de surface les plus proches (arbre k-d, échantillons denses qui connaissent leur triangle), puis distance exacte
-    point-triangle. Remplace vtkImplicitPolyDataDistance, dont l'évaluation a planté par intermittence (VTK 9.7)."""
+    """Exact (unsigned) distance from points to a triangulated surface. Candidate triangles: those of the k closest
+    surface samples (k-d tree, dense samples that know their triangle), then exact point-triangle
+    distance. Replaces vtkImplicitPolyDataDistance, whose evaluation crashed intermittently (VTK 9.7)."""
 
     def __init__(self, v, f, pas=0.3, zone=None):
         v, f = np.asarray(v, float), np.asarray(f, np.int64)
-        if zone is not None:                                   # seulement les triangles qui touchent la zone utile
-            lo, hi = zone                                      # (boîte englobante du triangle : un long triangle
-            t = v[f]                                           # dont le centre est loin peut la traverser)
+        if zone is not None:                                   # only the triangles that touch the useful zone
+            lo, hi = zone                                      # (bounding box of the triangle: a long triangle
+            t = v[f]                                           # whose centre is far away can cross it)
             f = f[np.all(t.max(1) > lo, axis=1) & np.all(t.min(1) < hi, axis=1)]
         self.v, self.f = v, f
-        self.vide = len(f) == 0                                # aucun triangle dans la zone : distance infinie
+        self.vide = len(f) == 0                                # no triangle in the zone: infinite distance
         if self.vide:
             return
         tri = v[f]
         aire = 0.5 * np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
-        n = np.maximum(1, np.ceil(aire / (pas * pas / 2)).astype(np.int64))        # ≥ 1 échantillon (centre) par triangle
+        n = np.maximum(1, np.ceil(aire / (pas * pas / 2)).astype(np.int64))        # ≥ 1 sample (centre) per triangle
         self.ti = np.repeat(np.arange(len(f)), n)
         r1, r2 = np.random.default_rng(1).random((2, len(self.ti)))
-        r1[np.r_[0, np.cumsum(n)[:-1]]], r2[np.r_[0, np.cumsum(n)[:-1]]] = 4 / 9, 0.5   # premier échantillon = centre
+        r1[np.r_[0, np.cumsum(n)[:-1]]], r2[np.r_[0, np.cumsum(n)[:-1]]] = 4 / 9, 0.5   # first sample = centre
         s_ = np.sqrt(r1)
         t = tri[self.ti]
         pts = (1 - s_)[:, None] * t[:, 0] + (s_ * (1 - r2))[:, None] * t[:, 1] + (s_ * r2)[:, None] * t[:, 2]
@@ -349,7 +349,7 @@ class DistanceSurface:
         return out
 
     def plus_proche(self, q, k=6):
-        """Distance exacte et point le plus proche de la surface, pour chaque point q."""
+        """Exact distance and closest point of the surface, for each point q."""
         q = np.asarray(q, float)
         _, idx = self.arbre.query(q, k=min(k, self.arbre.n), workers=FILS)
         idx = idx.reshape(len(q), -1)
@@ -360,16 +360,16 @@ class DistanceSurface:
 
 
 def distance_exacte(poly_ou_maillage, pts, marge=6.0):
-    """Distance exacte non signée de points à une surface (maillage (v, f)), limitée aux triangles proches des points."""
+    """Exact unsigned distance from points to a surface (mesh (v, f)), limited to the triangles close to the points."""
     v, f = poly_ou_maillage
     pts = np.asarray(pts, float)
     zone = (pts.min(0) - marge, pts.max(0) + marge)
     return DistanceSurface(v, f, zone=zone)(pts)
 
 
-# --------------------------------------------------------------------------- grille et champs
+# --------------------------------------------------------------------------- grid and fields
 class Grille:
-    """Grille régulière de pas h dans le repère (K, R) : q = R (p − K). Champs : tableaux (n0, n1, n2) float32."""
+    """Regular grid of step h in the frame (K, R): q = R (p − K). Fields: arrays (n0, n1, n2) float32."""
 
     def __init__(self, K, R, lo, hi, h):
         self.K, self.R, self.h = np.asarray(K, float), np.asarray(R, float), float(h)
@@ -387,14 +387,14 @@ class Grille:
         return self.K + np.asarray(q, float) @ self.R
 
     def tranche(self, pts_q, marge):
-        """Indices de la sous-grille qui contient les points (repère de la grille) à `marge` près."""
+        """Indices of the sub-grid that contains the points (frame of the grid) within `marge`."""
         lo, hi = np.min(pts_q, 0) - marge, np.max(pts_q, 0) + marge
         a = np.clip(np.floor((lo - self.lo) / self.h).astype(int), 0, self.n)
         b = np.clip(np.ceil((hi - self.lo) / self.h).astype(int) + 1, 0, self.n)
         return tuple(slice(int(x), int(y)) for x, y in zip(a, b))
 
     def sous_grille(self, sl):
-        """Sous-grille alignée sur celle-ci (mêmes nœuds) pour les tranches d'indices sl."""
+        """Sub-grid aligned with this one (same nodes) for the index slices sl."""
         g = Grille.__new__(Grille)
         g.K, g.R, g.h = self.K, self.R, self.h
         g.q = [self.q[i][sl[i]] for i in range(3)]
@@ -403,7 +403,7 @@ class Grille:
         return g
 
     def plan(self, p, n, sl=None):
-        """Distance signée au plan (p, n), donnés dans le repère de la grille (n unitaire)."""
+        """Signed distance to the plane (p, n), given in the frame of the grid (n unit vector)."""
         sl = sl or (slice(None),) * 3
         c = [(self.q[i][sl[i]] - np.float32(p[i])) * np.float32(n[i]) for i in range(3)]
         return c[0][:, None, None] + c[1][None, :, None] + c[2][None, None, :]
@@ -423,7 +423,7 @@ def champ_boite(gr, c, axes, demi, sl=None):
 
 
 def champ_boite_arrondie(gr, c, axes, demi, r, sl=None):
-    """Pavé aux arêtes arrondies de rayon r : distance signée exacte (moins d'arêtes vives : gants, tissus, impression)."""
+    """Box with edges rounded at radius r: exact signed distance (fewer sharp edges: gloves, tissues, printing)."""
     q = [np.abs(gr.plan(c, ax, sl)) - np.float32(dm - r) for ax, dm in zip(axes, demi)]
     dehors = np.sqrt(np.maximum(q[0], 0) ** 2 + np.maximum(q[1], 0) ** 2 + np.maximum(q[2], 0) ** 2)
     return dehors + np.minimum(np.maximum(np.maximum(q[0], q[1]), q[2]), 0) - np.float32(r)
@@ -436,7 +436,7 @@ def champ_cylindre(gr, a, o, r, t0, t1, sl=None):
 
 
 def champ_capsule(gr, a, b, r, sl=None):
-    """Capsule de rayon r autour du segment [a, b] (repère de la grille) : distance au segment moins r."""
+    """Capsule of radius r around the segment [a, b] (frame of the grid): distance to the segment minus r."""
     ab = np.asarray(b, float) - np.asarray(a, float)
     L = float(np.linalg.norm(ab))
     proj = gr.plan(a, ab / L, sl)                                  # (p − a)·ab / L
@@ -446,15 +446,15 @@ def champ_capsule(gr, a, b, r, sl=None):
 
 
 def champ_secteur(gr, a, axe, c0, A):
-    """Négatif dans le dièdre d'angle ± A autour de la direction c0, d'arête la droite (a, axe)."""
+    """Negative inside the dihedral of angle ± A around the direction c0, whose edge is the line (a, axe)."""
     s0 = np.cross(axe, c0)
     n1, n2 = np.sin(A) * c0 - np.cos(A) * s0, np.sin(A) * c0 + np.cos(A) * s0
     return np.maximum(-gr.plan(a, n1), -gr.plan(a, n2))
 
 
 def distance_signee(gr, v, f, bande):
-    """Distance signée à l'os aux nœuds (négative dedans) : signe exact par voxelisation (rayons), valeur exacte à
-    moins de `bande` mm de la surface, approchée (Maurer) au-delà."""
+    """Signed distance to the bone at the nodes (negative inside): exact sign by voxelisation (rays), exact value
+    within `bande` mm of the surface, approximate (Maurer) beyond."""
     poly = polydata(gr.vers(v), f)
     n0, n1, n2 = (int(x) for x in gr.n)
     st = vtk.vtkPolyDataToImageStencil()
@@ -474,19 +474,19 @@ def distance_signee(gr, v, f, bande):
     dm = sitk.SignedMaurerDistanceMap(img, insideIsPositive=False, squaredDistance=False, useImageSpacing=True)
     d = sitk.GetArrayFromImage(dm).astype(np.float32).transpose(2, 1, 0).copy()
     dedans = masque.transpose(2, 1, 0).astype(bool)
-    # valeur exacte seulement à l'extérieur de l'os, dans la bande où le guide peut exister (dedans : le signe suffit)
+    # exact value only outside the bone, in the band where the guide may exist (inside: the sign is enough)
     sel = np.nonzero((d > -gr.h) & (d < bande + gr.h))
     pts = np.column_stack([gr.q[0][sel[0]], gr.q[1][sel[1]], gr.q[2][sel[2]]])
-    if len(pts):                                   # (un os voisin peut toucher la boîte sans approcher des nœuds)
+    if len(pts):                                   # (a neighbouring bone may touch the box without coming close to nodes)
         ex = distance_exacte((gr.vers(v), f), pts).astype(np.float32)
         d[sel] = np.where(dedans[sel], -ex, ex)
     return d, int(len(pts))
 
 
 def distance_voisin(gr, v, f, bande):
-    """Distance signée à un os voisin, calculée seulement sur la sous-grille qui l'entoure (à bande + 2 mm près) :
-    (tranches, distances), ou None s'il est hors de la grille. Économise la mémoire : la rotule ou une fabelle n'occupent
-    qu'une petite partie de la grille du guide."""
+    """Signed distance to a neighbouring bone, computed only on the sub-grid that surrounds it (within bande + 2 mm):
+    (slices, distances), or None if it is outside the grid. Saves memory: the patella or a fabella only occupies
+    a small part of the grid of the guide."""
     sl = gr.tranche(gr.vers(v), bande + 2.0)
     if any(x.stop - x.start < 3 for x in sl):
         return None
@@ -494,18 +494,18 @@ def distance_voisin(gr, v, f, bande):
 
 
 def carte_hauteur(ech, g, a1, a2, o, pas, forme):
-    """Hauteur maximale de l'os le long de g, par pixel du plan (a1, a2) (origine o, pas) ; VIDE sans os."""
+    """Maximum height of the bone along g, per pixel of the plane (a1, a2) (origin o, step); VIDE without bone."""
     i = np.rint((ech @ a1 - o[0]) / pas).astype(np.int64)
     j = np.rint((ech @ a2 - o[1]) / pas).astype(np.int64)
     ok = (i >= 0) & (i < forme[0]) & (j >= 0) & (j < forme[1])
     Hm = np.full(forme, VIDE, np.float32)
     np.maximum.at(Hm, (i[ok], j[ok]), (ech[ok] @ g).astype(np.float32))
-    return ndimage.grey_closing(Hm, size=(3, 3))       # bouche les pixels isolés sans échantillon
+    return ndimage.grey_closing(Hm, size=(3, 3))       # plugs the isolated pixels without a sample
 
 
 def depouille(Hm, pas, J, alpha, rayon=2.0):
-    """Hauteur interdite : enveloppe supérieure de l'os dilaté de J (calottes sphériques), prolongée vers le bas par un
-    cône de demi-angle `alpha` (dépouille), puis abaissée de TOL_OMBRE_MM."""
+    """Forbidden height: upper envelope of the bone dilated by J (spherical caps), extended downwards by a
+    cone of half-angle `alpha` (draft), then lowered by TOL_OMBRE_MM."""
     r = int(np.ceil(rayon / pas))
     yy, xx = np.mgrid[-r:r + 1, -r:r + 1] * pas
     dd = np.hypot(yy, xx)
@@ -514,10 +514,10 @@ def depouille(Hm, pas, J, alpha, rayon=2.0):
 
 
 def ombre(gr, ech_q, g, J, alpha):
-    """Champ « sous l'os » vu depuis la direction g (repère de la grille) : > 0 là où de la matière accrocherait l'os
-    (os dilaté de J, cône de dépouille) pendant un retrait le long de g."""
+    """Field “under the bone” seen from the direction g (frame of the grid): > 0 where material would catch the bone
+    (bone dilated by J, draft cone) during a removal along g."""
     g = unitaire(g)
-    if abs(g[0]) > 1 - 1e-9:                          # direction de la grille : carte sur les colonnes (q1, q2)
+    if abs(g[0]) > 1 - 1e-9:                          # direction of the grid: map over the columns (q1, q2)
         Hm = carte_hauteur(ech_q, g, np.array([0, 1.0, 0]), np.array([0, 0, 1.0]), gr.lo[1:], gr.h, tuple(gr.n[1:]))
         return depouille(Hm, gr.h, J, alpha)[None, :, :] - gr.q[0][:, None, None] * np.float32(g[0])
     a1 = perp([0, 0, 1.0], g)
@@ -534,9 +534,9 @@ def ombre(gr, ech_q, g, J, alpha):
 
 
 def sans_parties_fines(gr, F, epaisseur_min):
-    """Supprime les parties du solide {F < 0} plus fines que `epaisseur_min` (lèvres en biseau en bord de coque, qui
-    casseraient à l'impression) : ouverture morphologique par une boule, puis la matière n'est gardée qu'à moins d'un
-    pas de grille du solide ouvert. Les surfaces exactes (appui à J, faces des tours) ne bougent pas."""
+    """Removes the parts of the solid {F < 0} thinner than `epaisseur_min` (bevelled lips at the edge of the shell, which
+    would break when printing): morphological opening by a ball, then the material is only kept within one
+    grid step of the opened solid. The exact surfaces (bearing at J, faces of the towers) do not move."""
     r = max(1, int(round(epaisseur_min / 2 / gr.h)))
     zz, yy, xx = np.mgrid[-r:r + 1, -r:r + 1, -r:r + 1]
     boule = xx * xx + yy * yy + zz * zz <= r * r
@@ -551,7 +551,7 @@ def sans_parties_fines(gr, F, epaisseur_min):
 
 
 def isosurface(gr, F):
-    """Surface F = 0 (Flying Edges) -> solide manifold dans le repère de l'os."""
+    """Surface F = 0 (Flying Edges) -> manifold solid in the frame of the bone."""
     F = F.copy()
     F[[0, -1], :, :] = 1.0
     F[:, [0, -1], :] = 1.0
@@ -571,20 +571,20 @@ def isosurface(gr, F):
     fe.Update()
     out = fe.GetOutput()
     if out.GetNumberOfPoints() == 0:
-        raise ValueError("isosurface vide")
+        raise ValueError("empty isosurface")
     q = ns.vtk_to_numpy(out.GetPoints().GetData()).astype(float)
     t = ns.vtk_to_numpy(out.GetPolys().GetConnectivityArray()).reshape(-1, 3).astype(np.int64)
     v = gr.depuis(q)
     a, b, c = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]
-    if np.einsum("ij,ij->i", a, np.cross(b, c)).sum() < 0:      # volume signé négatif : triangles retournés
+    if np.einsum("ij,ij->i", a, np.cross(b, c)).sum() < 0:      # negative signed volume: triangles flipped
         t = t[:, ::-1]
     return vers_manifold(v, t)
 
 
 def section_os(poly, p, n, hh, ll, K):
-    """Contour de l'os dans le plan (p, n) autour de K : étendues le long de ll (longueur de la fente) et de hh
-    (vers la face d'appui), coordonnées relatives à p. Le contour retenu est le plus grand de ceux qui entourent K
-    (le canal médullaire éventuel est ignoré), sinon le plus proche de K."""
+    """Outline of the bone in the plane (p, n) around K: extents along ll (length of the slot) and hh
+    (towards the bearing face), coordinates relative to p. The outline kept is the largest of those that surround K
+    (a possible medullary canal is ignored), otherwise the one closest to K."""
     pl = vtk.vtkPlane()
     pl.SetOrigin(*p)
     pl.SetNormal(*n)
@@ -598,7 +598,7 @@ def section_os(poly, p, n, hh, ll, K):
     con.Update()
     out = con.GetOutput()
     if out.GetNumberOfPoints() == 0:
-        raise ValueError("le plan de coupe ne coupe pas l'os")
+        raise ValueError("the cut plane does not cross the bone")
     pts = ns.vtk_to_numpy(out.GetPoints().GetData()).astype(float)
     reg = ns.vtk_to_numpy(out.GetPointData().GetArray("RegionId"))
     kh, kl = (K - p) @ hh, (K - p) @ ll
@@ -625,8 +625,8 @@ def dans_secteur(pts, a, axe, c0, A):
 
 
 def lire_broches(pr):
-    """Broches de la prescription (deux par fragment depuis le 09/12/2026), triées et nommées P1, P2 (proximales, de la
-    plus proche de l'ostéotomie à la plus éloignée), D1, D2 (distales)."""
+    """Pins of the prescription (two per fragment since 09/12/2026), sorted and named P1, P2 (proximal, from the
+    closest to the osteotomy to the furthest), D1, D2 (distal)."""
     src = pr.get("broches_reduction") or pr.get("broches") or []
     K = np.array(pr["guide"]["centre_section"], float)
     out = []
@@ -648,14 +648,14 @@ def volume_pieces(man):
 
 
 def cote_plan(man, p, n):
-    """Distance signée moyenne des sommets d'une pièce au plan (p, n)."""
+    """Mean signed distance from the vertices of a part to the plane (p, n)."""
     v, _ = depuis_manifold(man)
     return float(np.mean((v - p) @ n))
 
 
 def retrait_libre(poly_os, pts, r, longueur=50.0, n_max=4000):
-    """Lancer de rayons : nombre de points de la pièce dont le trajet de retrait (direction r, 50 mm) rencontre l'os.
-    Seuls les impacts effectifs comptent (la valeur renvoyée par vtkOBBTree n'est pas fiable sans impact)."""
+    """Ray casting: number of points of the part whose removal path (direction r, 50 mm) meets the bone.
+    Only the actual hits count (the value returned by vtkOBBTree is not reliable without a hit)."""
     loc = vtk.vtkStaticCellLocator()
     loc.SetDataSet(poly_os)
     loc.BuildLocator()
@@ -671,7 +671,7 @@ def retrait_libre(poly_os, pts, r, longueur=50.0, n_max=4000):
 
 
 def dedans(poly, pts):
-    """Points à l'intérieur de la surface fermée (test par rayons, VTK)."""
+    """Points inside the closed surface (test by rays, VTK)."""
     pp = vtk.vtkPolyData()
     P_ = vtk.vtkPoints()
     P_.SetData(ns.numpy_to_vtk(np.ascontiguousarray(pts, float), deep=True))
@@ -684,10 +684,10 @@ def dedans(poly, pts):
 
 
 def jeu_controle(maillage, pts, interpenetration=None):
-    """Jeu (distance à l'os) de chaque point, négatif s'il est dans l'os. La valeur vient de la distance exacte au
-    triangle le plus proche. Le signe : si le volume d'interpénétration exact (booléen manifold3d) est nul, aucun point
-    n'est dans l'os ; sinon (ou si l'os n'est pas un solide valide), test d'inclusion par rayons près de l'os (le signe
-    « par les normales » de VTK se trompe parfois loin de l'os, et le test par rayons de VTK donne de rares faux positifs)."""
+    """Clearance (distance to the bone) of each point, negative if it is inside the bone. The value comes from the exact
+    distance to the closest triangle. The sign: if the exact interpenetration volume (manifold3d boolean) is zero, no point
+    is inside the bone; otherwise (or if the bone is not a valid solid), inclusion test by rays close to the bone (the sign
+    “by the normals” of VTK is sometimes wrong far from the bone, and the ray test of VTK gives rare false positives)."""
     a = distance_exacte(maillage, pts)
     if interpenetration is not None and interpenetration < 1e-3:
         return a
@@ -705,9 +705,9 @@ def mesures_piece(man, nom):
 
 
 def assurer_jeu(man, v_os, f_os, J, depl_max=0.15):
-    """Garantit le jeu J aux sommets du guide : l'isosurface interpole la distance linéairement entre les nœuds et peut
-    passer un peu trop près de l'os là où la distance n'est pas lisse (raccord concave, arête). Chaque sommet à moins de
-    J est repoussé le long de la normale à l'os jusqu'à J + 0,005 mm (au plus depl_max, topologie inchangée)."""
+    """Guarantees the clearance J at the vertices of the guide: the isosurface interpolates the distance linearly between
+    the nodes and may pass a little too close to the bone where the distance is not smooth (concave junction, edge). Each
+    vertex closer than J is pushed along the normal to the bone up to J + 0.005 mm (at most depl_max, topology unchanged)."""
     gv, gf = depuis_manifold(man)
     ds = DistanceSurface(v_os, f_os, zone=(gv.min(0) - 2, gv.max(0) + 2))
     if ds.vide:
@@ -727,16 +727,16 @@ def assurer_jeu(man, v_os, f_os, J, depl_max=0.15):
 
 
 def etanche_stl(chemin):
-    """Relit le STL comme un logiciel d'impression (sommets fusionnés) : étanche ?"""
+    """Reads the STL back like a printing software (merged vertices): watertight?"""
     import trimesh
     m = trimesh.load(chemin, force="mesh", process=True)
     return bool(m.is_watertight), bool(m.is_winding_consistent)
 
 
 def decoller_pincements(v, f, eps=2e-3):
-    """Pincements : sommets distincts du solide (topologiquement) à la même position, là où deux nappes de la surface
-    se touchent. Un STL n'a pas d'indices : relu, ces sommets fusionnent et l'arête voisine devient commune à 4 faces
-    (non étanche). Chaque sommet confondu est écarté de eps (2 µm) vers le centre de ses propres triangles."""
+    """Pinches: distinct vertices of the solid (topologically) at the same position, where two sheets of the surface
+    touch. An STL has no indices: read back, these vertices merge and the neighbouring edge becomes shared by 4 faces
+    (not watertight). Each coincident vertex is moved by eps (2 µm) towards the centre of its own triangles."""
     q = np.round(np.asarray(v, np.float32).astype(np.float64) * 1e5).astype(np.int64)
     _, inv, cnt = np.unique(q, axis=0, return_inverse=True, return_counts=True)
     dup = cnt[inv.ravel()] > 1
@@ -754,10 +754,10 @@ def decoller_pincements(v, f, eps=2e-3):
 
 
 def exporter(man, chemin, nom):
-    """Écrit le STL et le relit comme un logiciel d'impression. Les booléens laissent parfois des triangles d'aire
-    nulle une fois les sommets arrondis en float32 (format STL) : le solide est reconstruit à partir des sommets
-    arrondis (fusion), puis simplifié avec une tolérance croissante (≤ 0,001 mm) tant que le STL relu n'est pas étanche ;
-    en dernier recours, les pincements (sommets distincts confondus) sont décollés de 2 µm."""
+    """Writes the STL and reads it back like a printing software. The booleans sometimes leave triangles of zero
+    area once the vertices are rounded to float32 (STL format): the solid is rebuilt from the rounded
+    vertices (merging), then simplified with an increasing tolerance (≤ 0.001 mm) as long as the STL read back is not
+    watertight; as a last resort, the pinches (distinct coincident vertices) are separated by 2 µm."""
     v, f = depuis_manifold(man)
     try:
         base_ = vers_manifold(v.astype(np.float32).astype(float), f)
@@ -785,7 +785,7 @@ def exporter(man, chemin, nom):
 
 
 def enveloppe_2d(pts):
-    """Enveloppe convexe de points 2D (chaîne monotone d'Andrew), sens trigonométrique ; points alignés : 2 extrémités."""
+    """Convex hull of 2D points (Andrew's monotone chain), counterclockwise; aligned points: 2 ends."""
     p = sorted({(round(float(x), 9), round(float(y), 9)) for x, y in pts})
     if len(p) <= 2:
         return np.array(p, float)
@@ -803,7 +803,7 @@ def enveloppe_2d(pts):
 
 
 def dist_polygone(y, poly):
-    """Distance de points 2D au polygone convexe `poly` (0 à l'intérieur) ; 1 ou 2 sommets : point ou segment."""
+    """Distance from 2D points to the convex polygon `poly` (0 inside); 1 or 2 vertices: point or segment."""
     y = np.asarray(y, float)
     if len(poly) == 1:
         return np.linalg.norm(y - poly[0], axis=1)
@@ -822,30 +822,30 @@ def dist_polygone(y, poly):
 
 
 def dist_boite(pts, c, axes, demi):
-    """Distance de points à un pavé plein (0 dedans)."""
+    """Distance from points to a solid box (0 inside)."""
     r = np.asarray(pts, float) - c
     e = np.stack([np.maximum(np.abs(r @ a) - dm, 0.0) for a, dm in zip(axes, demi)], 1)
     return np.linalg.norm(e, axis=1)
 
 
 def boite_grille(gr):
-    """Boîte englobante de la grille dans le repère de l'os."""
+    """Bounding box of the grid in the frame of the bone."""
     coins = np.array([[gr.q[0][i], gr.q[1][j], gr.q[2][k]] for i in (0, -1) for j in (0, -1) for k in (0, -1)])
     c = gr.depuis(coins)
     return c.min(0), c.max(0)
 
 
 class EntreOs:
-    """Espace ENTRE l'os et ses os voisins (fibula, rotule, fabelles), interdit au guide : le chirurgien ne peut ni y
-    glisser une pièce (membrane interosseuse, muscles, articulation), ni y forer, ni y faire sortir la lame. Tranche par
-    tranche le long de l'os (couches de la grille, dont le 3e axe suit l'os), c'est ce que l'enveloppe convexe de l'os
-    ET du voisin ajoute à l'enveloppe convexe de l'os seul (la coque garde ainsi les creux de l'os lui-même).
-    Champ (mm, repère de la grille) : > 0 dans cet espace (vers l'intérieur), ≤ 0 ailleurs.
-    ech_os_q, voisins_q : échantillons de surface de l'os et de chaque voisin, en coordonnées de la grille."""
+    """Space BETWEEN the bone and its neighbouring bones (fibula, patella, fabellae), forbidden to the guide: the surgeon
+    can neither slide a part into it (interosseous membrane, muscles, joint), nor drill there, nor let the blade out there.
+    Slice by slice along the bone (layers of the grid, whose 3rd axis follows the bone), it is what the convex hull of the
+    bone AND the neighbour adds to the convex hull of the bone alone (the shell thus keeps the hollows of the bone itself).
+    Field (mm, frame of the grid): > 0 in this space (inwards), ≤ 0 elsewhere.
+    ech_os_q, voisins_q: surface samples of the bone and of each neighbour, in coordinates of the grid."""
 
     def __init__(self, gr, ech_os_q, voisins_q, epaisseur=0.75):
         from scipy.spatial import ConvexHull, QhullError
-        self.gr, self.couches = gr, {}                      # k -> [(équations de l'enveloppe commune, de l'os seul)]
+        self.gr, self.couches = gr, {}                      # k -> [(equations of the common hull, of the bone alone)]
         for vq in voisins_q:
             if len(vq) < 3:
                 continue
@@ -859,18 +859,18 @@ class EntreOs:
                     continue
                 try:
                     eq_u, eq_b = ConvexHull(np.vstack([b, n])).equations, ConvexHull(b).equations
-                except QhullError:                           # section dégénérée (quelques points alignés)
+                except QhullError:                           # degenerate section (a few aligned points)
                     continue
                 self.couches.setdefault(k, []).append((eq_u, eq_b))
 
     @staticmethod
     def _champ(p2, eq_u, eq_b):
-        # distance signée (minorée) aux deux enveloppes : < 0 dedans ; dans l'espace entre les os : dedans la commune et
-        # dehors celle de l'os
+        # signed distance (lower bound) to the two hulls: < 0 inside; in the space between the bones: inside the common one
+        # and outside the one of the bone
         return np.minimum(-(p2 @ eq_u[:, :2].T + eq_u[:, 2]).max(1), (p2 @ eq_b[:, :2].T + eq_b[:, 2]).max(1))
 
     def champs(self):
-        """(k, champ 2D de la couche k sur les nœuds (q0, q1)) pour les couches où un voisin est présent."""
+        """(k, 2D field of layer k on the nodes (q0, q1)) for the layers where a neighbour is present."""
         X0, X1 = np.meshgrid(self.gr.q[0], self.gr.q[1], indexing="ij")
         p2 = np.column_stack([X0.ravel(), X1.ravel()]).astype(np.float64)
         for k, liste in self.couches.items():
@@ -878,7 +878,7 @@ class EntreOs:
 
 
 def voisins_proches(voisins, lo, hi, marge=2.0):
-    """Os voisins dont au moins un triangle touche la boîte (lo, hi) : [(nom, v, f, masque des triangles proches)]."""
+    """Neighbouring bones with at least one triangle touching the box (lo, hi): [(name, v, f, mask of the close triangles)]."""
     out = []
     for nom, vv, ff in voisins:
         t = vv[ff]
@@ -889,7 +889,7 @@ def voisins_proches(voisins, lo, hi, marge=2.0):
 
 
 def masque_cartilage(articulaire, n):
-    """Masque booléen des sommets de cartilage : uint8 (≥ 128), booléen ou réel (≥ 0,5) ; None si absent ou incohérent."""
+    """Boolean mask of the cartilage vertices: uint8 (≥ 128), boolean or real (≥ 0.5); None if missing or inconsistent."""
     if articulaire is None:
         return None
     a = np.asarray(articulaire)
@@ -899,11 +899,11 @@ def masque_cartilage(articulaire, n):
     return m if m.any() else None
 
 
-# --------------------------------------------------------------------------- finitions
+# --------------------------------------------------------------------------- finishing
 def chanfrein_fente(t, ws, ch, debord=0.3):
-    """Entrée chanfreinée de la fente de la tour t : prisme à section carrée tourné de 45° autour de la fente, centré sur
-    le haut de la tour ; il ouvre la fente à ws + 2 ch au ras du haut (pente de 45°) et déborde de 0,3 mm dans les parois
-    d'extrémité (pas de faces confondues avec celles de la fente)."""
+    """Chamfered entry of the slot of tower t: prism with a square section rotated by 45° around the slot, centred on
+    the top of the tower; it opens the slot to ws + 2 ch at the top (45° slope) and goes 0.3 mm into the end
+    walls (no faces coincident with those of the slot)."""
     s_ = t["sec"]
     a_ = np.sqrt(2.0) * (ch + ws / 2)
     c = t["p"] + t["h_top"] * t["hh"] + 0.5 * (s_["lmin"] + s_["lmax"]) * t["ll"]
@@ -911,20 +911,20 @@ def chanfrein_fente(t, ws, ch, debord=0.3):
     return boite_m(c, (unitaire(t["n"] + t["hh"]), unitaire(t["hh"] - t["n"]), t["ll"]), (a_ / 2, a_ / 2, L / 2))
 
 
-# --------------------------------------------------------------------------- guide de coupe
+# --------------------------------------------------------------------------- cutting guide
 def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
-    """Guide de coupe. voisins : [(nom, sommets, triangles)] os voisins à éviter (fibula, rotule, fabelles), dans le
-    repère de l'os ; cart : points du cartilage articulaire de l'os (la coque d'appui ne s'y pose pas)."""
+    """Cutting guide. voisins: [(name, vertices, triangles)] neighbouring bones to avoid (fibula, patella, fabellae), in
+    the frame of the bone; cart: points of the joint cartilage of the bone (the bearing shell does not rest on it)."""
     J, E, Gd, W = P.GUIDE_JEU_MM, P.GUIDE_EPAISSEUR_MM, P.GUIDE_GUIDAGE_MM, P.GUIDE_PAROI_MM
-    ws = P.GUIDE_LAME_MM + P.GUIDE_JEU_FENTE_MM          # largeur de fente
-    rh = (P.GUIDE_BROCHE_MM + P.GUIDE_JEU_BROCHE_MM) / 2   # rayon des trous de broche
-    Rs, Tt, k = rh + W, ws + 2 * W, P.GUIDE_CONGE_MM      # manchon, épaisseur de tour, congé
+    ws = P.GUIDE_LAME_MM + P.GUIDE_JEU_FENTE_MM          # width of the slot
+    rh = (P.GUIDE_BROCHE_MM + P.GUIDE_JEU_BROCHE_MM) / 2   # radius of the pin holes
+    Rs, Tt, k = rh + W, ws + 2 * W, P.GUIDE_CONGE_MM      # sleeve, thickness of the tower, fillet
     alpha, A, MARGE = np.radians(P.GUIDE_DEPOUILLE_DEG), np.radians(P.GUIDE_SECTEUR_DEG), P.GUIDE_MARGE_MM
     JV = P.GUIDE_JEU_VOISIN_MM
 
     g = pr["guide"]
     K = np.array(g["centre_section"], float)
-    u, vd = unitaire(g["axe_os"]), unitaire(g["axe_distal"])      # axes proximal et distal (vers distal)
+    u, vd = unitaire(g["axe_os"]), unitaire(g["axe_distal"])      # proximal and distal axes (towards distal)
     b = unitaire(u + vd)
     H = np.array(pr["charniere"]["point"], float)
     plans = [(np.array(p["point"], float), unitaire(p["normale"])) for p in pr["plans_coupe"]]
@@ -932,13 +932,13 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
     prox = [x for x in broches if x["fragment"] == "proximal"]
     dist = [x for x in broches if x["fragment"] == "distal"]
     if not prox or not dist:
-        raise ValueError("prescription sans broches proximales et distales")
-    fp = unitaire(-np.mean([x["d"] for x in prox], 0))      # retrait de la moitié proximale (le long de ses broches)
-    fd = unitaire(-np.mean([x["d"] for x in dist], 0))      # retrait de la moitié distale
-    # pose du guide entier et direction des tours de fente : face d'appui prescrite (abord chirurgical, côté d'entrée de
-    # la lame) ; les broches peuvent être tournées autour de l'os pour éviter le cartilage ou un os voisin
+        raise ValueError("prescription without proximal and distal pins")
+    fp = unitaire(-np.mean([x["d"] for x in prox], 0))      # removal of the proximal half (along its pins)
+    fd = unitaire(-np.mean([x["d"] for x in dist], 0))      # removal of the distal half
+    # placement of the whole guide and direction of the slot towers: prescribed bearing face (surgical approach, entry
+    # side of the blade); the pins may be rotated around the bone to avoid the cartilage or a neighbouring bone
     face = unitaire(g["face_appui"]) if g.get("face_appui") is not None else fp
-    Hs, nsep = plans[0]                                      # plan de séparation des moitiés : 1re coupe
+    Hs, nsep = plans[0]                                      # separation plane of the halves: 1st cut
     P_haut, P_bas = prox[-1]["a"], dist[-1]["a"]
 
     poly = polydata(v, f)
@@ -947,7 +947,7 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
     garde = (s_b > (P_haut - K) @ b - MARGE - 35) & (s_b < (P_bas - K) @ b + MARGE + 35)
     ech = echantillons(v, f[garde], P.GUIDE_PAS_MM)
 
-    # broches : hauteur de l'os sous chaque manchon (côté face) et sortie de l'autre côté
+    # pins: height of the bone under each sleeve (face side) and exit on the other side
     for x in broches:
         o = -x["d"]
         rel = ech - x["a"]
@@ -956,21 +956,21 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
         pres = rho < Rs
         x["t_os"] = float(t[pres].max()) if pres.any() else 0.0
         x["t_sortie"] = float(t[rho < rh].min()) if (rho < rh).any() else -10.0
-        # manchon : jeu + coque + guidage au-dessus de l'os, ou la hauteur prescrite si elle est plus courte (raccourci
-        # par la planification pour ne pas heurter une tour de fente ; jamais moins de jeu + coque + 4 mm)
+        # sleeve: clearance + shell + guidance above the bone, or the prescribed height if it is shorter (shortened
+        # by the planning so as not to hit a slot tower; never less than clearance + shell + 4 mm)
         hm = x.get("hauteur_manchon")
         x["t_haut"] = x["t_os"] + (J + E + Gd if hm is None else min(J + E + Gd, max(J + E + 4.0, float(hm))))
 
-    # tours des fentes. Repère de chaque fente (n, hh, ll) : ll le long de la fente, hh vers la face d'appui (entrée de la
-    # lame). Si la charnière est (presque) dans le plan, la fente lui est parallèle : la lame, enfoncée perpendiculairement
-    # au haut de la tour, atteint la charnière à la même profondeur sur toute la longueur de la fente (profondeur donnée
-    # dans le mode opératoire). Le haut de chaque tour est à la hauteur de guidage g au-dessus de la coque, au point le plus
-    # haut de l'os dans la fente. La 1re fente sépare les deux moitiés ; en fermeture, la 2e est une fente fermée.
+    # slot towers. Frame of each slot (n, hh, ll): ll along the slot, hh towards the bearing face (entry of the
+    # blade). If the hinge is (almost) in the plane, the slot is parallel to it: the blade, pushed perpendicular
+    # to the top of the tower, reaches the hinge at the same depth over the whole length of the slot (depth given
+    # in the operating procedure). The top of each tower is at the guidance height g above the shell, at the highest
+    # point of the bone in the slot. The 1st slot separates the two halves; in closing, the 2nd one is a closed slot.
     profs = profondeurs_fentes(pr)
     kdir = (pr.get("charniere") or {}).get("direction")
 
     def charniere_dans(n):
-        """Charnière projetée dans le plan de normale n, orientée comme la fente « face d'appui », et angle entre les deux."""
+        """Hinge projected in the plane of normal n, oriented like the “bearing face” slot, and angle between the two."""
         ll0 = np.cross(n, perp(face, n))
         if kdir is None:
             return None, None
@@ -982,10 +982,10 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
         k_ = k_ if k_ @ ll0 >= 0 else -k_
         return k_, angle_deg(k_, ll0)
 
-    # une seule décision pour toutes les fentes (les tours d'un coin de fermeture restent parallèles) : si chaque fente
-    # qui s'arrête à la charnière lui est presque parallèle (≤ 30°), toutes les fentes sont alignées sur la charnière
-    # (elle est dans les deux plans d'un coin) ; sinon aucune (la profondeur donnée est alors celle du point le plus haut
-    # de la charnière : la lame ne l'atteint pas ailleurs)
+    # a single decision for all the slots (the towers of a closing wedge stay parallel): if each slot
+    # that stops at the hinge is almost parallel to it (≤ 30°), all the slots are aligned with the hinge
+    # (it lies in both planes of a wedge); otherwise none (the depth given is then the one of the highest point
+    # of the hinge: the blade does not reach it elsewhere)
     proj = [charniere_dans(n) for _p, n in plans]
     a_ch = [a_ for (k_, a_), pf in zip(proj, profs) if pf == "charniere" and a_ is not None]
     aligner = bool(a_ch) and max(a_ch) <= 30.0
@@ -995,13 +995,13 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
         ll = np.cross(n, hh)
         k_, angle_ch = proj[i]
         alignee = False
-        if aligner and k_ is not None:                  # fente parallèle à la charnière
+        if aligner and k_ is not None:                  # slot parallel to the hinge
             ll, hh, alignee = k_, np.cross(k_, n), True
         sec = section_os(poly, p, n, hh, ll, K)
         prof = profs[i] if i < len(profs) else "complete"
-        if prof == "complete":                           # la lame traverse la corticale opposée
+        if prof == "complete":                           # the blade goes through the opposite cortex
             h_stop = sec["hmin"]
-        else:                                            # charnière : son point le plus haut sur la largeur de l'os
+        else:                                            # hinge: its highest point over the width of the bone
             h_stop = float((H - p) @ hh)
             if kdir is not None and not alignee and angle_ch is not None:
                 kh, kl = float(k_ @ hh), float(k_ @ ll)
@@ -1021,15 +1021,15 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
         t["axes"] = (t["n"], t["hh"], t["ll"])
         t["c"] = t["p"] + 0.5 * (t["h_base"] + t["h_top"]) * t["hh"] + 0.5 * (s["lmin"] + s["lmax"]) * t["ll"]
         t["demi"] = (Tt / 2, 0.5 * (t["h_top"] - t["h_base"]), 0.5 * (s["lmax"] - s["lmin"]) + 1 + W)
-        # fente (trajet de la lame) : sous l'os jusqu'au-dessus de la tour, sur la longueur de la section + 1 mm
+        # slot (path of the blade): from under the bone to above the tower, over the length of the section + 1 mm
         bas = s["hmin"] - 5.0
         Lh = (t["h_top"] + 1.0) - bas
         t["fente"] = dict(largeur=ws, longueur=s["lmax"] - s["lmin"] + 2.0)
         t["boite_fente"] = (t["p"] + (bas + Lh / 2) * t["hh"] + 0.5 * (s["lmin"] + s["lmax"]) * t["ll"], t["axes"],
                             (ws / 2, Lh / 2, 0.5 * (s["lmax"] - s["lmin"]) + 1.0))
-    # ponts : parois d'extrémité de la fente de séparation, en haut de la tour. Les boîtes débordent de la tour (vers
-    # le haut et vers l'extérieur) : aucune de leurs faces ne coïncide avec une face de la tour (des faces presque
-    # confondues laissent des facettes dégénérées qui rendent le STL non étanche une fois arrondi en float32)
+    # bridges: end walls of the separation slot, at the top of the tower. The boxes stick out of the tower (upwards
+    # and outwards): none of their faces coincides with a face of the tower (almost coincident faces
+    # leave degenerate facets that make the STL not watertight once rounded to float32)
     for t in tours:
         s_ = t["sec"]
         t["Hp"] = min(P.GUIDE_PONT_MM, t["h_top"] - t["h_base"])
@@ -1042,7 +1042,7 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
     s0 = t0_["sec"]
     Hp = t0_["Hp"]
 
-    # zone d'appui (pour l'étendue de la grille) : échantillons entre les extrémités et dans le secteur
+    # bearing zone (for the extent of the grid): samples between the ends and inside the sector
     a_p, a_d = np.mean([x["a"] for x in prox], 0), np.mean([x["a"] for x in dist], 0)
     c_p, c_d = perp(face, u), perp(face, vd)
     cote = (ech - Hs) @ nsep
@@ -1066,12 +1066,12 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
     if nn > P.GRILLE_MAX_NOEUDS:
         h *= (nn / P.GRILLE_MAX_NOEUDS) ** (1 / 3)
     gr = Grille(K, R, lo - 2 * h, hi + 2 * h, h)
-    journal(f"[étape 7] guide de coupe : grille {gr.n[0]} × {gr.n[1]} × {gr.n[2]} ({np.prod(gr.n) / 1e6:.1f} M nœuds, "
-            f"pas {h:.2f} mm), distance à l'os…")
+    journal(f"[step 7] cutting guide: grid {gr.n[0]} × {gr.n[1]} × {gr.n[2]} ({np.prod(gr.n) / 1e6:.1f} M nodes, "
+            f"step {h:.2f} mm), distance to the bone…")
 
     d, n_exact = distance_signee(gr, v, f, J + E + 1.0)
-    # os voisins qui touchent la grille : distance signée (jeu dur JV) et échantillons ajoutés aux cartes de hauteur (le
-    # guide ne passe sous un os voisin ni pendant la pose ni pendant le retrait des moitiés)
+    # neighbouring bones that touch the grid: signed distance (hard clearance JV) and samples added to the height maps
+    # (the guide does not go under a neighbouring bone, neither during the placement nor during the removal of the halves)
     lo_os, hi_os = boite_grille(gr)
     ech_ombre, d_voisins, vus = [ech], [], []
     for nom, vv, ff, m_ in voisins_proches(voisins, lo_os, hi_os):
@@ -1081,24 +1081,24 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
         d_voisins.append(r_)
         ech_ombre.append(echantillons(vv, ff[m_], P.GUIDE_PAS_MM))
         vus.append(nom)
-    # espace entre l'os et chaque voisin : interdit au guide (voir EntreOs)
+    # space between the bone and each neighbour: forbidden to the guide (see EntreOs)
     entre = EntreOs(gr, gr.vers(ech), [gr.vers(e_) for e_ in ech_ombre[1:]])
     ech_q = gr.vers(np.vstack(ech_ombre))
 
-    # coque : moitié proximale autour de l'axe proximal, moitié distale autour de l'axe distal (chevauchement 1 mm)
+    # shell: proximal half around the proximal axis, distal half around the distal axis (1 mm overlap)
     s_sep = gr.plan(gr.vers(Hs), gr.vec(nsep))
-    # extrémités de la coque : MARGE au-delà des broches extrêmes, mais jamais à moins de DISTANCE_MIN_ARTICULATION_MM
-    # des extrémités (articulaires) de l'os, mesurées le long de l'axe proximal / distal
+    # ends of the shell: MARGE beyond the outermost pins, but never less than DISTANCE_MIN_ARTICULATION_MM
+    # from the (joint) ends of the bone, measured along the proximal / distal axis
     s_haut = max(float((P_haut - K) @ u) - MARGE, float(((v - K) @ u).min()) + P.DISTANCE_MIN_ARTICULATION_MM)
     s_bas = max(float((P_bas - K) @ vd) + MARGE, 0.0)
     s_bas = min(s_bas, float(((v - K) @ vd).max()) - P.DISTANCE_MIN_ARTICULATION_MM)
-    s_haut = min(s_haut, float((P_haut - K) @ u) - Rs - 1.0)          # la coque couvre toujours les manchons
+    s_haut = min(s_haut, float((P_haut - K) @ u) - Rs - 1.0)          # the shell always covers the sleeves
     s_bas = max(s_bas, float((P_bas - K) @ vd) + Rs + 1.0)
     garde_art = {"proximal_mm": round(float((P_haut - K) @ u) - s_haut, 1), "distal_mm": round(s_bas - float((P_bas - K) @ vd), 1)}
     lim_p = np.maximum(np.float32(s_haut) - gr.plan(gr.vers(K), gr.vec(u)), s_sep - 0.5)
     lim_d = np.maximum(gr.plan(gr.vers(K), gr.vec(vd)) - np.float32(s_bas), -s_sep - 0.5)
     coque = d - np.float32(J + E)
-    # cartilage articulaire : la coque s'arrête à J + E + GUIDE_MARGE_CARTILAGE_MM des sommets de cartilage
+    # joint cartilage: the shell stops at J + E + GUIDE_MARGE_CARTILAGE_MM from the cartilage vertices
     n_art = 0
     cq = None
     if cart is not None and len(cart):
@@ -1115,7 +1115,7 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
     F = np.minimum(np.maximum(np.maximum(coque, lim_p), champ_secteur(gr, gr.vers(a_p), gr.vec(u), gr.vec(c_p), A)),
                    np.maximum(np.maximum(coque, lim_d), champ_secteur(gr, gr.vers(a_d), gr.vec(vd), gr.vec(c_d), A)))
     del lim_p, lim_d, coque
-    # tours (arêtes arrondies) et manchons, unis avec congés
+    # towers (rounded edges) and sleeves, joined with fillets
     marge_sl = 2 * k + 2 * h
     r_tour = min(k, 0.6)
     for t in tours:
@@ -1126,8 +1126,8 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
         sl = gr.tranche(gr.vers(coins), marge_sl * 1.8)
         Fm = champ_cylindre(gr, gr.vers(x["a"]), gr.vec(-x["d"]), Rs, x["t_os"] - 4, x["t_haut"], sl)
         F[sl] = smin(F[sl], Fm, k)
-    # contraintes dures (champ G) : jeu J à l'os et JV aux os voisins partout ; pas de contre-dépouille pour la pose du
-    # guide entier (face d'appui) ni pour le retrait de chaque moitié le long de ses broches
+    # hard constraints (field G): clearance J to the bone and JV to the neighbouring bones everywhere; no undercut for the
+    # placement of the whole guide (bearing face) nor for the removal of each half along its pins
     G = np.float32(J + COMPENSATION_MM) - d
     del d
     for sl_v, d_v in d_voisins:
@@ -1139,23 +1139,23 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
         G[~distal] = np.maximum(G[~distal], ombre(gr, ech_q, gr.vec(fp), J, alpha)[~distal])
     G[distal] = np.maximum(G[distal], ombre(gr, ech_q, gr.vec(fd), J, alpha)[distal])
     del distal
-    # cartilage : aucune partie du guide (tours, pieds des manchons, bras compris) à moins de 1,5 mm de ses sommets (≈ 1 mm
-    # de la surface articulaire, les sommets étant espacés de 1 à 2 mm)
+    # cartilage: no part of the guide (towers, feet of the sleeves, arms included) less than 1.5 mm from its vertices (≈ 1
+    # mm from the joint surface, as the vertices are 1 to 2 mm apart)
     if cq is not None and len(cq):
         sel = np.nonzero((F < 1.0) & (G < 1.6))
         dc, _ = cKDTree(cq).query(np.column_stack([gr.q[0][sel[0]], gr.q[1][sel[1]], gr.q[2][sel[2]]]), distance_upper_bound=2.0, workers=FILS)
         G[sel] = np.maximum(G[sel], np.float32(1.5 + COMPENSATION_MM) - np.minimum(dc, 1e3).astype(np.float32))
-    # espace entre l'os et un os voisin (fibula entre autres) : aucune matière (coque, tours, manchons, bras) ; le guide
-    # reste sur la face accessible de l'os, l'espace du milieu reste libre pour le poser, le fixer et couper
+    # space between the bone and a neighbouring bone (fibula among others): no material (shell, towers, sleeves, arms); the
+    # guide stays on the accessible face of the bone, the space in the middle stays free to place it, fix it and cut
     for k_, ch_ in entre.champs():
         G[:, :, k_] = np.maximum(G[:, :, k_], ch_.astype(np.float32))
-    # manchons isolés du reste du guide (coque retirée au-dessus du cartilage ou d'un os voisin, par exemple sur un
-    # fragment distal du fémur couvert par la trochlée) : un bras (capsule du rayon des manchons) relie le haut de chaque
-    # manchon isolé au sommet de la tour de fente de sa moitié, au-dessus de l'os, puis les contraintes dures sont
-    # réappliquées. Sans cela, la pièce isolée serait écartée et le guide n'aurait plus ces manchons.
+    # sleeves isolated from the rest of the guide (shell removed above the cartilage or a neighbouring bone, for example on
+    # a distal fragment of the femur covered by the trochlea): an arm (capsule with the radius of the sleeves) links the top
+    # of each isolated sleeve to the top of the slot tower of its half, above the bone, then the hard constraints are
+    # applied again. Without this, the isolated part would be discarded and the guide would lose these sleeves.
     def isoles(Fx):
-        plein = Fx < -0.5 * gr.h                           # col de moins d'un voxel : compté comme coupé
-        for t in tours:                                    # fentes et dalle de séparation (moins les ponts) creusées
+        plein = Fx < -0.5 * gr.h                           # neck of less than one voxel: counted as cut
+        for t in tours:                                    # slots and separation slab (minus the bridges) hollowed out
             c_, ax_, dm_ = t["boite_fente"]
             if t["separation"]:
                 dm_ = (dm_[0], 400.0, 400.0)
@@ -1168,12 +1168,12 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
             plein[sl] &= ~vide
         lab, _ = ndimage.label(plein)
         idx = lambda p_: tuple(int(np.clip(np.rint((q_ - lo_) / gr.h), 0, n_ - 1)) for q_, lo_, n_ in zip(gr.vers(p_), gr.lo, gr.n))
-        # composante principale : celle des ponts (milieu de la paroi d'extrémité de la tour de séparation, dans la dalle)
+        # main component: the one of the bridges (middle of the end wall of the separation tower, in the slab)
         pont = lambda l_: t0_["p"] + (t0_["h_top"] - Hp / 2) * t0_["hh"] + l_ * t0_["ll"]
         principal = lab[idx(pont(s0["lmax"] + 1.0 + W / 2))] or lab[idx(pont(s0["lmin"] - 1.0 - W / 2))]
         relie = lambda p_: principal != 0 and lab[idx(p_)] == principal
-        # 2e tour (coin de fermeture) : points de sa paroi distale à plusieurs hauteurs, hors de la dalle de séparation du
-        # 1er plan ; coin si fin que les deux tours sont fusionnées (aucun point valable) : reliée de fait
+        # 2nd tower (closing wedge): points of its distal wall at several heights, outside the separation slab of the
+        # 1st plane; wedge so thin that the two towers are merged (no valid point): linked in fact
         t2 = tours[-1]
         tour2 = True
         if len(tours) >= 2:
@@ -1189,7 +1189,7 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
         F[sl] = smin(F[sl], champ_capsule(gr, gr.vers(p0), gr.vers(p1), Rs, sl), k)
 
     def bout_tour(t, l_, cote_n):
-        """Point en haut de la tour t, à l'abscisse l_ (bornée à la tour), sur sa face du côté cote_n (± n)."""
+        """Point at the top of tower t, at abscissa l_ (limited to the tower), on its face on the side cote_n (± n)."""
         l_ = float(np.clip(l_, t["sec"]["lmin"] - 1.0 - W / 2, t["sec"]["lmax"] + 1.0 + W / 2))
         return t["p"] + (t["h_top"] - Rs) * t["hh"] + l_ * t["ll"] + cote_n * (Tt / 2) * t["n"]
 
@@ -1197,9 +1197,9 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
     F_dur, n_fins = sans_parties_fines(gr, np.maximum(F, G), P.GUIDE_EPAISSEUR_MIN_MM)
     isol, tour2_ok = isoles(F_dur)
     if not tour2_ok:
-        # coin de fermeture dont la coque entre les deux traits a disparu (2e tour isolée) : 2 bras par-dessus le coin, de
-        # la face distale de la tour de séparation à la face proximale de la 2e tour, près des deux extrémités (hors du
-        # trajet de la lame), 0,5 mm en deçà du bout des tours.
+        # closing wedge whose shell between the two cuts has disappeared (isolated 2nd tower): 2 arms over the wedge, from
+        # the distal face of the separation tower to the proximal face of the 2nd tower, close to both ends (outside the
+        # path of the blade), 0.5 mm short of the end of the towers.
         t1, t2 = tours[0], tours[-1]
         for fin in ("lmax", "lmin"):
             sg = 1.0 if fin == "lmax" else -1.0
@@ -1221,21 +1221,21 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
     if bras:
         isol, tour2_ok = isoles(F)
         encore_isoles = [x["nom"] for x in isol] + ([] if tour2_ok else ["tour 2"])
-    journal("[étape 7] isosurface et opérations booléennes exactes (fentes, trous, ponts, finitions)…")
+    journal("[step 7] isosurface and exact Boolean operations (slots, holes, bridges, finishing)…")
     corps = isosurface(gr, F)
     del F
 
-    # outils : trous de broches et chanfreins d'entrée (manchons, fentes)
+    # tools: pin holes and entry chamfers (sleeves, slots)
     ch = float(P.GUIDE_CHANFREIN_MM)
     trous = [cylindre_m(x["a"], -x["d"], -60.0, x["t_haut"] + 2.0, rh) for x in broches]
     if ch > 0:
         trous += [cone_m(x["a"], -x["d"], x["t_haut"] - ch, x["t_haut"] + 1.0, rh, rh + ch + 1.0) for x in broches]
         trous += [chanfrein_fente(t, ws, ch) for t in tours]
-    # pièces détachées : « fonctionnelles » si elles portent une partie GUIDANTE de tour de fente ou de manchon, c'est-à-
-    # dire au-dessus de la coque (alerte) ; sinon îlots de coque isolés par le cartilage ou un os voisin, y compris au
-    # pied d'une tour (patins d'appui sans fonction : simplement écartés)
+    # detached parts: “functional” if they carry a GUIDING part of a slot tower or sleeve, that is
+    # above the shell (warning); otherwise islands of shell isolated by the cartilage or a neighbouring bone, including at
+    # the foot of a tower (bearing pads without a function: simply discarded)
     def tour_guidante(t):
-        h0 = t["sec"]["hmax"] + J + E                     # haut de la coque au-dessus du point le plus haut de l'os
+        h0 = t["sec"]["hmax"] + J + E                     # top of the shell above the highest point of the bone
         if h0 >= t["h_top"] - 0.5:
             return boite_m(t["c"], t["axes"], t["demi"])
         return boite_m(t["p"] + 0.5 * (h0 + t["h_top"]) * t["hh"] + 0.5 * (t["sec"]["lmin"] + t["sec"]["lmax"]) * t["ll"],
@@ -1244,8 +1244,8 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
     manchons_m = m3d.Manifold.batch_boolean([cylindre_m(x["a"], -x["d"], x["t_os"] + J + E, x["t_haut"], Rs) for x in broches],
                                             m3d.OpType.Add)
 
-    # assemblage : la 1re fente coupe le guide en deux moitiés sur toute sa hauteur (dalle de l'épaisseur de la fente),
-    # sauf aux 2 ponts ; la 2e fente d'un coin de fermeture est une fente fermée de la moitié distale
+    # assembly: the 1st slot cuts the guide into two halves over its whole height (slab of the thickness of the slot),
+    # except at the 2 bridges; the 2nd slot of a closing wedge is a closed slot of the distal half
     t0_ = tours[0]
     coupes = [boite_m(*t["boite_fente"]) for t in tours if not t["separation"]]
     dalle = boite_m(t0_["p"] + (t0_["h_stop"] + 190.0) * t0_["hh"], t0_["axes"], (ws / 2, 200.0, 400.0))
@@ -1260,14 +1260,14 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
             continue
         utile = (p_ ^ tours_m).volume() > 5.0 or (p_ ^ manchons_m).volume() > 5.0
         (ecartees if utile else ilots).append(round(vol, 1))
-    # les deux moitiés : ce qui reste du guide une fois les ponts coupés (sans facettes de volume nul)
+    # the two halves: what remains of the guide once the bridges are cut (without facets of zero volume)
     morceaux = [m_ for m_ in volume_pieces(guide - dalle) if m_.volume() > 1.0]
     m_p = min(morceaux, key=lambda m_: cote_plan(m_, Hs, nsep)) if morceaux else None
     m_d = max(morceaux, key=lambda m_: cote_plan(m_, Hs, nsep)) if morceaux else None
-    # ordre de retrait : d'abord la moitié qui s'éloigne le plus vite de l'autre en glissant sur ses broches
-    premiere = "distale" if float(fd @ nsep) >= -float(fp @ nsep) else "proximale"
-    # correction réelle (trait de scie compensé en fermeture) : broches et os voisins après la correction, pour le guide
-    # de réduction et l'os corrigé
+    # removal order: first the half that moves away fastest from the other one when sliding on its pins
+    premiere = "distal" if float(fd @ nsep) >= -float(fp @ nsep) else "proximal"
+    # real correction (saw kerf compensated in closing): pins and neighbouring bones after the correction, for the
+    # reduction guide and the corrected bone
     T_reel = transformation_reelle(pr, plans)
     broches_c = broches_apres(pr, broches, T_reel)
     voisins_c = [(n_, *voisin_corrige(n_, vv, ff, plans, T_reel, pr)) for n_, vv, ff in voisins]
@@ -1282,15 +1282,15 @@ def guide_coupe(pr, v, f, journal=print, voisins=(), cart=None):
     return guide, [m_p, geo["pieces"]["distal"]], guide ^ dalle, geo
 
 
-# --------------------------------------------------------------------------- os corrigé et guide de réduction
+# --------------------------------------------------------------------------- corrected bone and reduction guide
 def os_corrige(man_os, plans, T):
-    """Os après la correction : fragment proximal + fragment distal déplacé par T (coin retiré en fermeture, ouvert en
-    ouverture). Chaque trait de scie enlève l'épaisseur de la lame, centrée sur son plan (T = transformation_reelle :
-    en fermeture, les surfaces coupées se touchent). Le fragment distal est sous les DEUX traits : au-delà de la
-    charnière, où les plans se croisent, un seul trait passe (l'os s'y ouvre à la fermeture). Sans cela, la tranche
-    comprise entre les deux plans de ce côté serait dans les deux fragments : une ulna ou une fibula située au-delà de
-    la charnière gagnait jusqu'à 90 mm³ d'os inexistant, autour duquel le guide de réduction était construit. Même
-    découpe que l'application (buildFragments)."""
+    """Bone after the correction: proximal fragment + distal fragment moved by T (wedge removed in closing, open in
+    opening). Each saw cut removes the thickness of the blade, centred on its plane (T = transformation_reelle:
+    in closing, the cut surfaces touch). The distal fragment is below BOTH cuts: beyond the
+    hinge, where the planes cross, a single cut passes (the bone opens there during the closing). Without this, the slice
+    between the two planes on that side would be in both fragments: an ulna or a fibula located beyond
+    the hinge gained up to 90 mm³ of non-existent bone, around which the reduction guide was built. Same
+    cutting as the application (buildFragments)."""
     s2 = 0.5 * P.GUIDE_LAME_MM
     (p1, n1), (pl, nl) = plans[0], plans[-1]
     prox = man_os.trim_by_plane(tuple(-n1), float(-n1 @ p1) + s2)
@@ -1300,17 +1300,17 @@ def os_corrige(man_os, plans, T):
     return prox + dist.transform(np.asarray(T, float)[:3, :])
 
 
-# Os voisins parallèles à l'os planifié, à ostéotomiser au niveau de la coupe (sinon ils bloquent la correction) :
-# fibula du tibia, ulna du radius. Valeur : (nom dans les textes, adjectif de la coupe, abord pour l'ostéotomiser).
-OS_A_OSTEOTOMISER = {"fibula": ("la fibula", "tibiale", "un court abord latéral"),
-                     "ulna": ("l'ulna", "radiale", "un court abord caudo-latéral")}
+# Neighbouring bones parallel to the planned bone, to be osteotomised at the level of the cut (otherwise they block the
+# correction): fibula of the tibia, ulna of the radius. Value: (name in the texts, adjective of the cut, approach to osteotomise it).
+OS_A_OSTEOTOMISER = {"fibula": ("the fibula", "tibial", "a short lateral approach"),
+                     "ulna": ("the ulna", "radial", "a short caudolateral approach")}
 
 
 def voisin_corrige(nom, vv, ff, plans, T, pr=None):
-    """Os voisin après la correction planifiée : la fibula (ou l'ulna) est ostéotomisée au niveau de la coupe et suit les
-    deux fragments ; la rotule et les fabelles suivent le fragment distal (ou restent en place du côté proximal).
-    Guide d'un 2e os (ulna, qui suit le radius) : le 1er os et ses broches (pr["premier_os"]) sont corrigés avec LEURS
-    plans de coupe et leur correction."""
+    """Neighbouring bone after the planned correction: the fibula (or the ulna) is osteotomised at the level of the cut and
+    follows the two fragments; the patella and the fabellae follow the distal fragment (or stay in place on the proximal side).
+    Guide of a 2nd bone (ulna, which follows the radius): the 1st bone and its pins (pr["premier_os"]) are corrected with
+    THEIR cutting planes and their correction."""
     po = (pr or {}).get("premier_os")
     if po and nom in (po.get("os"), f"broches_{po.get('os')}"):
         plans_po = [(np.array(x["point"], float), unitaire(x["normale"])) for x in po["plans_coupe"]]
@@ -1319,7 +1319,7 @@ def voisin_corrige(nom, vv, ff, plans, T, pr=None):
         except ValueError:
             pass
     T = np.asarray(T, float)
-    # os voisin coupé à SON propre niveau (ulna planifiée comme 2e os) : un trait, son bout distal suit le fragment distal
+    # neighbouring bone cut at ITS own level (ulna planned as the 2nd bone): one cut, its distal end follows the distal fragment
     cv_ = ((pr or {}).get("coupes_voisins") or {}).get(nom)
     if cv_:
         plans_v = [(np.array(x["point"], float), unitaire(x["normale"])) for x in cv_["plans_coupe"]]
@@ -1339,8 +1339,8 @@ def voisin_corrige(nom, vv, ff, plans, T, pr=None):
 
 
 def broches_apres(pr, broches, T=None):
-    """Broches après la correction réelle T (transformation_reelle par défaut : trait de scie compensé en fermeture) :
-    les distales suivent le fragment distal, les proximales ne bougent pas."""
+    """Pins after the real correction T (transformation_reelle by default: saw kerf compensated in closing):
+    the distal ones follow the distal fragment, the proximal ones do not move."""
     if T is None:
         T = transformation_reelle(pr, [(np.array(p_["point"], float), unitaire(p_["normale"])) for p_ in pr["plans_coupe"]])
     T = np.asarray(T, float)
@@ -1349,26 +1349,26 @@ def broches_apres(pr, broches, T=None):
 
 
 def boite_plaque(pl):
-    """Zone de la plaque (prescription > plaque) : pavé (manifold) dans la configuration corrigée, et ses 8 coins."""
+    """Plate zone (prescription > plaque): box (manifold) in the corrected configuration, and its 8 corners."""
     c = np.array(pl["centre"], float)
     ax = np.array([unitaire(np.asarray(x, float)) for x in pl["axes"]])
     if np.linalg.det(ax) < 0:
-        ax[2] = -ax[2]                                                     # axes directs (le pavé est symétrique)
+        ax[2] = -ax[2]                                                     # right-handed axes (the box is symmetric)
     de = np.array(pl["demi_mm"], float)
     coins = c + (np.array([[i, j, k] for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)]) * de) @ ax
     return boite_m(c, tuple(ax), de), coins, (c, ax, de)
 
 
 def distance_boite(q, boite):
-    """Distance de points (N × 3) à un pavé (centre, axes en lignes, demi-dimensions) ; 0 dedans."""
+    """Distance from points (N × 3) to a box (centre, axes in rows, half-dimensions); 0 inside."""
     c, ax, de = boite
     x = np.abs((np.atleast_2d(q) - c) @ ax.T) - de
     return np.linalg.norm(np.maximum(x, 0), axis=1)
 
 
 def guide_reduction(pr, vc, fc, broches_c, journal=print, voisins_c=()):
-    """Guide de réduction : barre (enveloppe convexe des 4 broches, vue le long des broches, épaissie du rayon des
-    manchons) au-dessus de l'os corrigé et des os voisins corrigés, et 4 manchons parallèles avec butées sur l'os."""
+    """Reduction guide: bar (convex hull of the 4 pins, seen along the pins, thickened by the radius of the
+    sleeves) above the corrected bone and the corrected neighbouring bones, and 4 parallel sleeves with stops on the bone."""
     J, W, JV = P.GUIDE_JEU_MM, P.GUIDE_PAROI_MM, P.GUIDE_JEU_VOISIN_MM
     rh = (P.GUIDE_BROCHE_MM + P.GUIDE_JEU_BROCHE_MM) / 2
     Rs, k, alpha = rh + W, P.GUIDE_CONGE_MM, np.radians(P.GUIDE_DEPOUILLE_DEG)
@@ -1376,8 +1376,8 @@ def guide_reduction(pr, vc, fc, broches_c, journal=print, voisins_c=()):
     u = unitaire(pr["guide"]["axe_os"])
     K = np.mean([x["a"] for x in broches_c], 0)
     R = base(o, u)
-    aq = np.array([(x["a"] - K) @ R.T for x in broches_c])                 # broches dans le repère (o, e1, e2)
-    poly2 = enveloppe_2d(aq[:, 1:])                                        # barre : enveloppe convexe des broches
+    aq = np.array([(x["a"] - K) @ R.T for x in broches_c])                 # pins in the frame (o, e1, e2)
+    poly2 = enveloppe_2d(aq[:, 1:])                                        # bar: convex hull of the pins
     portee = float(np.max(np.linalg.norm(aq[:, 1:], axis=1))) + Rs + 20
     ech_os = echantillons(vc, fc[np.linalg.norm((vc[fc].mean(1) - K) @ R[1:].T, axis=1) < portee], P.GUIDE_PAS_MM)
     ech_l = [ech_os]
@@ -1387,18 +1387,18 @@ def guide_reduction(pr, vc, fc, broches_c, journal=print, voisins_c=()):
             ech_l.append(echantillons(vv, ff[m_], P.GUIDE_PAS_MM))
     ech = np.vstack(ech_l)
     q = (ech - K) @ R.T
-    sous_barre = dist_polygone(q[:, 1:], poly2) < Rs + P.REDUCTION_ECART_MM   # os et voisins à portée de la barre
+    sous_barre = dist_polygone(q[:, 1:], poly2) < Rs + P.REDUCTION_ECART_MM   # bone and neighbours within reach of the bar
     t_barre = float(q[sous_barre, 0].max())
     for x in broches_c:
         rel = ech_os - x["a"]
         t = rel @ o
         rho = np.linalg.norm(rel - np.outer(t, o), axis=1)
         if not (rho < Rs).any():
-            raise ValueError(f"broche {x.get('nom', '?')} hors de l'os après correction : guide de réduction impossible")
-        x["t_os"] = float(((x["a"] - K) @ o) + t[rho < Rs].max())       # hauteur (repère K, o) de l'os sous le manchon
+            raise ValueError(f"pin {x.get('nom', '?')} outside the bone after the correction: reduction guide impossible")
+        x["t_os"] = float(((x["a"] - K) @ o) + t[rho < Rs].max())       # height (frame K, o) of the bone under the sleeve
     t_b = t_barre + P.REDUCTION_ECART_MM
-    # zone de la plaque (option) : la barre passe au-dessus, à la distance minimale aux os voisins (la plaque se glisse
-    # de côté sous la barre, guide en place)
+    # plate zone (option): the bar passes above it, at the minimum distance from the neighbouring bones (the plate slides
+    # in from the side under the bar, with the guide in place)
     t_plaque = None
     if pr.get("plaque"):
         t_plaque = float(((boite_plaque(pr["plaque"])[1] - K) @ o).max())
@@ -1409,7 +1409,7 @@ def guide_reduction(pr, vc, fc, broches_c, journal=print, voisins_c=()):
     hi = np.array([t_top + 1, aq[:, 1].max() + Rs + 2, aq[:, 2].max() + Rs + 2])
     h = P.GUIDE_PAS_MM
     gr = Grille(K, R, lo - 2 * h - k, hi + 2 * h + k, h)
-    journal(f"[étape 7] guide de réduction : grille {gr.n[0]} × {gr.n[1]} × {gr.n[2]} ({np.prod(gr.n) / 1e6:.1f} M nœuds)…")
+    journal(f"[step 7] reduction guide: grid {gr.n[0]} × {gr.n[1]} × {gr.n[2]} ({np.prod(gr.n) / 1e6:.1f} M nodes)…")
     d, _ = distance_signee(gr, vc, fc, J + 1.5)
     yq = np.stack(np.meshgrid(gr.q[1], gr.q[2], indexing="ij"), -1).reshape(-1, 2)
     ds = dist_polygone(yq, poly2).reshape(gr.n[1], gr.n[2]).astype(np.float32)
@@ -1437,7 +1437,7 @@ def guide_reduction(pr, vc, fc, broches_c, journal=print, voisins_c=()):
     return pieces[0], geo
 
 
-# --------------------------------------------------------------------------- contrôles
+# --------------------------------------------------------------------------- checks
 def controles_coupe(pr, v, f, man_os, guide, moities, geo):
     J = geo["J"]
     gv, gf = depuis_manifold(guide)
@@ -1447,24 +1447,24 @@ def controles_coupe(pr, v, f, man_os, guide, moities, geo):
     tri = gv[gf]
     aires = 0.5 * np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
     appui = distance_exacte((v, f), tri.mean(1)) < J + 0.15
-    # pièces après la coupe des ponts (moitiés proximale et distale) ; ordre et liberté de retrait : chaque moitié le
-    # long de ses broches sans heurter l'os (lancer de rayons) ni l'autre moitié (balayage exact)
+    # parts after cutting the bridges (proximal and distal halves); order and freedom of removal: each half
+    # along its pins without hitting the bone (ray casting) or the other half (exact sweep)
     m_prox, m_dist = geo["pieces"]["proximal"], geo["pieces"]["distal"]
     vit_p, vit_d = -float(geo["fp"] @ geo["nsep"]), float(geo["fd"] @ geo["nsep"])
     premiere = geo["premiere"]
     retrait, appui_m = {}, {}
     dist_os = DistanceSurface(v, f, zone=(gv.min(0) - 6, gv.max(0) + 6))
-    for nom, m, r, axe in (("proximale", m_prox, geo["fp"], geo["u"]), ("distale", m_dist, geo["fd"], geo["vd"])):
+    for nom, m, r, axe in (("proximal", m_prox, geo["fp"], geo["u"]), ("distal", m_dist, geo["fd"], geo["vd"])):
         if m is None:
             continue
         mv, mf = depuis_manifold(m)
         touches, n = retrait_libre(poly, mv, r)
-        autre = m_dist if nom == "proximale" else m_prox
+        autre = m_dist if nom == "proximal" else m_prox
         heurt = balayage(m, autre, r) if nom == premiere and autre is not None else 0.0
         retrait[nom] = {"direction": [round(float(x), 4) for x in r], "points_testes": n, "points_bloques": touches,
                         "heurte_autre_moitie_mm3": round(heurt, 3), "libre": touches == 0 and heurt < FROTTEMENT_MM3}
-        # appui de la moitié seule (après la coupe des ponts, chaque moitié tient sur ses 2 broches) : surface au
-        # contact de l'os et couverture angulaire autour de l'os (une moitié posée sur une crête bascule)
+        # bearing of the half alone (after cutting the bridges, each half is held by its 2 pins): surface in
+        # contact with the bone and angular coverage around the bone (a half resting on a crest tilts)
         t_ = mv[mf]
         a_ = 0.5 * np.linalg.norm(np.cross(t_[:, 1] - t_[:, 0], t_[:, 2] - t_[:, 0]), axis=1)
         c_ = t_.mean(1)
@@ -1474,19 +1474,19 @@ def controles_coupe(pr, v, f, man_os, guide, moities, geo):
         ang = np.degrees(np.arctan2(q_ @ np.cross(axe, c0), q_ @ c0))
         appui_m[nom] = {"surface_mm2": round(float(a_[contact].sum()), 1),
                         "couverture_deg": round(float(np.percentile(ang, 98) - np.percentile(ang, 2)), 1) if len(q_) > 10 else 0.0}
-    # fentes : profondeur de lame (du haut de la tour à la charnière, ou à la corticale opposée en coupe complète),
-    # guidage, épaisseur de matière entre deux fentes
+    # slots: blade depth (from the top of the tower to the hinge, or to the opposite cortex for a complete cut),
+    # guidance, thickness of material between two slots
     fentes = []
     for i, t in enumerate(geo["tours"]):
         kh = abs(unitaire(pr["charniere"]["direction"]) @ t["hh"])
         fentes.append({
-            "plan": i + 1, "role": "séparation" if t["separation"] else "coupe",
+            "plan": i + 1, "role": "separation" if t["separation"] else "cut",
             "largeur_mm": round(t["fente"]["largeur"], 3), "longueur_mm": round(t["fente"]["longueur"], 2),
             "guidage_mm": round(t["h_top"] - t["sec"]["hmax"] - J, 2),
             "inclinaison_max_lame_deg": round(float(np.degrees(np.arctan(P.GUIDE_JEU_FENTE_MM / (t["h_top"] - t["sec"]["hmax"] - J)))), 2),
             "profondeur": t["profondeur"],
-            "arret_lame": "corticale opposée (traversée)" if t["profondeur"] == "complete" else "charnière",
-            "profondeur_lame_mm": round(t["h_top"] - t["h_stop"], 1),       # du haut de la tour à l'arrêt de la lame
+            "arret_lame": "opposite cortex (cut through)" if t["profondeur"] == "complete" else "hinge",
+            "profondeur_lame_mm": round(t["h_top"] - t["h_stop"], 1),       # from the top of the tower to the stop of the blade
             "fente_parallele_charniere": bool(t["alignee_charniere"]),
             "charniere_parallele_a_la_fente_deg": round(float(np.degrees(np.arcsin(min(1.0, kh)))), 2),
             "chanfrein_entree_mm": round(geo["chanfrein"], 2),
@@ -1497,7 +1497,7 @@ def controles_coupe(pr, v, f, man_os, guide, moities, geo):
         hmax = max(t1["sec"]["hmax"], t2["sec"]["hmax"])
         ang = np.radians(angle_deg(t1["n"], t2["n"]))
         epaisseur_coin = round(float(2 * hmax * np.tan(ang / 2) - geo["ws"]), 2)
-    # broches : écart aux plans de coupe, aux extrémités de l'os, angle entre la proximale et la distale
+    # pins: distance to the cutting planes, to the ends of the bone, angle between the proximal and distal ones
     br = []
     s_u = (v - geo["K"]) @ geo["u"]
     s_v = (v - geo["K"]) @ geo["vd"]
@@ -1508,11 +1508,11 @@ def controles_coupe(pr, v, f, man_os, guide, moities, geo):
         croise = any(np.sign((seg[0] - p) @ n) != np.sign((seg[1] - p) @ n) for p, n in geo["plans"])
         bout = float((x["a"] - geo["K"]) @ geo["u"] - s_u.min()) if x["fragment"] == "proximal" \
             else float(s_v.max() - (x["a"] - geo["K"]) @ geo["vd"])
-        # manchon présent dans le guide final : matière dans la couronne du manchon, au-dessus de la coque
+        # sleeve present in the final guide: material in the ring of the sleeve, above the shell
         t0_m, t1_m = x["t_os"] + geo["J"] + geo["E"], x["t_haut"] - 0.5
         couronne = cylindre_m(x["a"], o, t0_m, t1_m, geo["Rs"] - 0.3, 48) - cylindre_m(x["a"], o, t0_m - 1, t1_m + 1, geo["rh"] + 0.3, 48)
         plein_m = float((guide ^ couronne).volume()) / max(couronne.volume(), 1e-9) if t1_m > t0_m + 0.5 else 1.0
-        # lame contre broche : la broche (de sa pointe au haut de son manchon) doit rester hors du trajet de la lame
+        # blade against pin: the pin (from its tip to the top of its sleeve) must stay outside the path of the blade
         trajet = x["a"] + np.linspace(x["t_sortie"] - 5.0, x["t_haut"], 120)[:, None] * o
         d_fente = min(float(dist_boite(trajet, *t["boite_fente"]).min()) for t in geo["tours"]) - geo["rh"]
         br.append({"nom": x["nom"], "fragment": x["fragment"], "point_axe": [round(float(c), 3) for c in x["a"]],
@@ -1524,13 +1524,13 @@ def controles_coupe(pr, v, f, man_os, guide, moities, geo):
                    "trop_pres_articulation": bout < P.DISTANCE_MIN_ARTICULATION_MM,
                    "distance_trajet_lame_mm": round(d_fente, 2), "manchon_plein": round(plein_m, 3),
                    "hauteur_manchon_mm": round(float(x["t_haut"] - x["t_os"]), 1),
-                   # forage : la broche entre par le haut du manchon ; sa pointe doit dépasser la corticale opposée de
-                   # POINTE_BROCHE_MM (prise bicorticale), au plus POINTE_BROCHE_MAX_MM (os voisins contrôlés jusque-là)
+                   # drilling: the pin enters through the top of the sleeve; its tip must go beyond the opposite cortex by
+                   # POINTE_BROCHE_MM (bicortical hold), at most POINTE_BROCHE_MAX_MM (neighbouring bones checked up to there)
                    "os_traverse_mm": round(float(x["t_os"] - x["t_sortie"]), 1),
                    "profondeur_forage_mm": round(float(x["t_haut"] - x["t_sortie"] + POINTE_BROCHE_MM), 1),
                    "profondeur_forage_max_mm": round(float(x["t_haut"] - x["t_sortie"] + POINTE_BROCHE_MAX_MM), 1),
-                   # le manchon guide la broche sur sa longueur, du haut jusqu'à l'os (jeu diamétral jb) : basculement
-                   # maximal, et écart de la pointe qui en résulte à la corticale opposée
+                   # the sleeve guides the pin over its length, from the top to the bone (diametral clearance jb): maximum
+                   # tilt, and resulting deviation of the tip at the opposite cortex
                    "guidage_angulaire_deg": round(float(np.degrees(np.arctan(P.GUIDE_JEU_BROCHE_MM / max(x["t_haut"] - x["t_os"] - geo["J"], 1.0)))), 2),
                    "ecart_pointe_max_mm": round(float(P.GUIDE_JEU_BROCHE_MM / max(x["t_haut"] - x["t_os"] - geo["J"], 1.0)
                                                       * (x["t_haut"] - x["t_sortie"] + POINTE_BROCHE_MM) / 2), 2)})
@@ -1543,8 +1543,8 @@ def controles_coupe(pr, v, f, man_os, guide, moities, geo):
         "surface_appui_mm2": round(float(aires[appui].sum()), 1),
         "pieces_ecartees_mm3": geo["ecartees"],
         "moities_apres_coupe_des_ponts": geo["n_morceaux"], "pieces_attendues": 2,
-        "ordre_retrait": [premiere, "proximale" if premiere == "distale" else "distale"],
-        "vitesse_separation": {"proximale": round(vit_p, 4), "distale": round(vit_d, 4)},
+        "ordre_retrait": [premiere, "proximal" if premiere == "distal" else "distal"],
+        "vitesse_separation": {"proximal": round(vit_p, 4), "distal": round(vit_d, 4)},
         "retrait": retrait, "appui_moities": appui_m, "fentes": fentes, "epaisseur_entre_fentes_mm": epaisseur_coin,
         "bras_ajoutes": geo["bras"], "manchons_isoles": geo["manchons_isoles"], "ilots_coque_ecartes_mm3": geo["ilots"],
         "broches": br,
@@ -1557,14 +1557,14 @@ def controles_coupe(pr, v, f, man_os, guide, moities, geo):
 
 
 def balayage(mobile, fixe, direction, longueur=30.0):
-    """Volume (mm³) de la plus grande intersection de la pièce `mobile`, glissée le long de `direction` (0,25 à 30 mm),
-    avec la pièce `fixe` : 0 si elle sort (ou entre) sans la heurter."""
+    """Volume (mm³) of the largest intersection of the part `mobile`, slid along `direction` (0.25 to 30 mm),
+    with the part `fixe`: 0 if it comes out (or goes in) without hitting it."""
     d_ = unitaire(direction)
     return max(float((mobile.translate(tuple(s * d_)) ^ fixe).volume()) for s in (0.25, 0.5, 1, 2, 4, 8, 16, longueur))
 
 
 def controles_voisins(guide, geo, voisins, cart):
-    """Guide de coupe et broches contre les os voisins et le cartilage, fibula (ou ulna) à ostéotomiser."""
+    """Cutting guide and pins against the neighbouring bones and the cartilage, fibula (or ulna) to osteotomise."""
     gv, gf = depuis_manifold(guide)
     lo, hi = gv.min(0) - 10, gv.max(0) + 10
     rp, Rs = P.GUIDE_BROCHE_MM / 2, geo["Rs"]
@@ -1590,8 +1590,8 @@ def controles_voisins(guide, geo, voisins, cart):
     for x in geo["broches"]:
         o = -x["d"]
         pointe, entree, haut = (x["a"] + t_ * o for t_ in (x["t_sortie"] - 5.0, x["t_os"], x["t_haut"]))
-        seg_b = pointe + np.linspace(0, 1, 80)[:, None] * (entree - pointe)        # broche dans l'os (et sa pointe)
-        seg_m = entree + np.linspace(0, 1, 40)[:, None] * (haut - entree)          # manchon du guide
+        seg_b = pointe + np.linspace(0, 1, 80)[:, None] * (entree - pointe)        # pin in the bone (and its tip)
+        seg_m = entree + np.linspace(0, 1, 40)[:, None] * (haut - entree)          # sleeve of the guide
         r = {}
         for nom, ds in dist_v.items():
             r[nom] = {"axe_broche_mm": round(float(ds(seg_b).min()), 2), "axe_manchon_mm": round(float(ds(seg_m).min()), 2)}
@@ -1599,7 +1599,7 @@ def controles_voisins(guide, geo, voisins, cart):
             r["cartilage"] = {"axe_broche_mm": round(float(arbre_c.query(seg_b)[0].min()), 2),
                               "axe_manchon_mm": round(float(arbre_c.query(seg_m)[0].min()), 2)}
         out["broches"][x["nom"]] = r
-    # fibula (ou ulna) coupée par un plan de coupe près de l'ostéotomie : à ostéotomiser (sinon elle bloque la correction)
+    # fibula (or ulna) crossed by a cutting plane close to the osteotomy: to be osteotomised (otherwise it blocks the correction)
     for nom, vv, ff in voisins:
         if nom not in OS_A_OSTEOTOMISER:
             continue
@@ -1642,48 +1642,48 @@ def controles_reduction(red, vc, fc, broches_c, geo, man_c=None, voisins_c=()):
     }
 
 
-# --------------------------------------------------------------------------- mode opératoire
-POINTE_BROCHE_MM = 3.0       # dépassement visé de la pointe au-delà de la corticale opposée (prise bicorticale)
-POINTE_BROCHE_MAX_MM = 5.0   # au plus : la planification contrôle les os voisins jusqu'à 5 mm (+ 3 mm de sécurité)
+# --------------------------------------------------------------------------- operating procedure
+POINTE_BROCHE_MM = 3.0       # target protrusion of the tip beyond the opposite cortex (bicortical hold)
+POINTE_BROCHE_MAX_MM = 5.0   # at most: the planning checks the neighbouring bones up to 5 mm (+ 3 mm of safety)
 
 
 def lignes_broches(cc, ordre=("proximal", "distal"), garder_hors_os=None):
-    """Gestes de pose des broches à travers le guide de coupe : profondeur à enfoncer mesurée depuis le haut du manchon
-    (la broche est marquée avant de forer), os traversé, guidage du manchon ; longueur à laisser hors de l'os pour le
-    guide de réduction."""
+    """Actions to place the pins through the cutting guide: depth to insert, measured from the top of the sleeve
+    (the pin is marked before drilling), bone crossed, guidance of the sleeve; length to leave outside the bone for the
+    reduction guide."""
     lignes = []
     j = 0
     for fr_ in ordre:
         for b in [x for x in cc["broches"] if x["fragment"] == fr_]:
             lignes.append(
-                f"{'Puis forer' if j else 'Forer d’abord'} la broche {fr_}e {b['nom']} (Ø {_fr(P.GUIDE_BROCHE_MM, 1)} mm, au moteur, "
-                f"vitesse lente) à travers son manchon : la marquer à {_fr(b['profondeur_forage_mm'])} mm de la pointe et "
-                f"l'enfoncer jusqu'à ce que la marque arrive au haut du manchon. Elle traverse {_fr(b['os_traverse_mm'])} mm "
-                f"d'os et sa pointe dépasse la corticale opposée de {_fr(POINTE_BROCHE_MM, 0)} mm (au plus "
-                f"{_fr(b['profondeur_forage_max_mm'])} mm depuis le haut du manchon). Le manchon la guide à "
-                f"± {_fr(b['guidage_angulaire_deg'], 1)}° près.")
+                f"{'Then drill' if j else 'First drill'} the {fr_} pin {b['nom']} (Ø {_fr(P.GUIDE_BROCHE_MM, 1)} mm, power drill, "
+                f"low speed) through its sleeve: mark it at {_fr(b['profondeur_forage_mm'])} mm from the tip and "
+                f"push it in until the mark reaches the top of the sleeve. It crosses {_fr(b['os_traverse_mm'])} mm "
+                f"of bone and its tip goes {_fr(POINTE_BROCHE_MM, 0)} mm beyond the opposite cortex (at most "
+                f"{_fr(b['profondeur_forage_max_mm'])} mm from the top of the sleeve). The sleeve guides it to "
+                f"within ± {_fr(b['guidage_angulaire_deg'], 1)}°.")
             if j == 0:
-                lignes.append("Avant de forer la broche suivante, vérifier que le guide est toujours bien assis : avec une "
-                              "seule broche, il peut encore tourner autour d'elle.")
+                lignes.append("Before drilling the next pin, check that the guide is still well seated: with a "
+                              "single pin, it can still rotate around it.")
             j += 1
     if garder_hors_os:
-        lignes.append(f"Laisser au moins {_fr(garder_hors_os, 0)} mm de chaque broche hors de l'os (le guide de réduction "
-                      "s'y enfilera) ; couper l'excédent à la pince coupe-broche.")
+        lignes.append(f"Leave at least {_fr(garder_hors_os, 0)} mm of each pin outside the bone (the reduction guide "
+                      "will slide onto it); cut the excess with a pin cutter.")
     return lignes
 
 
 def _fr(x, d=1):
-    """Nombre à la française (virgule décimale) pour les textes destinés au chirurgien."""
-    return f"{float(x):.{d}f}".replace(".", ",")
+    """Number with a decimal point, for the texts meant for the surgeon."""
+    return f"{float(x):.{d}f}"
 
 
 def controle_vis_plaque(pr, broches, T):
-    """Vis de la plaque du chirurgien (option de la prescription, vis_plaque) contre les broches de réduction du guide
-    construit. Les vis sont perpendiculaires à la plaque, donc à l'os, à des distances connues du trait, le long de l'os
-    corrigé. Une broche occupe, le long de l'os, l'intervalle compris entre son entrée et sa sortie de l'os (broches
-    distales ramenées dans la configuration corrigée par T). Garder cet intervalle à au moins marge_mm de chaque vis
-    protège la broche (et son trou, une fois retirée) où que soit posée la plaque autour de l'os, y compris exactement
-    sur le guide de réduction. Renvoie None sans vis dans la prescription."""
+    """Screws of the surgeon's plate (option of the prescription, vis_plaque) against the reduction pins of the guide
+    built. The screws are perpendicular to the plate, hence to the bone, at known distances from the cut, along the
+    corrected bone. A pin occupies, along the bone, the interval between its entry and its exit from the bone (distal
+    pins brought back to the corrected configuration by T). Keeping this interval at least marge_mm away from each screw
+    protects the pin (and its hole, once removed) wherever the plate is placed around the bone, including exactly
+    over the reduction guide. Returns None without screws in the prescription."""
     vp = pr.get("vis_plaque")
     if not vp or not vp.get("distances_coupe_mm"):
         return None
@@ -1706,8 +1706,8 @@ def controle_vis_plaque(pr, broches, T):
 
 
 def protocole(pr, cc, cv=None, cr=None, plaque=None, vis=None):
-    """Mode opératoire du chirurgien. cc : contrôles du guide de coupe ; cv : os voisins ; cr : contrôles du guide de
-    réduction (None s'il n'a pas pu être construit)."""
+    """Operating procedure of the surgeon. cc: checks of the cutting guide; cv: neighbouring bones; cr: checks of the
+    reduction guide (None if it could not be built)."""
     st = pr["strategie"]
     kind = st["type_coin"]
     if kind == "section":
@@ -1718,136 +1718,136 @@ def protocole(pr, cc, cv=None, cr=None, plaque=None, vis=None):
     abord = st.get("abord")
     tous = [x["nom"] for x in cc["broches"]]
     n_tot = len(tous)
-    liste_broches = ", ".join(tous[:-1]) + " et " + tous[-1] if n_tot > 1 else (tous[0] if tous else "")
+    liste_broches = ", ".join(tous[:-1]) + " and " + tous[-1] if n_tot > 1 else (tous[0] if tous else "")
 
     lignes = []
     if abord:
-        lignes.append(f"Abord {abord} : exposer la face d'appui de l'os sur toute la longueur du guide de coupe.")
+        lignes.append(f"{abord[:1].upper() + abord[1:]} approach: expose the bearing face of the bone over the whole length of the cutting guide.")
     elif st.get("abord_non_usuel"):
-        lignes.append("Abord NON USUEL (face du coin hors des abords habituels) : exposer la face d'appui indiquée ; "
-                      "écarter ou ostéotomiser l'os voisin éventuel, protéger les structures de ce côté.")
+        lignes.append("UNUSUAL approach (wedge face outside the usual approaches): expose the bearing face shown; "
+                      "retract or osteotomise the neighbouring bone if any, protect the structures on this side.")
     else:
-        lignes.append("Abord : exposer la face d'appui de l'os sur toute la longueur du guide de coupe.")
-    lignes.append("Dégager les tissus mous (périoste compris) sur la zone d'appui : le guide est moulé sur l'os nu du "
-                  f"scanner, au jeu de {_fr(P.GUIDE_JEU_MM, 1)} mm près ; des tissus sous la coque l'empêcheraient de s'asseoir.")
-    lignes.append("Poser le guide de coupe : il ne s'emboîte que dans une seule position. Appuyer sur chaque moitié : il "
-                  "ne doit ni basculer ni tourner autour de l'os.")
+        lignes.append("Approach: expose the bearing face of the bone over the whole length of the cutting guide.")
+    lignes.append("Clear the soft tissues (periosteum included) over the bearing area: the guide is moulded on the bare bone of the "
+                  f"CT scan, with a {_fr(P.GUIDE_JEU_MM, 1)} mm clearance; tissue under the shell would prevent it from seating.")
+    lignes.append("Fit the cutting guide: it fits in one position only. Press on each half: it "
+                  "must neither rock nor rotate around the bone.")
     lignes += lignes_broches(cc, garder_hors_os=(cr or {}).get("longueur_broche_hors_os_min_mm"))
     for i, x in enumerate(fentes):
-        nom_f = f"la fente {i + 1}" if len(fentes) > 1 else "la fente"
+        nom_f = f"slot {i + 1}" if len(fentes) > 1 else "the slot"
         D = _fr(x["profondeur_lame_mm"], 1)
         if x["profondeur"] == "complete":
-            lignes.append(f"Couper par {nom_f} sur toute l'épaisseur de l'os (la lame traverse la corticale opposée à {D} mm "
-                          "du haut de la tour) ; protéger les tissus mous de l'autre côté de l'os (écarteur de Hohmann).")
+            lignes.append(f"Cut through {nom_f} over the whole thickness of the bone (the blade crosses the opposite cortex at {D} mm "
+                          "from the top of the tower); protect the soft tissues on the other side of the bone (Hohmann retractor).")
         elif st.get("osteotomie_complete") and len(fentes) > 1:
-            # ostéotomie complète (dérotation) : la fente 1 a déjà traversé l'os ; celle-ci s'arrête au sommet du coin
-            lignes.append(f"Couper par {nom_f} jusqu'au sommet du coin, à {D} mm du haut de la tour (repérer cette "
-                          "profondeur sur la lame) : la lame y rejoint le trait de la fente 1 et le coin osseux se détache.")
+            # complete osteotomy (derotation): slot 1 has already gone through the bone; this one stops at the apex of the wedge
+            lignes.append(f"Cut through {nom_f} down to the apex of the wedge, at {D} mm from the top of the tower (mark this "
+                          "depth on the blade): the blade meets the cut of slot 1 there and the bone wedge comes loose.")
         else:
-            lignes.append(f"Couper par {nom_f} jusqu'à la charnière, à {D} mm du haut de la tour (repérer cette profondeur "
-                          "sur la lame) : la corticale opposée est conservée.")
-    lignes.append(f"Couper les 2 ponts (aux deux bouts de {'la fente 1' if len(fentes) > 1 else 'la fente'}) au ras des "
-                  "moitiés, à la pince coupe-broche.")
-    lignes.append(f"Retirer la moitié {p1} en la faisant glisser le long de ses broches, puis la moitié {p2}"
-                  + (" ; retirer le coin osseux." if kind == "fermeture" else "."))
+            lignes.append(f"Cut through {nom_f} down to the hinge, at {D} mm from the top of the tower (mark this depth "
+                          "on the blade): the opposite cortex is kept.")
+    lignes.append(f"Cut the 2 bridges (at both ends of {'slot 1' if len(fentes) > 1 else 'the slot'}) flush with the "
+                  "halves, with a pin cutter.")
+    lignes.append(f"Remove the {p1} half by sliding it along its pins, then the {p2} half"
+                  + ("; remove the bone wedge." if kind == "fermeture" else "."))
     for nom in (cv or {}).get("a_osteotomiser") or (["fibula"] if (cv or {}).get("fibula_a_osteotomiser") else []):
         quoi, coupe, abord_v = OS_A_OSTEOTOMISER[nom]
-        if nom == "ulna":                 # l'ulna a son propre guide (2e os), choix de Dorian du 25/11/2026
-            lignes.append(f"Couper {quoi} avec son propre guide (2e os : onglet CORA, étape 14), par {abord_v}, les broches "
-                          f"du radius laissées en place ; sans ce guide, l'ostéotomiser au niveau de la coupe {coupe}. "
-                          "Intacte, elle empêcherait la correction.")
+        if nom == "ulna":                 # the ulna has its own guide (2nd bone), choice of the team on 25/11/2026
+            lignes.append(f"Cut {quoi} with its own guide (2nd bone: CORA tab, step 14), through {abord_v}, with the pins "
+                          f"of the radius left in place; without this guide, osteotomise it at the level of the {coupe} cut. "
+                          "Left intact, it would prevent the correction.")
             continue
-        lignes.append(f"Ostéotomiser {quoi} au niveau de la coupe {coupe} (ostéotome ou scie, par {abord_v}) : "
-                      "intacte, elle empêcherait la correction.")
-    geste = "Fermer le coin jusqu'au contact des surfaces coupées" if kind == "fermeture" else "Ouvrir le coin"
+        lignes.append(f"Osteotomise {quoi} at the level of the {coupe} cut (osteotome or saw, through {abord_v}): "
+                      "left intact, it would prevent the correction.")
+    geste = "Close the wedge until the cut surfaces touch" if kind == "fermeture" else "Open the wedge"
     if abs(derot) >= 1:
-        geste += f" et faire tourner le fragment distal de {_fr(derot)}° autour de son axe (dérotation)"
+        geste += f" and rotate the distal fragment by {_fr(derot)}° around its axis (derotation)"
     if st.get("regle_paley") == 2:
-        geste += (f", en laissant le fragment distal glisser de {_fr(st.get('translation_osteotomie_mm') or 0)} mm le long de "
-                  "la coupe (règle 2 de Paley : coupe hors du CORA, cette translation réaligne les axes)")
+        geste += (f", letting the distal fragment slide by {_fr(st.get('translation_osteotomie_mm') or 0)} mm along "
+                  "the cut (Paley rule 2: cut away from the CORA, this translation realigns the axes)")
     elif st.get("regle_paley") == 3:
         dec = (pr.get("prevision") or {}).get("translation_residuelle_mm") or 0
-        geste += (f", sans translation (règle 3 de Paley : coupe hors du CORA, rotation autour de la charnière ; les axes "
-                  f"restent parallèles, décalés de {_fr(dec)} mm, décalage accepté par le chirurgien)")
+        geste += (f", without translation (Paley rule 3: cut away from the CORA, rotation around the hinge; the axes "
+                  f"stay parallel, offset by {_fr(dec)} mm, an offset accepted by the surgeon)")
     ouv = (pr.get("coin") or {}).get("largeur_base_mm")
     if kind == "ouverture" and ouv:
-        cote_ouv = f"la corticale {abord}e" if abord in ("médial", "latéral", "crânial", "caudal") else "la corticale d'entrée de la lame"
-        geste += (f", jusqu'à {_fr(ouv)} mm d'écart entre les deux faces coupées sur {cote_ouv} (côté de l'entrée de la "
-                  "lame ; jauge ou pied à coulisse)")
-    lignes.append(geste + f", jusqu'à ce que les {n_tot} broches soient parallèles.")
+        cote_ouv = f"the {abord} cortex" if abord in ("medial", "lateral", "cranial", "caudal") else "the cortex where the blade enters"
+        geste += (f", up to a gap of {_fr(ouv)} mm between the two cut faces on {cote_ouv} (side where the blade "
+                  "enters; gauge or calliper)")
+    lignes.append(geste + f", until the {n_tot} pins are parallel.")
     if cr is not None:
-        lignes.append(f"Enfiler le guide de réduction sur les {n_tot} broches jusqu'au contact de ses manchons avec l'os : il "
-                      "tient les fragments dans la position planifiée (angle, torsion et translation). Deux broches par "
-                      "fragment empêchent chaque fragment de tourner autour de ses broches ; seul le glissement le long des "
-                      "broches reste libre : garder le guide pressé contre les deux fragments jusqu'à la fixation.")
+        lignes.append(f"Slide the reduction guide onto the {n_tot} pins until its sleeves touch the bone: it "
+                      "holds the fragments in the planned position (angle, torsion and translation). Two pins per "
+                      "fragment prevent each fragment from rotating around its pins; only the sliding along the "
+                      "pins remains free: keep the guide pressed against both fragments until the fixation.")
     if kind == "ouverture":
-        lignes.append("Combler l'ouverture (greffe) selon l'habitude du chirurgien.")
-    l_vis = []                                   # vis de la plaque : dit juste avant la pose de la plaque
+        lignes.append("Fill the opening (graft) according to the surgeon's practice.")
+    l_vis = []                                   # screws of the plate: said just before the plate is placed
     if vis and vis.get("libre"):
-        dv = " ; ".join(_fr(x) for x in vis["distances_coupe_mm"])
-        l_vis.append(f"Vis de la plaque ({vis['par_fragment']} de chaque côté du trait, à {dv} mm) : les broches et leurs "
-                      f"trous passent entre les vis, avec au moins {_fr(vis['degagement_min_mm'])} mm d'os. Centrer la plaque "
-                      f"sur le trait comme prévu : décalée de plus de {_fr(vis['degagement_min_mm'])} mm le long de l'os, une vis "
-                      "toucherait une broche (augmenter la marge mv pour plus de tolérance). "
-                      "Si la plaque recouvre des broches (posée sur la même face que le guide de réduction), les retirer après "
-                      "la fixation provisoire : aucune vis ne tombera dans leur trou.")
+        dv = ", ".join(_fr(x) for x in vis["distances_coupe_mm"])
+        l_vis.append(f"Plate screws ({vis['par_fragment']} on each side of the cut, at {dv} mm): the pins and their "
+                      f"holes pass between the screws, with at least {_fr(vis['degagement_min_mm'])} mm of bone. Centre the plate "
+                      f"on the cut as planned: if it is shifted by more than {_fr(vis['degagement_min_mm'])} mm along the bone, a screw "
+                      "would touch a pin (increase the margin mv for more tolerance). "
+                      "If the plate covers pins (placed on the same face as the reduction guide), remove them after "
+                      "the provisional fixation: no screw will fall into their hole.")
     elif vis:
-        l_vis.append("Vis de la plaque : au moins une broche est sur le trajet d'une vis prévue. Retirer cette broche avant "
-                      "de forer le trou de cette vis (fixation provisoire en place), ou décaler la plaque.")
+        l_vis.append("Plate screws: at least one pin is in the path of a planned screw. Remove this pin before "
+                      "drilling the hole of this screw (provisional fixation in place), or shift the plate.")
     if cr is not None and plaque and plaque.get("libre"):
         lignes += l_vis
-        lignes.append(f"Zone de la plaque laissée libre ({_fr(plaque['longueur_mm'], 0)} × {_fr(plaque['largeur_mm'], 0)} mm sur la "
-                      f"face d'appui, centrée sur le trait) : glisser la plaque de côté sous la barre du guide de réduction "
-                      f"(barre à {_fr(plaque['barre_au_dessus_de_la_zone_mm'])} mm au-dessus de la zone), la plaquer contre "
-                      "l'os et la visser, guide de réduction en place.")
-        lignes.append(f"Retirer ensuite le guide de réduction, puis les broches {liste_broches}.")
+        lignes.append(f"Plate zone kept free ({_fr(plaque['longueur_mm'], 0)} × {_fr(plaque['largeur_mm'], 0)} mm on the "
+                      f"bearing face, centred on the cut): slide the plate sideways under the bar of the reduction guide "
+                      f"(bar {_fr(plaque['barre_au_dessus_de_la_zone_mm'])} mm above the zone), press it against "
+                      "the bone and screw it, with the reduction guide in place.")
+        lignes.append(f"Then remove the reduction guide, then pins {liste_broches}.")
         return lignes
     if cr is not None:
-        lignes.append("Tenir la réduction pour poser la plaque : une ou deux broches provisoires (Ø 1,2 à 1,6 mm) croisées à "
-                      "travers le trait, à l'écart de la future plaque, ou une pince de réduction à pointes. Retirer alors "
-                      "le guide de réduction, qui gênerait la plaque.")
+        lignes.append("Hold the reduction to apply the plate: one or two provisional pins (Ø 1.2 to 1.6 mm) crossed "
+                      "through the cut, away from the future plate, or pointed reduction forceps. Then remove "
+                      "the reduction guide, which would be in the way of the plate.")
     else:
-        lignes.append("Tenir la réduction (broches parallèles) avec une ou deux broches provisoires croisées à travers le "
-                      "trait, ou une pince de réduction à pointes.")
+        lignes.append("Hold the reduction (pins parallel) with one or two provisional pins crossed through the "
+                      "cut, or pointed reduction forceps.")
     lignes += l_vis
-    lignes.append(f"Poser et visser la plaque ; retirer ensuite les broches provisoires et les broches {liste_broches}.")
+    lignes.append(f"Apply and screw the plate; then remove the provisional pins and pins {liste_broches}.")
     return lignes
 
 
-# --------------------------------------------------------------------------- aperçu
+# --------------------------------------------------------------------------- preview
 def protocole_section(pr, cc):
-    """Mode opératoire du guide d'un 2e os (ulna) : ostéotomie simple, un trait complet ; son bout distal suit le
-    fragment distal du 1er os (radius), tenu par le guide de réduction du radius."""
+    """Operating procedure of the guide of a 2nd bone (ulna): simple osteotomy, one complete cut; its distal end follows
+    the distal fragment of the 1st bone (radius), held by the reduction guide of the radius."""
     st = pr["strategie"]
     premier = (pr.get("premier_os") or {}).get("os", "radius")
     x = cc["fentes"][0]
     p1, p2 = cc["ordre_retrait"]
     return [
-        f"Ordre : après la coupe du {premier} et le retrait de son guide de coupe ; les broches du {premier} restent en "
-        "place (elles serviront au guide de réduction du radius). Le guide de l'ulna les évite.",
-        f"Abord {st.get('abord') or 'caudo-latéral'} de l'ulna : exposer sa face d'appui sur toute la longueur du guide.",
-        "Dégager les tissus mous (périoste compris) sur la zone d'appui de l'ulna, puis poser son guide : il ne s'emboîte "
-        "que dans une seule position ; appuyer sur chaque moitié, il ne doit ni basculer ni tourner.",
+        f"Order: after the cut of the {premier} and the removal of its cutting guide; the pins of the {premier} stay in "
+        "place (they will be used for the reduction guide of the radius). The guide of the ulna avoids them.",
+        f"{(st.get('abord') or 'caudolateral').capitalize()} approach to the ulna: expose its bearing face over the whole length of the guide.",
+        "Clear the soft tissues (periosteum included) over the bearing area of the ulna, then fit its guide: it fits "
+        "in one position only; press on each half, it must neither rock nor rotate.",
         *lignes_broches(cc),
-        f"Couper par la fente sur toute l'épaisseur de l'ulna (la lame traverse la corticale opposée à "
-        f"{_fr(x['profondeur_lame_mm'], 1)} mm du haut de la tour) ; la lame sort du côté du {premier} : protéger "
-        "l'espace entre les deux os (écarteur).",
-        "Couper les 2 ponts au ras des moitiés, à la pince coupe-broche.",
-        f"Retirer la moitié {p1} en la faisant glisser le long de ses broches, puis la moitié {p2} ; retirer les broches de l'ulna.",
-        f"Corriger le {premier} (son guide de réduction) : le bout distal de l'ulna suit le fragment distal du {premier}. "
-        f"Les deux bouts de l'ulna ne se font plus face (écart prévu ≈ {_fr((pr.get('prevision') or {}).get('ecart_bouts_ulna_mm', 0), 0)} mm) : "
-        "c'est attendu, l'ulna n'est pas fixée.",
+        f"Cut through the slot over the whole thickness of the ulna (the blade crosses the opposite cortex at "
+        f"{_fr(x['profondeur_lame_mm'], 1)} mm from the top of the tower); the blade comes out on the side of the {premier}: protect "
+        "the space between the two bones (retractor).",
+        "Cut the 2 bridges flush with the halves, with a pin cutter.",
+        f"Remove the {p1} half by sliding it along its pins, then the {p2} half; remove the pins of the ulna.",
+        f"Correct the {premier} (its reduction guide): the distal end of the ulna follows the distal fragment of the {premier}. "
+        f"The two ends of the ulna no longer face each other (planned gap ≈ {_fr((pr.get('prevision') or {}).get('ecart_bouts_ulna_mm', 0), 0)} mm): "
+        "this is expected, the ulna is not fixed.",
     ]
 
 
 def apercu(chemin, v, f, moities, ponts, vc, fc, red, broches, broches_c, geo, voisins=(), voisins_c=()):
-    """guide.png : trois vues (guide de coupe de face et de profil, puis os corrigé avec le guide de réduction), rendues
-    par le moteur numpy de rendu_apercu.py (ni VTK ni pyvista : application autonome plus légère)."""
+    """guide.png: three views (cutting guide from the front and the side, then corrected bone with the reduction guide),
+    rendered by the numpy engine of rendu_apercu.py (neither VTK nor pyvista: lighter standalone application)."""
     import rendu_apercu as R
     u, fp = geo["u"], geo["face"]
     side = np.cross(u, fp)
 
-    def boite(vv):                              # coins de la boîte englobante (+ 6 mm) : cadrage de chaque vue
+    def boite(vv):                              # corners of the bounding box (+ 6 mm): framing of each view
         lo, hi = vv.min(0) - 6, vv.max(0) + 6
         return np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
 
@@ -1857,7 +1857,7 @@ def apercu(chemin, v, f, moities, ponts, vc, fc, red, broches, broches_c, geo, v
     def broche(x, centre, hauteur):
         return (*R.cylindre(centre, -x["d"], 0.8, hauteur), "#9aa0a6")
 
-    # 2e os sans guide de réduction (ulna) : après correction, l'os et le 1er os corrigés (le bout distal suit le 1er os)
+    # 2nd bone without a reduction guide (ulna): after the correction, the bone and the 1st bone corrected (the distal end follows the 1st bone)
     sans_red = red is None and vc is not None and geo.get("sans_reduction")
     avant = [(v, f, "#e8dcc4")] + [(vv, ff, "#cfcac2") for _n, vv, ff in voisins]
     avant += [(*depuis_manifold(m_), c_) for m_, c_ in zip(moities, ("#2f6db5", "#2aa198")) if m_ is not None]
@@ -1873,18 +1873,18 @@ def apercu(chemin, v, f, moities, ponts, vc, fc, red, broches, broches_c, geo, v
             apres += [broche(x, x["a"] - x["d"] * 15, 60) for x in broches_c]
     b_coupe = cadre(*moities)
     b_apres = cadre(red) if red is not None else (boite(np.asarray(vc, float)) if sans_red else None)
-    panneaux = [("Guide de coupe : vue de la face d'appui", R.image(avant, R.vue(fp, -u), 580, 680, b_coupe)),
-                ("Guide de coupe : vue de profil", R.image(avant, R.vue(side + 0.25 * fp, -u), 580, 680, b_coupe)),
-                ("Après correction : l'os suit le 1er os" if sans_red else "Après correction : guide de réduction",
+    panneaux = [("Cutting guide: view of the bearing face", R.image(avant, R.vue(fp, -u), 580, 680, b_coupe)),
+                ("Cutting guide: side view", R.image(avant, R.vue(side + 0.25 * fp, -u), 580, 680, b_coupe)),
+                ("After correction: the bone follows the 1st bone" if sans_red else "After correction: reduction guide",
                  R.image(apres, R.vue(fp + 0.6 * side, -u), 580, 680, b_apres))]
     R.assembler(chemin, panneaux, largeur_px=1800, hauteur_px=760)
 
 
-# --------------------------------------------------------------------------- dimensions du guide générique
+# --------------------------------------------------------------------------- dimensions of the generic guide
 def dimensions_guide(pr, geo, cc, guide, red=None, gred=None, broches_c=()):
-    """Dimensions du guide générique pour CE cas : les paramètres (les mêmes pour tous les cas, sauf choix contraire) et
-    les dimensions qui découlent de l'os du scanner (fentes, tours, manchons, broches, coque, encombrement). Repère du
-    guide : axe de l'os (vers distal), côté (axe × face d'appui), face d'appui (vers l'extérieur)."""
+    """Dimensions of the generic guide for THIS case: the parameters (the same for all the cases, unless chosen otherwise)
+    and the dimensions that follow from the bone of the scan (slots, towers, sleeves, pins, shell, overall size). Frame of
+    the guide: axis of the bone (towards distal), side (axis × bearing face), bearing face (outwards)."""
     u, face = geo["u"], unitaire(geo["face"])
     cote = unitaire(np.cross(u, face))
 
@@ -1897,12 +1897,12 @@ def dimensions_guide(pr, geo, cc, guide, red=None, gred=None, broches_c=()):
     fentes = []
     for i, t in enumerate(geo["tours"]):
         s_ = t["sec"]
-        fentes.append({"fente": i + 1, "role": "séparation" if t["separation"] else "coupe",
+        fentes.append({"fente": i + 1, "role": "separation" if t["separation"] else "cut",
                        "largeur_mm": round(geo["ws"], 2), "longueur_mm": round(t["fente"]["longueur"], 1),
                        "largeur_os_mm": round(s_["lmax"] - s_["lmin"], 1),
                        "hauteur_tour_mm": round(t["h_top"] - t["h_base"], 1),
                        "guidage_mm": round(t["h_top"] - s_["hmax"] - geo["J"], 1), "epaisseur_tour_mm": round(geo["Tt"], 2),
-                       "arret_lame": "corticale opposée" if t["profondeur"] == "complete" else "charnière",
+                       "arret_lame": "opposite cortex" if t["profondeur"] == "complete" else "hinge",
                        "profondeur_lame_mm": round(t["h_top"] - t["h_stop"], 1)})
     plans = geo["plans"]
     broches = []
@@ -1927,13 +1927,13 @@ def dimensions_guide(pr, geo, cc, guide, red=None, gred=None, broches_c=()):
         "ponts": {"nombre": 2, "section_mm": [round(float(P.GUIDE_PAROI_MM), 2), round(float(geo["Hp"]), 2)]},
         "guide_coupe": encombrement(guide),
         "formules": {
-            "longueur de fente": "largeur de l'os dans le plan de coupe + 2 mm",
-            "haut de tour": "os + j + e + g (au point le plus haut de l'os dans la fente)",
-            "profondeur de lame": "du haut de la tour à la charnière, ou à la corticale opposée (coupe complète)",
-            "épaisseur de tour": "s + js + 2 p",
-            "diamètre du manchon": "Øb + jb + 2 p",
-            "longueur de coque": "de la broche la plus proximale − m à la plus distale + m (≥ 10 mm des extrémités articulaires)",
-            "ponts": "p × hp, en haut des parois d'extrémité de la 1re fente",
+            "slot length": "bone width in the cut plane + 2 mm",
+            "top of the tower": "bone + j + e + g (at the highest point of the bone in the slot)",
+            "blade depth": "from the top of the tower to the hinge, or to the opposite cortex (complete cut)",
+            "tower thickness": "s + js + 2 p",
+            "sleeve diameter": "Øb + jb + 2 p",
+            "shell length": "from the most proximal pin − m to the most distal pin + m (≥ 10 mm from the joint ends)",
+            "bridges": "p × hp, at the top of the end walls of the 1st slot",
         },
     }
     if red is not None and gred is not None:
@@ -1943,40 +1943,40 @@ def dimensions_guide(pr, geo, cc, guide, red=None, gred=None, broches_c=()):
     return d
 
 
-# --------------------------------------------------------------------------- programme principal
+# --------------------------------------------------------------------------- main program
 def generer(prescription, maillage_os, dossier, journal=print, image=True, voisins=None, articulaire=None):
-    """Construit et contrôle les deux guides (coupe, réduction) ; écrit les fichiers dans `dossier`. Renvoie le dictionnaire guide.json.
-    voisins : [(nom, sommets, triangles)] os voisins dans le repère de l'os planifié (fibula ; rotule et fabelles pour le
-    fémur), à éviter par les guides ; articulaire : cartilage articulaire, une valeur par sommet de l'os (uint8 ≥ 128,
-    booléen ou réel ≥ 0,5). Les dimensions du guide générique choisies pour ce cas (prescription > parametres_guide)
-    s'appliquent le temps de la construction."""
+    """Builds and checks the two guides (cutting, reduction); writes the files in `dossier`. Returns the dictionary guide.json.
+    voisins: [(name, vertices, triangles)] neighbouring bones in the frame of the planned bone (fibula; patella and fabellae
+    for the femur), to be avoided by the guides; articulaire: joint cartilage, one value per vertex of the bone (uint8 ≥ 128,
+    boolean or real ≥ 0.5). The dimensions of the generic guide chosen for this case (prescription > parametres_guide)
+    apply for the duration of the construction."""
     pr = json.loads(Path(prescription).read_text(encoding="utf-8")) if not isinstance(prescription, dict) else prescription
     with parametres_du_cas(pr) as pc:
         return _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)
 
 
 class GuideImpossible(ValueError):
-    """Le guide de coupe ne peut pas être posé par la face prescrite (message pour le chirurgien)."""
+    """The cutting guide cannot be placed through the prescribed face (message for the surgeon)."""
 
 
 def verifier_abord(pr):
-    """Un coin dont la face d'entrée de la lame est derrière un os voisin (la fibula, en général : coin de fermeture d'un
-    varus du tibia) n'est pas réalisable par un abord usuel : un guide posé sur cette face occuperait l'espace entre
-    l'os et le voisin, où l'on ne peut ni le glisser, ni le fixer, ni couper. Pas de guide : GuideImpossible, avec le
-    type de coin que la planification conseille."""
+    """A wedge whose blade entry face is behind a neighbouring bone (the fibula, usually: closing wedge of a
+    varus of the tibia) is not feasible through a usual approach: a guide placed on this face would occupy the space between
+    the bone and the neighbour, where it can neither be slid in, nor fixed, nor used for cutting. No guide: GuideImpossible,
+    with the wedge type that the planning advises."""
     st = pr.get("strategie") or {}
     voisin = st.get("voisin_sur_lame")
     if not (st.get("abord_non_usuel") and voisin):
         return
     reco = (st.get("recommandation") or {}).get("type_coin")
-    conseil = ((f"choisir le coin d'{reco}" if reco == "ouverture" else f"choisir le coin de {reco}")
-               + " (conseillé par la planification)") if reco and reco != st.get("type_coin") \
-        else "changer de type de coin ou de niveau de coupe"
-    coin = "de fermeture" if st.get("type_coin") == "fermeture" else "d'ouverture"
+    conseil = ((f"choose the {P.TYPES_COIN[reco]}" if reco == "ouverture" else f"choose the {P.TYPES_COIN.get(reco, reco)}")
+               + " (advised by the planning)") if reco and reco != st.get("type_coin") \
+        else "change the wedge type or the cut level"
+    coin = "closing wedge" if st.get("type_coin") == "fermeture" else "opening wedge"
     raise GuideImpossible(
-        f"guide de coupe non construit : pour ce coin {coin}, la lame doit entrer par une face où {voisin} est sur son "
-        f"trajet, et le guide occuperait l'espace entre l'os et {voisin} : on ne pourrait ni l'y glisser, ni le fixer, ni "
-        f"couper. Ce coin n'est pas réalisable par un abord usuel : {conseil}.")
+        f"cutting guide not built: for this {coin}, the blade must enter through a face where {voisin} is in its "
+        f"path, and the guide would fill the space between the bone and {voisin}: it could be neither slid in, nor fixed, nor "
+        f"used to cut. This wedge cannot be done through a usual approach: {conseil}.")
 
 
 def _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc):
@@ -1985,9 +1985,9 @@ def _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)
     verifier_abord(pr)
     dossier = Path(dossier)
     dossier.mkdir(parents=True, exist_ok=True)
-    # résultats d'une construction précédente dans ce dossier (y compris les pièces des anciennes versions : pièce du
-    # coin, moitiés verrouillées…) : supprimés, pour que l'application n'affiche que ceux de cette construction. La
-    # prescription, l'os et les voisins écrits par le serveur ne sont pas touchés.
+    # results of a previous construction in this folder (including the parts of the old versions: wedge
+    # piece, locked halves…): deleted, so that the application only shows those of this construction. The
+    # prescription, the bone and the neighbours written by the server are not touched.
     for motif in ("guide_coupe*.stl", "guide_coupe*.bin", "guide_reduction.stl", "guide_reduction.bin", "verrou_*.bin",
                   "os_corrige.stl", "os_corrige.bin", "guide.json", "guide.png", "plan_guide.*", "plan_generique.*"):
         for ancien in dossier.glob(motif):
@@ -1996,7 +1996,7 @@ def _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)
     try:
         man_os = vers_manifold(v, f)
     except ValueError as e:
-        journal(f"[étape 7] os : {e} (contrôles booléens limités)")
+        journal(f"[step 7] bone: {e} (limited Boolean checks)")
         man_os = None
 
     voisins = [(str(n_), np.asarray(vv, float), np.asarray(ff, np.int64)) for n_, vv, ff in (voisins or []) if len(ff)]
@@ -2004,9 +2004,9 @@ def _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)
     cart = v[m_cart] if m_cart is not None else None
     guide, moities, ponts, geo = guide_coupe(pr, v, f, journal, voisins, cart)
     guide, n_jeu = assurer_jeu(guide, v, f, geo["J"])
-    guide, gv, gf, etat = exporter(guide, dossier / "guide_coupe.stl", "guide de coupe")
+    guide, gv, gf, etat = exporter(guide, dossier / "guide_coupe.stl", "cutting guide")
     etat["sommets_repousses_au_jeu"] = n_jeu
-    journal("[étape 7] contrôles du guide de coupe…")
+    journal("[step 7] checks of the cutting guide…")
     cc = controles_coupe(pr, v, f, man_os, guide, moities, geo)
     cc.update(etat)
     m_prox, m_dist = cc.pop("_moities")
@@ -2017,38 +2017,38 @@ def _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)
             ecrire_bin(dossier / f"{nom}.bin", *depuis_manifold(m_))
     fichiers = ["guide_coupe.stl"]
     rs = (pr.get("os_segmente") or {}).get("repere_scanner")
-    if rs:                                     # même guide dans le repère du scanner (superposable au STL de l'os)
+    if rs:                                     # same guide in the scanner frame (can be superimposed on the STL of the bone)
         M = np.asarray(rs["os_vers_scanner"], float)
         sv = gv @ M[:3, :3].T + M[:3, 3]
         ecrire_stl(dossier / "guide_coupe_scanner.stl", sv, gf[:, ::-1] if np.linalg.det(M[:3, :3]) < 0 else gf,
-                   "guide de coupe (repere du scanner)")
+                   "cutting guide (scanner frame)")
         fichiers.append("guide_coupe_scanner.stl")
 
-    # os corrigé (correction réelle : trait de scie compensé en fermeture), puis guide de réduction séparé
+    # corrected bone (real correction: saw kerf compensated in closing), then separate reduction guide
     T = geo["T"]
     red = vc = fc = man_c = gred = None
     cr = None
     broches_c, voisins_c = geo["broches_c"], geo["voisins_c"]
-    raison_reduction = "il faut 2 broches par fragment et un os manifold"
+    raison_reduction = "2 pins per fragment and a manifold bone are needed"
     nb_fr = {fr: sum(x["fragment"] == fr for x in geo["broches"]) for fr in ("proximal", "distal")}
     if man_os is not None:
         man_c = os_corrige(man_os, geo["plans"], T)
         vc, fc = depuis_manifold(man_c)
-        ecrire_stl(dossier / "os_corrige.stl", vc, fc, "os corrige (prevision)")
+        ecrire_stl(dossier / "os_corrige.stl", vc, fc, "corrected bone (prediction)")
         ecrire_bin(dossier / "os_corrige.bin", vc, fc)
         fichiers.append("os_corrige.stl")
-    sans_reduction = pr.get("guide_reduction") is False      # 2e os (ulna) : il suit le 1er, tenu par son guide de réduction
+    sans_reduction = pr.get("guide_reduction") is False      # 2nd bone (ulna): it follows the 1st one, held by its reduction guide
     geo["sans_reduction"] = sans_reduction
     if man_c is not None and min(nb_fr.values()) >= 2 and not sans_reduction:
         try:
             red, gred = guide_reduction(pr, vc, fc, broches_c, journal, voisins_c)
         except ValueError as exc:
             red = None
-            journal(f"[étape 7] {exc}")
+            journal(f"[step 7] {exc}")
             raison_reduction = str(exc)
         if red is not None:
             red, n_jeu_r = assurer_jeu(red, vc, fc, P.GUIDE_JEU_MM)
-            red, rv, rf, etat = exporter(red, dossier / "guide_reduction.stl", "guide de reduction")
+            red, rv, rf, etat = exporter(red, dossier / "guide_reduction.stl", "reduction guide")
             etat["sommets_repousses_au_jeu"] = n_jeu_r
             cr = controles_reduction(red, vc, fc, broches_c, gred, man_c, voisins_c)
             cr.update(etat)
@@ -2056,7 +2056,7 @@ def _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)
             cr["broches_apres_correction"] = [{"nom": x["nom"], "point_axe": [round(float(c), 3) for c in x["a"]],
                                                "direction": [round(float(c), 5) for c in x["d"]]} for x in broches_c]
             fichiers.append("guide_reduction.stl")
-    # zone de la plaque (option) : guide de réduction et broches (hors de l'os, jusqu'en haut des manchons) en dehors
+    # plate zone (option): reduction guide and pins (outside the bone, up to the top of the sleeves) outside it
     plaque_info = None
     if pr.get("plaque") and pr["plaque"].get("demi_mm"):
         man_pl, _, bt = boite_plaque(pr["plaque"])
@@ -2067,7 +2067,7 @@ def _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)
                 s = np.arange(-60.0, 60.0, 0.5)
                 pts = x["a"][None, :] - np.outer(s, unitaire(x["d"]))
                 h_ = (pts - gred["K"]) @ gred["o"]
-                garde = (h_ > x["t_os"]) & (h_ < gred["t_top"])               # hors de l'os, jusqu'au haut des manchons
+                garde = (h_ > x["t_os"]) & (h_ < gred["t_top"])               # outside the bone, up to the top of the sleeves
                 if garde.any():
                     d_min.append(float(distance_boite(pts[garde], bt).min()))
             plaque_info.update(
@@ -2076,93 +2076,93 @@ def _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)
                 distance_broches_zone_mm=round(min(d_min), 2) if d_min else None)
             plaque_info["libre"] = bool(plaque_info["volume_guide_reduction_dans_la_zone_mm3"] < 0.01
                                         and (not d_min or min(d_min) >= gred["Rs"]))
-    # vis de la plaque (option) contre les broches, sur le guide construit (configuration corrigée réelle)
+    # screws of the plate (option) against the pins, on the guide built (real corrected configuration)
     vis_info = controle_vis_plaque(pr, cc["broches"], T)
     tours = geo["tours"]
     alertes = []
     if cc["jeu_minimal_mesure_mm"] < geo["J"] - 0.05 or (cc["volume_interpenetration_mm3"] or 0) > 0.01:
-        alertes.append("le guide de coupe touche l'os (jeu inférieur au jeu demandé) : NE PAS IMPRIMER")
+        alertes.append("the cutting guide touches the bone (clearance smaller than required): DO NOT PRINT")
     if not cc["etanche_stl"]:
-        alertes.append("STL du guide de coupe non étanche")
+        alertes.append("STL of the cutting guide not watertight")
     if cc["moities_apres_coupe_des_ponts"] != cc["pieces_attendues"]:
-        alertes.append(f"après la coupe des ponts : {cc['moities_apres_coupe_des_ponts']} pièce(s) au lieu de {cc['pieces_attendues']}")
+        alertes.append(f"after cutting the bridges: {cc['moities_apres_coupe_des_ponts']} piece(s) instead of {cc['pieces_attendues']}")
     for nom, r in cc["retrait"].items():
         if r["points_bloques"]:
-            alertes.append(f"moitié {nom} : retrait bloqué par l'os en {r['points_bloques']} point(s) sur {r['points_testes']}")
+            alertes.append(f"{nom} half: removal blocked by the bone at {r['points_bloques']} point(s) out of {r['points_testes']}")
         if r.get("heurte_autre_moitie_mm3", 0) >= FROTTEMENT_MM3:
-            alertes.append(f"moitié {nom} : en sortant, elle heurte l'autre moitié ({r['heurte_autre_moitie_mm3']} mm³)")
+            alertes.append(f"{nom} half: on its way out, it hits the other half ({r['heurte_autre_moitie_mm3']} mm³)")
     for i, t in enumerate(tours):
         if t["profondeur"] != "complete" and not t["alignee_charniere"] and t["angle_charniere"] is not None:
-            alertes.append(f"fente {i + 1} oblique à la charnière ({_fr(t['angle_charniere'], 0)}°) : la profondeur de lame donnée "
-                           "protège la charnière à son point le plus haut ; finir la coupe à l'ostéotome ailleurs")
+            alertes.append(f"slot {i + 1} oblique to the hinge ({_fr(t['angle_charniere'], 0)}°): the blade depth given "
+                           "protects the hinge at its highest point; finish the cut with an osteotome elsewhere")
     if cc["epaisseur_entre_fentes_mm"] is not None and cc["epaisseur_entre_fentes_mm"] < 1.5:
-        alertes.append(f"fentes très proches ({cc['epaisseur_entre_fentes_mm']} mm de matière entre elles) : coin de "
-                       "fermeture trop fin pour deux fentes ; envisager un coin d'ouverture")
-    if cc["pieces_ecartees_mm3"]:                                   # (tour de fente ou manchon : les îlots de coque à part)
-        alertes.append(f"partie(s) de tour de fente ou de manchon détachée(s) du guide : {', '.join(f'{x:.0f} mm³' for x in cc['pieces_ecartees_mm3'])}")
+        alertes.append(f"slots very close to each other ({cc['epaisseur_entre_fentes_mm']} mm of material between them): closing "
+                       "wedge too thin for two slots; consider an opening wedge")
+    if cc["pieces_ecartees_mm3"]:                                   # (slot tower or sleeve: the islands of shell are treated separately)
+        alertes.append(f"part(s) of a slot tower or sleeve detached from the guide: {', '.join(f'{x:.0f} mm³' for x in cc['pieces_ecartees_mm3'])}")
     if "tour 2" in cc["manchons_isoles"]:
-        alertes.append("la 2e tour de fente n'est pas reliée au reste du guide : NE PAS IMPRIMER")
-    # appui insuffisant : en abord non usuel, c'est en général l'os voisin qui couvre la face d'appui (la coque ne passe
-    # ni à travers ni dessous) ; le dire, avec le coin que la planification conseille
+        alertes.append("the 2nd slot tower is not connected to the rest of the guide: DO NOT PRINT")
+    # insufficient bearing: with an unusual approach, it is usually the neighbouring bone that covers the bearing face (the
+    # shell passes neither through it nor under it); say so, with the wedge that the planning advises
     st_ = pr.get("strategie") or {}
     reco = (st_.get("recommandation") or {}).get("type_coin")
-    pourquoi = ((" (abord non usuel : un os voisin couvre la face d'appui ; la planification conseille un coin "
-                 + (f"d'{reco})" if reco == "ouverture" else f"de {reco})")) if reco else
-                " (abord non usuel : un os voisin couvre la face d'appui)") if st_.get("abord_non_usuel") else ""
-    # appui minimal proportionnel à la largeur de l'os dans la fente (30 mm² par mm, au plus 300 mm²) : 300 mm² pour un
-    # fémur ou un tibia, ≈ 300 pour le radius du chien A (10 mm), ≈ 215 pour une ulna de 7 mm
+    pourquoi = ((" (unusual approach: a neighbouring bone covers the bearing face; the planning advises the other type: "
+                 + ("opening wedge)" if reco == "ouverture" else f"{P.TYPES_COIN.get(reco, reco)})")) if reco else
+                " (unusual approach: a neighbouring bone covers the bearing face)") if st_.get("abord_non_usuel") else ""
+    # minimum bearing proportional to the width of the bone in the slot (30 mm² per mm, at most 300 mm²): 300 mm² for a
+    # femur or a tibia, ≈ 300 for the radius of dog A (10 mm), ≈ 215 for a 7 mm ulna
     largeur_os = max(1.0, min(x["longueur_mm"] for x in cc["fentes"]) - 2.0) if cc["fentes"] else 10.0
     appui_min = min(300.0, 30.0 * largeur_os)
     if cc["surface_appui_mm2"] < appui_min:
-        alertes.append(f"guide posé sur {cc['surface_appui_mm2']:.0f} mm² seulement (minimum {appui_min:.0f} mm² pour un os "
-                       f"de {_fr(largeur_os)} mm) : position mal définie{pourquoi}")
+        alertes.append(f"guide seated on only {cc['surface_appui_mm2']:.0f} mm² (minimum {appui_min:.0f} mm² for a bone "
+                       f"of {_fr(largeur_os)} mm): position poorly defined{pourquoi}")
     for nom, a_ in cc["appui_moities"].items():
         if a_["surface_mm2"] < 30:
-            alertes.append(f"moitié {nom} sans appui sur l'os ({a_['surface_mm2']:.0f} mm²){pourquoi}")
+            alertes.append(f"{nom} half without bearing on the bone ({a_['surface_mm2']:.0f} mm²){pourquoi}")
     for x in cc["broches"]:
         if x["traverse_un_plan"] or x["distance_plan_coupe_mm"] < 1.0:
-            alertes.append(f"broche {x['nom']} trop proche d'un plan de coupe ({x['distance_plan_coupe_mm']} mm)")
+            alertes.append(f"pin {x['nom']} too close to a cut plane ({x['distance_plan_coupe_mm']} mm)")
         if x["distance_trajet_lame_mm"] < 0.3:
-            alertes.append(f"broche {x['nom']} sur le trajet de la lame (la scie la toucherait)")
+            alertes.append(f"pin {x['nom']} in the path of the blade (the saw would touch it)")
         if x["manchon_plein"] < 0.6:
-            alertes.append(f"manchon de la broche {x['nom']} absent ou incomplet ({100 * x['manchon_plein']:.0f} % de matière) : NE PAS IMPRIMER")
+            alertes.append(f"sleeve of pin {x['nom']} missing or incomplete ({100 * x['manchon_plein']:.0f} % of material): DO NOT PRINT")
         if x["trop_pres_articulation"]:
-            alertes.append(f"broche {x['nom']} à {x['distance_extremite_os_mm']} mm de l'extrémité de l'os")
+            alertes.append(f"pin {x['nom']} at {x['distance_extremite_os_mm']} mm from the end of the bone")
     lim = cv["limites"]
     for nom, r_ in cv["voisins"].items():
         dg, vol = r_["distance_guide_mm"], r_["interpenetration_mm3"] or 0
         if vol > 0.01 or (dg is not None and dg < lim["guide_voisin_mm"] - 0.1):
-            alertes.append(f"le guide de coupe {'traverse' if vol > 0.01 else 'touche'} {nom} (jeu {dg} mm)")
+            alertes.append(f"the cutting guide {'goes through' if vol > 0.01 else 'touches'} the {P.nom_os(nom)} (clearance {dg} mm)")
     if cv["cartilage"] and cv["cartilage"]["distance_guide_mm"] is not None and cv["cartilage"]["distance_guide_mm"] < lim["guide_cartilage_mm"]:
-        alertes.append(f"le guide de coupe repose sur le cartilage articulaire ({cv['cartilage']['distance_guide_mm']} mm)")
+        alertes.append(f"the cutting guide rests on the joint cartilage ({cv['cartilage']['distance_guide_mm']} mm)")
     for nb, r_ in cv["broches"].items():
         for nom, dd_ in r_.items():
             if nom == "cartilage":
                 if dd_["axe_broche_mm"] < lim["broche_cartilage_axe_mm"] - 0.1 or dd_["axe_manchon_mm"] < lim["manchon_cartilage_axe_mm"] - 0.1:
-                    alertes.append(f"broche {nb} ou son manchon trop près du cartilage ({min(dd_.values())} mm de l'axe)")
+                    alertes.append(f"pin {nb} or its sleeve too close to the cartilage ({min(dd_.values())} mm from the axis)")
             elif dd_["axe_broche_mm"] < lim["broche_voisin_axe_mm"] - 0.1 or dd_["axe_manchon_mm"] < lim["manchon_voisin_axe_mm"] - 0.1:
-                alertes.append(f"broche {nb} ou son manchon contre {nom} ({min(dd_.values())} mm de l'axe)")
+                alertes.append(f"pin {nb} or its sleeve against the {P.nom_os(nom)} ({min(dd_.values())} mm from the axis)")
     if vis_info and not vis_info["libre"]:
         pres = [x["nom"] for x in vis_info["broches"] if x["degagement_mm"] < vis_info["marge_mm"] - 0.05]
-        alertes.append(f"broche(s) {', '.join(pres)} à moins de {_fr(vis_info['marge_mm'])} mm d'une vis de la plaque "
-                       f"({_fr(vis_info['degagement_min_mm'])} mm) : la retirer avant de forer cette vis")
+        alertes.append(f"pin(s) {', '.join(pres)} less than {_fr(vis_info['marge_mm'])} mm from a plate screw "
+                       f"({_fr(vis_info['degagement_min_mm'])} mm): remove it before drilling this screw")
     if cr is None:
         if not sans_reduction:
-            alertes.append(f"guide de réduction non construit ({raison_reduction})")
+            alertes.append(f"reduction guide not built ({raison_reduction})")
     else:
         if not cr["etanche_stl"]:
-            alertes.append("STL du guide de réduction non étanche")
+            alertes.append("STL of the reduction guide not watertight")
         if plaque_info and plaque_info.get("libre") is False:
-            alertes.append("zone de la plaque occupée par le guide de réduction ou une broche : poser la plaque après avoir "
-                           "retiré le guide de réduction (fixation provisoire)")
+            alertes.append("plate zone occupied by the reduction guide or a pin: apply the plate after "
+                           "removing the reduction guide (provisional fixation)")
         if cr["distance_barre_os_mm"] is not None and cr["distance_barre_os_mm"] < P.REDUCTION_ECART_MM - 0.5:
-            alertes.append(f"barre du guide de réduction à {cr['distance_barre_os_mm']} mm de l'os")
+            alertes.append(f"bar of the reduction guide at {cr['distance_barre_os_mm']} mm from the bone")
         for nom, r_ in cr["voisins"].items():
             if r_["distance_guide_mm"] is not None and r_["distance_guide_mm"] < P.GUIDE_JEU_VOISIN_MM - 0.1:
-                alertes.append(f"le guide de réduction touche {nom} après la correction (jeu {r_['distance_guide_mm']} mm)")
+                alertes.append(f"the reduction guide touches the {P.nom_os(nom)} after the correction (clearance {r_['distance_guide_mm']} mm)")
 
     info = {
-        "generateur": "CT-CORA3D étape 7 (etape7_guide.py)",
+        "generateur": "CT-CORA3D step 7 (etape7_guide.py)",
         "programme": P.PROGRAMME, "date": time.strftime("%Y-%m-%d %H:%M"),
         "os": pr.get("os"), "type_coin": pr["strategie"]["type_coin"],
         "prescription": {"schema_version": pr.get("schema_version"), "theta_deg": pr["deformite"]["theta_deg"],
@@ -2190,8 +2190,8 @@ def _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)
         "voisins_et_cartilage": dict(cv, voisins_evites_guide_coupe=geo["voisins_evites"],
                                      cartilage_connu=cart is not None,
                                      noeuds_coque_retires_cartilage=geo["noeuds_coque_cartilage"]),
-        "guide_coupe": dict(cc, pieces=[mesures_piece(guide, "guide de coupe")]),
-        "guide_reduction": dict(cr, pieces=[mesures_piece(red, "guide de réduction")]) if cr else None,
+        "guide_coupe": dict(cc, pieces=[mesures_piece(guide, "cutting guide")]),
+        "guide_reduction": dict(cr, pieces=[mesures_piece(red, "reduction guide")]) if cr else None,
         "plaque": plaque_info,
         "vis_plaque": vis_info,
         "protocole": protocole(pr, cc, cv, cr, plaque_info, vis_info),
@@ -2205,34 +2205,34 @@ def _generer(pr, maillage_os, dossier, journal, image, voisins, articulaire, pc)
             apercu(dossier / "guide.png", v, f, (m_prox, m_dist), ponts, vc, fc, red, geo["broches"], broches_c, geo,
                    voisins, voisins_c)
             info["fichiers"].append("guide.png")
-        except Exception as e:                       # l'aperçu est facultatif (affichage hors écran indisponible)
-            journal(f"[étape 7] aperçu non créé : {e}")
-        try:                                         # plans 2D : générique (symboles) et coté (ce cas)
+        except Exception as e:                       # the preview is optional (off-screen display not available)
+            journal(f"[step 7] preview not created: {e}")
+        try:                                         # 2D drawings: generic (symbols) and dimensioned (this case)
             import dessin_guide
-            journal("[étape 7] plans 2D du guide (générique et coté)…")
+            journal("[step 7] 2D drawings of the guide (generic and dimensioned)…")
             info["fichiers"] += dessin_guide.dessiner(dossier, pr, info, v, f, guide, (m_prox, m_dist), ponts, red, geo,
                                                       broches_c, vc, fc)
-        except Exception as e:                       # le plan est facultatif : le guide reste valable
-            journal(f"[étape 7] plan 2D non créé : {type(e).__name__} : {e}")
+        except Exception as e:                       # the drawing is optional: the guide stays valid
+            journal(f"[step 7] 2D drawing not created: {type(e).__name__}: {e}")
     info["duree_s"] = round(time.time() - t_debut, 1)
     (dossier / "guide.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
     g = info["guide_coupe"]
-    journal(f"[étape 7] guide de coupe : jeu min {g['jeu_minimal_mesure_mm']} mm, appui {g['surface_appui_mm2']} mm², "
-            f"{g['moities_apres_coupe_des_ponts']} moitiés après les ponts, étanche {g['etanche_stl']}, profondeur de lame "
-            + " et ".join(f"{_fr(x['profondeur_lame_mm'], 1)} mm" for x in g["fentes"]) + " ; "
-            + (f"guide de réduction : barre à {cr['distance_barre_os_mm']} mm de l'os ; " if cr else "")
-            + f"{len(alertes)} alerte(s), {info['duree_s']} s")
+    journal(f"[step 7] cutting guide: min. clearance {g['jeu_minimal_mesure_mm']} mm, bearing {g['surface_appui_mm2']} mm², "
+            f"{g['moities_apres_coupe_des_ponts']} halves after the bridges, watertight {g['etanche_stl']}, blade depth "
+            + " and ".join(f"{_fr(x['profondeur_lame_mm'], 1)} mm" for x in g["fentes"]) + "; "
+            + (f"reduction guide: bar at {cr['distance_barre_os_mm']} mm from the bone; " if cr else "")
+            + f"{len(alertes)} warning(s), {info['duree_s']} s")
     return info
 
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.splitlines()[1])
-    a.add_argument("--prescription", required=True, help="prescription.json (onglet CORA, étape 12)")
-    a.add_argument("--os", required=True, help="maillage de l'os planifié (.bin de l'application ou .stl)")
-    a.add_argument("--sortie", required=True, help="dossier de sortie")
-    a.add_argument("--voisin", action="append", default=[], metavar="NOM=FICHIER",
-                   help="os voisin à éviter (.bin ou .stl, repère de l'os), par exemple fibula=fibula.bin ; répétable")
-    a.add_argument("--cartilage", help="cartilage articulaire de l'os : fichier binaire, 1 octet par sommet (≥ 128)")
+    a.add_argument("--prescription", required=True, help="prescription.json (CORA tab, step 12)")
+    a.add_argument("--os", required=True, help="mesh of the planned bone (.bin of the application or .stl)")
+    a.add_argument("--sortie", required=True, help="output folder")
+    a.add_argument("--voisin", action="append", default=[], metavar="NAME=FILE",
+                   help="neighbouring bone to avoid (.bin or .stl, bone frame), for example fibula=fibula.bin; can be repeated")
+    a.add_argument("--cartilage", help="joint cartilage of the bone: binary file, 1 byte per vertex (≥ 128)")
     a.add_argument("--sans-image", action="store_true")
     x = a.parse_args()
     voisins = []
@@ -2242,7 +2242,7 @@ def main():
     art = np.frombuffer(Path(x.cartilage).read_bytes(), np.uint8) if x.cartilage else None
     info = generer(x.prescription, x.os, x.sortie, image=not x.sans_image, voisins=voisins, articulaire=art)
     for al in info["alertes"]:
-        print("  ALERTE :", al)
+        print("  ALERT:", al)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,7 @@
+Fonts embedded in the CORA interface (.woff2 files of this folder)
+
+Archivo : Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+JetBrains Mono : Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+
+These fonts are distributed under the SIL Open Font License, version 1.1.
+Full text of the licence: https://openfontlicense.org/open-font-license-official-text/

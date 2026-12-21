@@ -1,6 +1,6 @@
 {
- "cle": "4c5201127107",
- "explication": "écart = angle (repères détectés) − angle (repères du modèle), os sain du modèle CORA 3D ; valeur normale du programme = valeur publiée + écart",
+ "cle": "697c3271ff2b",
+ "explication": "deviation = angle (detected landmarks) − angle (landmarks of the model), healthy bone of the CORA 3D model; normal value of the program = published value + deviation",
  "os": {
   "femur": {
    "aLPFA": {

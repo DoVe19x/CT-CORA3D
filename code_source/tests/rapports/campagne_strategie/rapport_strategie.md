@@ -1,24 +1,24 @@
-# Campagne de simulation de la stratégie (planification) — 09/12/2026 15:23:19
+# Simulation campaign of the strategy (planning), 21/12/2026, 17:25:31
 
-462 cas (300 aléatoire, 162 préréglages), en 29 s : **436 sans erreur** (94.4 %).
+462 cases (300 random, 162 presets), in 25 s: **436 without error** (94.4 %).
 
-Pour chaque cas, les deux coins (fermeture et ouverture) sont planifiés et contrôlés.
+For each case, both wedges (closing and opening) are planned and checked.
 
-| Règle | Contrôle | Erreurs |
+| Rule | Check | Errors |
 |---|---|---|
-| R1 | guide jamais du côté de la charnière | 0 |
-| R2 | charnière conservée cohérente | 0 |
-| R3 | face d'appui à ≤ 60° de la face du coin, sinon abord non usuel signalé | 0 |
-| R4 | coin recommandé réalisable | 0 |
-| R5 | deux broches proximales et deux distales | 0 |
-| R6 | broches parallèles après correction | 0 |
-| R7 | angle et translation résiduels nuls | 0 |
-| R8 | niveau du trait et profondeur de charnière respectés | 0 |
-| R9 | angles après correction = os sain | 38 |
+| R1 | guide never on the hinge side | 0 |
+| R2 | hinge kept consistently | 0 |
+| R3 | bearing face within 60° of the wedge face, otherwise unusual approach reported | 0 |
+| R4 | recommended wedge possible | 0 |
+| R5 | two proximal and two distal pins | 0 |
+| R6 | pins parallel after correction | 0 |
+| R7 | zero residual angle and translation | 0 |
+| R8 | level of the cut and depth of the hinge respected | 0 |
+| R9 | angles after correction = healthy bone | 38 |
 
-## Le coin recommandé
+## The recommended wedge
 
-| Déformité → coin recommandé (critère décisif) | Cas |
+| Deformity → recommended wedge (decisive criterion) | Cases |
 |---|---|
 | tibia varus → ouverture (abord) | 26 |
 | tibia valgus → fermeture (abord) | 25 |
@@ -96,67 +96,67 @@ Pour chaque cas, les deux coins (fermeture et ouverture) sont planifiés et cont
 | femur varus → ouverture (coinFin) | 1 |
 | femur valgus + procurvatum → ouverture (abord) | 1 |
 
-## Faces d'appui du guide
+## Bearing faces of the guide
 
-| Coin | Face d'appui | Cas |
+| Wedge | Bearing face | Cases |
 |---|---|---|
-| fermeture | médiale | 103 |
-| fermeture | latérale | 102 |
-| fermeture | crânio-latérale | 70 |
-| fermeture | crânio-médiale | 61 |
-| fermeture | caudo-latérale | 58 |
-| fermeture | caudo-médiale | 48 |
-| fermeture | crâniale | 20 |
-| ouverture | médiale | 115 |
-| ouverture | latérale | 89 |
-| ouverture | caudo-médiale | 78 |
-| ouverture | caudo-latérale | 65 |
-| ouverture | crânio-médiale | 61 |
-| ouverture | crânio-latérale | 45 |
-| ouverture | crâniale | 7 |
-| ouverture | caudale | 2 |
+| fermeture | medial | 103 |
+| fermeture | lateral | 102 |
+| fermeture | craniolateral | 70 |
+| fermeture | craniomedial | 61 |
+| fermeture | caudolateral | 58 |
+| fermeture | caudomedial | 48 |
+| fermeture | cranial | 20 |
+| ouverture | medial | 115 |
+| ouverture | lateral | 89 |
+| ouverture | caudomedial | 78 |
+| ouverture | caudolateral | 65 |
+| ouverture | craniomedial | 61 |
+| ouverture | craniolateral | 45 |
+| ouverture | cranial | 7 |
+| ouverture | caudal | 2 |
 
-Coin réalisable par un abord usuel : fermeture oui 376, non 86 ; ouverture oui 380, non 82.
-Charnière conservée : fermeture non 431, oui 31 ; ouverture non 416, oui 46.
+Wedge possible through a usual approach: closing yes 376, no 86; opening yes 380, no 82.
+Hinge kept: closing no 431, yes 31; opening no 416, yes 46.
 
-## Avertissements (non bloquants)
+## Warnings (not blocking)
 
-| Avertissement | Cas |
+| Warning | Cases |
 |---|---|
-| contrainte fermeture : cartilage | 16 |
-| contrainte ouverture : cartilage | 15 |
-| broches fermeture : placement incomplet | 5 |
-| broches ouverture : placement incomplet | 4 |
-| contrainte fermeture : translation | 2 |
-| contrainte ouverture : translation | 2 |
-| contrainte fermeture : physe_distale | 2 |
-| contrainte ouverture : physe_distale | 2 |
+| constraint fermeture: cartilage | 16 |
+| constraint ouverture: cartilage | 15 |
+| pins fermeture: incomplete placement | 5 |
+| pins ouverture: incomplete placement | 4 |
+| constraint fermeture: translation | 2 |
+| constraint ouverture: translation | 2 |
+| constraint fermeture: physe_distale | 2 |
+| constraint ouverture: physe_distale | 2 |
 
-## Cas en erreur
+## Cases with errors
 
-* `0107_radius_rad-valgus-procurv-ext_trait-+15-mm` : R9 ouverture : angles après correction à 1.620° de l'os sain
-* `0112_radius_rad-valgus-dist_trait-−15-mm` : R9 fermeture : angles après correction à 3.049° de l'os sain ; R9 ouverture : angles après correction à 3.073° de l'os sain
-* `0118_radius_rad-varus-dist_trait-−15-mm` : R9 fermeture : angles après correction à 2.503° de l'os sain ; R9 ouverture : angles après correction à 2.799° de l'os sain
-* `0124_radius_rad-procurvatum_trait-−15-mm` : R9 fermeture : angles après correction à 3.551° de l'os sain ; R9 ouverture : angles après correction à 3.774° de l'os sain
-* `0131_radius_rad-cal-vicieux_trait-+15-mm` : R9 fermeture : angles après correction à 2.838° de l'os sain ; R9 ouverture : angles après correction à 3.184° de l'os sain
-* `0137_radius_rad-grand_trait-+15-mm` : R9 fermeture : angles après correction à 1.252° de l'os sain ; R9 ouverture : angles après correction à 2.095° de l'os sain
-* `0249_radius_aléatoire_aléatoire` : R9 fermeture : angles après correction à 1.007° de l'os sain ; R9 ouverture : angles après correction à 1.877° de l'os sain
-* `0270_radius_aléatoire_aléatoire` : R9 fermeture : angles après correction à 1.869° de l'os sain ; R9 ouverture : angles après correction à 3.411° de l'os sain
-* `0294_radius_aléatoire_aléatoire` : R9 fermeture : angles après correction à 2.616° de l'os sain ; R9 ouverture : angles après correction à 2.675° de l'os sain
-* `0298_radius_aléatoire_aléatoire` : R9 ouverture : angles après correction à 4.536° de l'os sain
-* `0302_radius_aléatoire_aléatoire` : R9 ouverture : angles après correction à 2.588° de l'os sain
-* `0303_radius_aléatoire_aléatoire` : R9 ouverture : angles après correction à 1.113° de l'os sain
-* `0308_radius_aléatoire_aléatoire` : R9 fermeture : angles après correction à 1.126° de l'os sain
-* `0311_radius_aléatoire_aléatoire` : R9 fermeture : angles après correction à 1.430° de l'os sain ; R9 ouverture : angles après correction à 4.255° de l'os sain
-* `0358_radius_aléatoire_aléatoire` : R9 ouverture : angles après correction à 4.689° de l'os sain
-* `0360_radius_aléatoire_aléatoire` : R9 ouverture : angles après correction à 5.257° de l'os sain
-* `0374_radius_aléatoire_aléatoire` : R9 ouverture : angles après correction à 2.521° de l'os sain
-* `0383_radius_aléatoire_aléatoire` : R9 ouverture : angles après correction à 3.264° de l'os sain
-* `0396_radius_aléatoire_aléatoire` : R9 ouverture : angles après correction à 4.619° de l'os sain
-* `0403_radius_aléatoire_aléatoire` : R9 fermeture : angles après correction à 2.350° de l'os sain ; R9 ouverture : angles après correction à 3.270° de l'os sain
-* `0412_radius_aléatoire_aléatoire` : R9 ouverture : angles après correction à 7.862° de l'os sain
-* `0414_radius_aléatoire_aléatoire` : R9 ouverture : angles après correction à 1.702° de l'os sain
-* `0426_radius_aléatoire_aléatoire` : R9 fermeture : angles après correction à 1.025° de l'os sain ; R9 ouverture : angles après correction à 1.130° de l'os sain
-* `0444_radius_aléatoire_aléatoire` : R9 ouverture : angles après correction à 3.498° de l'os sain
-* `0456_radius_aléatoire_aléatoire` : R9 ouverture : angles après correction à 2.459° de l'os sain
-* `0459_radius_aléatoire_aléatoire` : R9 fermeture : angles après correction à 2.124° de l'os sain ; R9 ouverture : angles après correction à 3.147° de l'os sain
+* `0107_radius_rad-valgus-procurv-ext_cut-+15-mm`: R9 ouverture: angles after correction 1.620° from the healthy bone
+* `0112_radius_rad-valgus-dist_cut-−15-mm`: R9 fermeture: angles after correction 3.049° from the healthy bone; R9 ouverture: angles after correction 3.073° from the healthy bone
+* `0118_radius_rad-varus-dist_cut-−15-mm`: R9 fermeture: angles after correction 2.503° from the healthy bone; R9 ouverture: angles after correction 2.799° from the healthy bone
+* `0124_radius_rad-procurvatum_cut-−15-mm`: R9 fermeture: angles after correction 3.551° from the healthy bone; R9 ouverture: angles after correction 3.774° from the healthy bone
+* `0131_radius_rad-cal-vicieux_cut-+15-mm`: R9 fermeture: angles after correction 2.838° from the healthy bone; R9 ouverture: angles after correction 3.184° from the healthy bone
+* `0137_radius_rad-grand_cut-+15-mm`: R9 fermeture: angles after correction 1.252° from the healthy bone; R9 ouverture: angles after correction 2.095° from the healthy bone
+* `0249_radius_random_random`: R9 fermeture: angles after correction 1.007° from the healthy bone; R9 ouverture: angles after correction 1.877° from the healthy bone
+* `0270_radius_random_random`: R9 fermeture: angles after correction 1.869° from the healthy bone; R9 ouverture: angles after correction 3.411° from the healthy bone
+* `0294_radius_random_random`: R9 fermeture: angles after correction 2.616° from the healthy bone; R9 ouverture: angles after correction 2.675° from the healthy bone
+* `0298_radius_random_random`: R9 ouverture: angles after correction 4.536° from the healthy bone
+* `0302_radius_random_random`: R9 ouverture: angles after correction 2.588° from the healthy bone
+* `0303_radius_random_random`: R9 ouverture: angles after correction 1.113° from the healthy bone
+* `0308_radius_random_random`: R9 fermeture: angles after correction 1.126° from the healthy bone
+* `0311_radius_random_random`: R9 fermeture: angles after correction 1.430° from the healthy bone; R9 ouverture: angles after correction 4.255° from the healthy bone
+* `0358_radius_random_random`: R9 ouverture: angles after correction 4.689° from the healthy bone
+* `0360_radius_random_random`: R9 ouverture: angles after correction 5.257° from the healthy bone
+* `0374_radius_random_random`: R9 ouverture: angles after correction 2.521° from the healthy bone
+* `0383_radius_random_random`: R9 ouverture: angles after correction 3.264° from the healthy bone
+* `0396_radius_random_random`: R9 ouverture: angles after correction 4.619° from the healthy bone
+* `0403_radius_random_random`: R9 fermeture: angles after correction 2.350° from the healthy bone; R9 ouverture: angles after correction 3.270° from the healthy bone
+* `0412_radius_random_random`: R9 ouverture: angles after correction 7.862° from the healthy bone
+* `0414_radius_random_random`: R9 ouverture: angles after correction 1.702° from the healthy bone
+* `0426_radius_random_random`: R9 fermeture: angles after correction 1.025° from the healthy bone; R9 ouverture: angles after correction 1.130° from the healthy bone
+* `0444_radius_random_random`: R9 ouverture: angles after correction 3.498° from the healthy bone
+* `0456_radius_random_random`: R9 ouverture: angles after correction 2.459° from the healthy bone
+* `0459_radius_random_random`: R9 fermeture: angles after correction 2.124° from the healthy bone; R9 ouverture: angles after correction 3.147° from the healthy bone

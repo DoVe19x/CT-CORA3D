@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CT-CORA3D · Segmentation CT</title>
+<title>CT-CORA3D · CT segmentation</title>
 <link rel="icon" type="image/png" href="icone.png">
 <link rel="stylesheet" href="style.css">
 <script src="../vendor/three_bundle.js"></script>
@@ -11,57 +11,57 @@
 <body>
 <div class="app">
 
-  <!-- ============================================================ barre du haut -->
+  <!-- ============================================================ top bar -->
   <header class="topbar">
     <div class="brand">
       <img src="icone.png" width="34" height="34" alt="">
       <div>
-        <h1>Segmentation osseuse <span class="v">CT</span></h1>
-        <small>DICOM → seuillage + croissance de région → os en STL étanches</small>
+        <h1>Bone segmentation <span class="v">CT</span></h1>
+        <small>DICOM → thresholding + region growing → bones as watertight STL files</small>
       </div>
     </div>
-    <div class="serie-courante" id="serieCourante">Aucune série ouverte</div>
+    <div class="serie-courante" id="serieCourante">No series open</div>
     <div class="tools">
-      <button class="btn" id="btnDossierResultats" title="Ouvrir le dossier des résultats de cette série">Dossier des résultats</button>
-      <button class="iconbtn" id="btnTheme" title="Thème clair / sombre" aria-label="Thème">◐</button>
-      <button class="iconbtn" id="btnAide" title="Aide" aria-label="Aide">?</button>
-      <button class="iconbtn" id="btnQuitter" title="Quitter l'application" aria-label="Quitter">⏻</button>
+      <button class="btn" id="btnDossierResultats" title="Open the results folder of this series">Results folder</button>
+      <button class="iconbtn" id="btnTheme" title="Light / dark theme" aria-label="Theme">◐</button>
+      <button class="iconbtn" id="btnAide" title="Help" aria-label="Help">?</button>
+      <button class="iconbtn" id="btnQuitter" title="Quit the application" aria-label="Quit">⏻</button>
     </div>
   </header>
 
   <main class="main">
-    <!-- ========================================================== gauche : données, réglages, progression -->
+    <!-- ========================================================== left: data, settings, progress -->
     <aside class="panel" id="gauche">
       <div class="panel-inner">
 
         <section class="bloc">
-          <div class="titre-bloc"><span class="num">1</span><h2>Données DICOM</h2></div>
-          <div class="dossier" id="dossierDicom" title="Dossier fouillé"></div>
+          <div class="titre-bloc"><span class="num">1</span><h2>DICOM data</h2></div>
+          <div class="dossier" id="dossierDicom" title="Folder searched"></div>
           <div class="ligne">
-            <button class="btn" id="btnChoisir">Changer de dossier…</button>
-            <button class="btn" id="btnRelire" title="Refaire l'inventaire du dossier">Relire</button>
+            <button class="btn" id="btnChoisir">Change folder…</button>
+            <button class="btn" id="btnRelire" title="Scan the folder again">Rescan</button>
           </div>
-          <div class="series" id="listeSeries" role="listbox" aria-label="Séries trouvées"></div>
-          <p class="aide">Comme le module DICOM de 3D Slicer : toutes les séries du dossier (sous-dossiers compris)
-            sont listées. Cliquez une série pour l'ouvrir.</p>
+          <div class="series" id="listeSeries" role="listbox" aria-label="Series found"></div>
+          <p class="aide">As in the DICOM module of 3D Slicer: all the series of the folder (subfolders included)
+            are listed. Click on a series to open it.</p>
         </section>
 
         <section class="bloc">
           <div class="titre-bloc"><span class="num">2</span><h2>Segmentation</h2></div>
-          <div class="reglage"><label for="rSeuil">Seuil de l'os</label><span><input id="rSeuil" type="number" step="1" min="100" max="700"> <span class="unite">HU</span></span></div>
-          <div class="reglage"><label for="rSigma">Lissage avant seuillage</label><span><input id="rSigma" type="number" step="0.05" min="0" max="1"> <span class="unite">mm</span></span></div>
-          <div class="reglage"><label for="rFermeture">Fermeture des pores</label><span><input id="rFermeture" type="number" step="0.25" min="0" max="3"> <span class="unite">mm</span></span></div>
-          <div class="reglage"><label for="rTriangles">Triangles max. par os</label><span><input id="rTriangles" type="number" step="10000" min="10000" max="1000000"></span></div>
-          <div class="reglage"><label for="rSysteme">Coordonnées des STL</label>
+          <div class="reglage"><label for="rSeuil">Bone threshold</label><span><input id="rSeuil" type="number" step="1" min="100" max="700"> <span class="unite">HU</span></span></div>
+          <div class="reglage"><label for="rSigma">Smoothing before thresholding</label><span><input id="rSigma" type="number" step="0.05" min="0" max="1"> <span class="unite">mm</span></span></div>
+          <div class="reglage"><label for="rFermeture">Closing of the pores</label><span><input id="rFermeture" type="number" step="0.25" min="0" max="3"> <span class="unite">mm</span></span></div>
+          <div class="reglage"><label for="rTriangles">Max. triangles per bone</label><span><input id="rTriangles" type="number" step="10000" min="10000" max="1000000"></span></div>
+          <div class="reglage"><label for="rSysteme">STL coordinates</label>
             <select id="rSysteme"><option value="LPS">LPS (DICOM, Slicer)</option><option value="RAS">RAS</option></select></div>
-          <label class="case"><input type="checkbox" id="rControle" checked> Contrôle du seuil ± 50 HU (hypothèse H2)</label>
-          <label class="case"><input type="checkbox" id="rImages" checked> Aperçus PNG dans le dossier des résultats</label>
-          <button class="btn principal" id="btnSegmenter" disabled>Segmenter la série</button>
+          <label class="case"><input type="checkbox" id="rControle" checked> Threshold check ± 50 HU (hypothesis H2)</label>
+          <label class="case"><input type="checkbox" id="rImages" checked> PNG previews in the results folder</label>
+          <button class="btn principal" id="btnSegmenter" disabled>Segment the series</button>
           <p class="aide" id="aideGraines"></p>
         </section>
 
         <section class="bloc" id="blocProgression" hidden>
-          <div class="titre-bloc"><span class="num">⋯</span><h2 id="titreProgression">Calcul</h2></div>
+          <div class="titre-bloc"><span class="num">⋯</span><h2 id="titreProgression">Computation</h2></div>
           <ol class="etapes" id="listeEtapes"></ol>
           <pre class="journal" id="journal"></pre>
         </section>
@@ -69,96 +69,96 @@
       </div>
     </aside>
 
-    <!-- ========================================================== centre : 4 vues -->
+    <!-- ========================================================== centre: 4 views -->
     <section class="vues" id="vues">
       <div class="vue" data-plan="a">
-        <div class="vue-titre"><span class="pastille a"></span>Axiale <span class="indice" data-indice></span>
-          <span class="outils-vue"><button class="mini" data-agrandir title="Agrandir cette vue">⤢</button></span></div>
+        <div class="vue-titre"><span class="pastille a"></span>Axial <span class="indice" data-indice></span>
+          <span class="outils-vue"><button class="mini" data-agrandir title="Enlarge this view">⤢</button></span></div>
         <canvas class="coupe"></canvas>
         <div class="lettre g"></div><div class="lettre d"></div><div class="lettre h"></div><div class="lettre b"></div>
       </div>
       <div class="vue vue3d" data-plan="3d">
         <div class="vue-titre"><span class="pastille t"></span>3D
           <span class="outils-vue">
-            <label class="case petit"><input type="checkbox" id="voirAutres"> os non identifiés</label>
-            <label class="case petit"><input type="checkbox" id="voirPlans" checked> plans</label>
-            <button class="mini" id="btnRecentrer" title="Recentrer la vue">⌖</button>
-            <button class="mini" data-agrandir title="Agrandir cette vue">⤢</button></span></div>
+            <label class="case petit"><input type="checkbox" id="voirAutres"> unidentified bones</label>
+            <label class="case petit"><input type="checkbox" id="voirPlans" checked> planes</label>
+            <button class="mini" id="btnRecentrer" title="Recentre the view">⌖</button>
+            <button class="mini" data-agrandir title="Enlarge this view">⤢</button></span></div>
         <canvas id="scene3d"></canvas>
-        <div class="vide" id="vide3d">Ouvrez une série puis lancez « Segmenter » : les os apparaîtront ici.</div>
+        <div class="vide" id="vide3d">Open a series, then click on “Segment the series”: the bones will appear here.</div>
       </div>
       <div class="vue" data-plan="c">
-        <div class="vue-titre"><span class="pastille c"></span>Coronale <span class="indice" data-indice></span>
-          <span class="outils-vue"><button class="mini" data-agrandir title="Agrandir cette vue">⤢</button></span></div>
+        <div class="vue-titre"><span class="pastille c"></span>Coronal <span class="indice" data-indice></span>
+          <span class="outils-vue"><button class="mini" data-agrandir title="Enlarge this view">⤢</button></span></div>
         <canvas class="coupe"></canvas>
         <div class="lettre g"></div><div class="lettre d"></div><div class="lettre h"></div><div class="lettre b"></div>
       </div>
       <div class="vue" data-plan="s">
-        <div class="vue-titre"><span class="pastille s"></span>Sagittale <span class="indice" data-indice></span>
-          <span class="outils-vue"><button class="mini" data-agrandir title="Agrandir cette vue">⤢</button></span></div>
+        <div class="vue-titre"><span class="pastille s"></span>Sagittal <span class="indice" data-indice></span>
+          <span class="outils-vue"><button class="mini" data-agrandir title="Enlarge this view">⤢</button></span></div>
         <canvas class="coupe"></canvas>
         <div class="lettre g"></div><div class="lettre d"></div><div class="lettre h"></div><div class="lettre b"></div>
       </div>
     </section>
 
-    <!-- ========================================================== droite : os, corrections, fichiers -->
+    <!-- ========================================================== right: bones, corrections, files -->
     <aside class="panel" id="droite">
       <div class="panel-inner">
 
         <section class="bloc">
-          <div class="titre-bloc"><span class="num">3</span><h2>Os</h2></div>
+          <div class="titre-bloc"><span class="num">3</span><h2>Bones</h2></div>
           <div class="fenetrage">
-            <span>Fenêtre</span>
-            <div class="seg" id="segFenetre" role="group" aria-label="Fenêtre de densité">
-              <button data-ww="2000" data-wl="500" aria-pressed="true">Os</button>
-              <button data-ww="400" data-wl="40" aria-pressed="false">Tissus mous</button>
-              <button data-ww="3500" data-wl="800" aria-pressed="false">Large</button>
+            <span>Window</span>
+            <div class="seg" id="segFenetre" role="group" aria-label="Density window">
+              <button data-ww="2000" data-wl="500" aria-pressed="true">Bone</button>
+              <button data-ww="400" data-wl="40" aria-pressed="false">Soft tissue</button>
+              <button data-ww="3500" data-wl="800" aria-pressed="false">Wide</button>
             </div>
-            <label class="case petit"><input type="checkbox" id="voirCouleurs" checked> os en couleur</label>
+            <label class="case petit"><input type="checkbox" id="voirCouleurs" checked> coloured bones</label>
           </div>
           <div class="carte-cora" id="carteCora" hidden></div>
-          <div class="liste-os" id="listeOs"><p class="aide">Pas encore de segmentation.</p></div>
+          <div class="liste-os" id="listeOs"><p class="aide">No segmentation yet.</p></div>
         </section>
 
         <section class="bloc" id="blocSelection" hidden>
-          <div class="titre-bloc"><span class="pastille-os" id="selCouleur"></span><h2 id="selTitre">Os sélectionné</h2></div>
+          <div class="titre-bloc"><span class="pastille-os" id="selCouleur"></span><h2 id="selTitre">Selected bone</h2></div>
           <p class="aide" id="selRaison"></p>
           <div class="calcul" id="selMesures"></div>
           <div class="sous-bloc" id="zoneRenommer">
             <div class="ligne">
-              <select id="selNom" aria-label="Nom de l'os"></select>
-              <select id="selCote" aria-label="Côté"><option value="">non précisé</option><option value="gauche">gauche</option><option value="droit">droit</option></select>
+              <select id="selNom" aria-label="Name of the bone"></select>
+              <select id="selCote" aria-label="Side"><option value="">not specified</option><option value="gauche">left</option><option value="droit">right</option></select>
             </div>
             <div class="ligne">
-              <button class="btn" id="btnRenommer">Renommer</button>
-              <button class="btn" id="btnSeparer" title="Ce segment contient plusieurs os : les séparer avec des points">Séparer…</button>
+              <button class="btn" id="btnRenommer">Rename</button>
+              <button class="btn" id="btnSeparer" title="This segment contains several bones: separate them with points">Separate…</button>
             </div>
-            <button class="btn principal" id="btnCora" hidden title="Ouvrir cet os dans l'onglet « Planification CORA »">Planifier CORA sur cet os →</button>
+            <button class="btn principal" id="btnCora" hidden title="Open this bone in the “CORA planning” tab">Plan CORA on this bone →</button>
           </div>
           <div class="sous-bloc separation" id="zoneSeparer" hidden>
-            <p class="aide">Choisissez un nom, puis cliquez dans une coupe <b>à l'intérieur</b> de cet os. Recommencez
-              pour chaque os du segment (au moins deux noms différents). Une croissance de région partira de ces points.</p>
-            <div class="ligne"><span class="etiquette">Prochain point :</span><select id="sepNom" aria-label="Nom du prochain point"></select></div>
+            <p class="aide">Choose a name, then click in a slice <b>inside</b> this bone. Repeat
+              for each bone of the segment (at least two different names). A region growing will start from these points.</p>
+            <div class="ligne"><span class="etiquette">Next point:</span><select id="sepNom" aria-label="Name of the next point"></select></div>
             <ul class="points" id="sepPoints"></ul>
             <div class="ligne">
-              <button class="btn principal" id="btnSepValider" disabled>Séparer</button>
-              <button class="btn" id="btnSepAnnuler">Annuler</button>
+              <button class="btn principal" id="btnSepValider" disabled>Separate</button>
+              <button class="btn" id="btnSepAnnuler">Cancel</button>
             </div>
           </div>
         </section>
 
         <section class="bloc" id="blocReperes" hidden>
-          <div class="titre-bloc"><h2>Repères trouvés</h2></div>
+          <div class="titre-bloc"><h2>Landmarks found</h2></div>
           <div id="listeReperes" class="calcul"></div>
         </section>
 
         <section class="bloc" id="blocFichiers" hidden>
-          <div class="titre-bloc"><span class="num">4</span><h2>Fichiers produits</h2></div>
+          <div class="titre-bloc"><span class="num">4</span><h2>Files produced</h2></div>
           <ul class="fichiers" id="listeFichiers"></ul>
           <details id="detailsGraines">
-            <summary>Points enregistrés (graines.json) <span class="sous-titre" id="nbGraines"></span></summary>
+            <summary>Saved points (graines.json) <span class="sous-titre" id="nbGraines"></span></summary>
             <ul class="points" id="listeGraines"></ul>
-            <button class="btn" id="btnOublier">Effacer tous les points</button>
+            <button class="btn" id="btnOublier">Delete all the points</button>
           </details>
         </section>
 
@@ -167,36 +167,36 @@
   </main>
 
   <footer class="statut" id="statut">
-    <span id="stPosition">Position : n.d.</span><span id="stHU">HU : n.d.</span><span id="stOs">Os : n.d.</span>
-    <span class="droite">Molette : changer de coupe · Ctrl/⌘ + molette : zoom · glisser (clic droit) : déplacer · clic : viser / sélectionner</span>
+    <span id="stPosition">Position: n/a</span><span id="stHU">HU: n/a</span><span id="stOs">Bone: n/a</span>
+    <span class="droite">Wheel: change slice · Ctrl/⌘ + wheel: zoom · right-click and drag: move · click: target / select</span>
   </footer>
 </div>
 
-<!-- ============================================================ aide -->
+<!-- ============================================================ help -->
 <dialog id="aide">
-  <h2 class="grand">Mode d'emploi</h2>
+  <h2 class="grand">User guide</h2>
   <ol>
-    <li><b>Données.</b> Les séries DICOM du dossier sont listées (par défaut le dossier <code>dicom</code> du projet). Cliquez une
-      série : le scanner s'affiche en coupes (axiale, coronale, sagittale), comme dans 3D Slicer.</li>
-    <li><b>Segmenter.</b> Le programme seuille l'os, trouve une graine par os en montant le seuil palier par palier,
-      fait croître toutes les graines en même temps (croissance de région), nomme les os, sépare la tête fémorale et
-      la fibula, puis écrit un STL étanche par os. Environ 30 à 60 s par série.</li>
-    <li><b>Vérifier.</b> Faites défiler les coupes (molette) : chaque os a sa couleur. Cliquez un os (coupe ou 3D)
-      pour voir son nom, la raison de ce nom, son volume, son étanchéité et sa sensibilité au seuil.</li>
-    <li><b>Corriger.</b> Mauvais nom : choisissez le bon nom puis « Renommer ». Deux os dans un même segment :
-      « Séparer… », puis un point par os. Les points sont gardés dans <code>graines.json</code> et réappliqués aux
-      calculs suivants. « autre » : segment ni exporté ni renommé automatiquement.</li>
-    <li><b>Résultats.</b> Dossier <code>CT-CORA3D/resultats/&lt;série&gt;/</code> : un STL par os (coordonnées du scanner,
-      mm), <code>tarse.stl</code> (tout le tarse), <code>segmentation.seg.nrrd</code> (à ouvrir dans 3D Slicer),
-      <code>rapport.md</code>, aperçus PNG et <code>reperes_auto.mrk.json</code> (centre de la tête fémorale).</li>
-    <li><b>Vers CORA.</b> Après la segmentation, le fémur et le tibia <b>complets</b> reçoivent leurs repères anatomiques
-      automatiques (étape 6 : <code>cora_femur.json</code>, <code>cora_tibia.json</code>, aperçus PNG). Le bouton
-      « CORA → » (liste des os) ouvre l'os dans l'onglet « Planification CORA ». Un os coupé par le champ du scanner
-      n'est pas planifiable : il faut ses deux articulations.</li>
+    <li><b>Data.</b> The DICOM series of the folder are listed (by default the <code>dicom</code> folder of the project). Click on a
+      series: the CT is displayed as slices (axial, coronal, sagittal), as in 3D Slicer.</li>
+    <li><b>Segment.</b> The program thresholds the bone, finds one seed per bone by raising the threshold step by step,
+      grows all the seeds at the same time (region growing), names the bones, separates the femoral head and
+      the fibula, then writes one watertight STL file per bone. About 30 to 60 s per series.</li>
+    <li><b>Check.</b> Scroll through the slices (wheel): each bone has its own colour. Click on a bone (slice or 3D)
+      to see its name, the reason for this name, its volume, its watertightness and its sensitivity to the threshold.</li>
+    <li><b>Correct.</b> Wrong name: choose the right name, then “Rename”. Two bones in the same segment:
+      “Separate…”, then one point per bone. The points are kept in <code>graines.json</code> and applied again to the
+      next computations. “Other”: segment neither exported nor renamed automatically.</li>
+    <li><b>Results.</b> Folder <code>CT-CORA3D/resultats/&lt;series&gt;/</code>: one STL file per bone (scanner coordinates,
+      mm), <code>tarse.stl</code> (the whole tarsus), <code>segmentation.seg.nrrd</code> (to open in 3D Slicer),
+      <code>rapport.md</code> (report), PNG previews and <code>reperes_auto.mrk.json</code> (centre of the femoral head).</li>
+    <li><b>To CORA.</b> After the segmentation, the <b>complete</b> femur, tibia and radius get their automatic anatomical
+      landmarks (step 6: <code>cora_femur.json</code>, <code>cora_tibia.json</code>, <code>cora_radius.json</code>, PNG previews). The
+      “CORA →” button (list of bones) opens the bone in the “CORA planning” tab. A bone cut by the field of the scanner
+      cannot be planned: both its joints are needed.</li>
   </ol>
-  <p class="aide">Raccourcis : molette = coupe suivante ; Maj + molette = 5 coupes ; Ctrl/⌘ + molette = zoom ;
-    clic droit glissé = déplacer ; double-clic = remettre la vue à zéro ; Échap = annuler la séparation.</p>
-  <form method="dialog"><button class="btn principal">Fermer</button></form>
+  <p class="aide">Shortcuts: wheel = next slice; Shift + wheel = 5 slices; Ctrl/⌘ + wheel = zoom;
+    right-click and drag = move; double-click = reset the view; Esc = cancel the separation.</p>
+  <form method="dialog"><button class="btn principal">Close</button></form>
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

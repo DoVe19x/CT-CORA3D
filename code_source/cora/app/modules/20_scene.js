@@ -1,6 +1,6 @@
 // =============================================================================
-// 20 — scène : rendu, caméra orthographique (comme une radiographie), matériaux,
-//      et outil de dessin des tracés (lignes, points, arcs d'angle, plans, étiquettes)
+// 20: scene, rendering, orthographic camera (like a radiograph), materials,
+//     and drawing tool for the lines, points, angle arcs, planes and labels
 // =============================================================================
 const canvas = $('#gl');
 const viewportEl = $('#viewport');
@@ -15,7 +15,7 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.6;
 
-// Caméra orthographique : pas de perspective, les angles vus de face sont les vrais angles du plan frontal.
+// Orthographic camera: no perspective, the angles seen from the front are the true angles of the frontal plane.
 const camera = new THREE.OrthographicCamera(-100, 100, 100, -100, -5000, 5000);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
@@ -33,7 +33,7 @@ const keyLight = new THREE.DirectionalLight(0xfff3e2, 2.2);
 const fillLight = new THREE.DirectionalLight(0xdbe7ff, 0.8);
 const rimLight = new THREE.DirectionalLight(0xffffff, 1.0);
 scene.add(hemi, keyLight, fillLight, rimLight);
-// les lumières suivent la caméra (l'os reste bien éclairé quel que soit l'angle de vue)
+// the lights follow the camera (the bone stays well lit whatever the viewing angle)
 function placeLights() {
   const q = camera.quaternion;
   keyLight.position.set(-0.5, 0.8, 1).applyQuaternion(q).multiplyScalar(500).add(controls.target);
@@ -43,14 +43,14 @@ function placeLights() {
   keyLight.target.updateMatrixWorld(); fillLight.target.updateMatrixWorld(); rimLight.target.updateMatrixWorld();
 }
 
-// ------------------------------------------------------------------ matériaux --
+// ------------------------------------------------------------------ materials --
 const GLSL_NOISE = `
 float hash3(vec3 p){ p = fract(p*0.3183099 + .1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float vnoise(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f*f*(3.0-2.0*f);
   return mix(mix(mix(hash3(i), hash3(i+vec3(1,0,0)), f.x), mix(hash3(i+vec3(0,1,0)), hash3(i+vec3(1,1,0)), f.x), f.y),
              mix(mix(hash3(i+vec3(0,0,1)), hash3(i+vec3(1,0,1)), f.x), mix(hash3(i+vec3(0,1,1)), hash3(i+vec3(1,1,1)), f.x), f.y), f.z); }`;
 
-// os : couleur ivoire, cartilage articulaire bleuté, occlusion ambiante pré-calculée
+// bone: ivory colour, bluish joint cartilage, precomputed ambient occlusion
 function boneMaterial() {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xeadcc2, roughness: 0.6, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25, sheen: 0.2, sheenRoughness: 0.85, sheenColor: new THREE.Color(0xfff0d6), transparent: true });
   m.onBeforeCompile = (sh) => {
@@ -73,7 +73,7 @@ reflectedLight.directDiffuse *= mix(1.0, vAO, 0.32);`);
   m.customProgramCacheKey = () => 'bone-simple-v1';
   return m;
 }
-// faces de coupe : os compact (diaphyse, avec canal médullaire) ou spongieux (métaphyse)
+// cut faces: compact bone (shaft, with medullary canal) or cancellous bone (metaphysis)
 function capMaterial(kind) {
   const m = new THREE.MeshStandardMaterial({ color: kind === 'compact' ? 0xe2d2b4 : 0xd8bf98, roughness: 0.82, metalness: 0, transparent: true });
   m.onBeforeCompile = (sh) => {
@@ -96,7 +96,7 @@ const MAT = {
   pin: new THREE.MeshStandardMaterial({ color: 0xb8c2cc, metalness: 0.85, roughness: 0.28 }),
 };
 
-// ------------------------------------------------------------------ tracés --
+// ------------------------------------------------------------------ drawings --
 const lineMats = new Set();
 function lineMaterial(color, width, opts = {}) {
   const m = new LineMaterial({ color, linewidth: width, transparent: true, opacity: opts.opacity ?? 1, depthTest: false,
@@ -113,11 +113,11 @@ function readColors() {
   COL.truth = new THREE.Color(isLight() ? 0x111c24 : 0xffffff);
 }
 
-// Les tracés 2D d'une vue sont posés dans un plan qui passe au milieu de l'os et dessinés par-dessus l'os
-// (depthTest désactivé), comme un calque sur une radiographie.
-//   plane = 'F' (frontal) : point 2D [x, y] -> [x, y, z]   avec z = profondeur
-//   plane = 'S' (sagittal) : point 2D [z, y] -> [z0, y, z] avec z0 = profondeur (abscisse X du plan)
-// Un point 3D est utilisé tel quel (tracés 3D : plan oblique, ACA, broches…).
+// The 2D drawings of a view are placed in a plane through the middle of the bone and drawn over the bone
+// (depthTest disabled), like a tracing sheet on a radiograph.
+//   plane = 'F' (frontal): 2D point [x, y] -> [x, y, z]    with z = depth
+//   plane = 'S' (sagittal): 2D point [z, y] -> [z0, y, z]  with z0 = depth (X abscissa of the plane)
+// A 3D point is used as is (3D drawings: oblique plane, ACA, pins…).
 class Overlay {
   constructor(parent) { this.g = new THREE.Group(); parent.add(this.g); this.z = 0; this.plane = 'F'; }
   clear() {
@@ -141,7 +141,7 @@ class Overlay {
     return l;
   }
   seg(a, b, color, width, opts) { return this.line([a, b], color, width, opts); }
-  // droite (p, d) entre les paramètres t0 et t1
+  // line (p, d) between the parameters t0 and t1
   ray(p, d, t0, t1, color, width, opts) { return this.line([P2.add(p, P2.mul(d, t0)), P2.add(p, P2.mul(d, t1))], color, width, opts); }
   dot(p, r, color, opts = {}) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity: opts.opacity ?? 1 }));
@@ -156,7 +156,7 @@ class Overlay {
     const m = new THREE.Mesh(new THREE.OctahedronGeometry(r), new THREE.MeshBasicMaterial({ color, wireframe: true, depthTest: false, transparent: true }));
     m.position.copy(v3(this.P(p))); m.renderOrder = 31; this.g.add(m); return m;
   }
-  // arc d'angle de centre c, de la direction a à la direction b (le plus petit angle), rayon r
+  // angle arc with centre c, from direction a to direction b (the smaller angle), radius r
   arc(c, a, b, r, color, width = 2, label = null, cls = '') {
     a = P2.norm(a); b = P2.norm(b);
     const ang = P2.ang(a, b);
@@ -165,7 +165,7 @@ class Overlay {
     this.line(pts, color, width);
     if (label) this.label(label, P2.add(c, P2.mul(P2.rot(a, ang / 2), r + 9)), cls);
   }
-  // arc d'angle 3D de centre c, de la direction a à la direction b (dans le plan qu'elles définissent)
+  // 3D angle arc with centre c, from direction a to direction b (in the plane they define)
   arc3(c, a, b, r, color, width = 2, label = null, cls = '') {
     a = V.norm(a); b = V.norm(b);
     const n = V.cross(a, b), s = V.len(n);
@@ -176,7 +176,7 @@ class Overlay {
     this.line(pts, color, width);
     if (label) this.label(label, V.add(c, V.mul(M3.mv(M3.axisAngle(n, ang / 2), a), r + 11)), cls);
   }
-  // rectangle dans le plan (centre c 3D, axes unitaires u et w 3D, demi-dimensions)
+  // rectangle in the plane (3D centre c, 3D unit axes u and w, half-dimensions)
   rect(c, u, w, hu, hw, color, opacity = 0.14, outline = true) {
     const geo = new THREE.PlaneGeometry(2 * hu, 2 * hw);
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false }));
@@ -190,7 +190,7 @@ class Overlay {
     }
     return m;
   }
-  // ancre : 0.5 = centrée sur le point ; 0 = le point est au bord gauche de l'étiquette ; 1 = au bord droit
+  // anchor: 0.5 = centred on the point; 0 = the point is at the left edge of the label; 1 = at the right edge
   label(text, p, cls = '', ancre = 0.5) {
     const o = new CSS2DObject(h('div', { class: 'lbl ' + cls }, text));
     o.position.copy(v3(this.P(p))); o.center.set(ancre, 0.5);

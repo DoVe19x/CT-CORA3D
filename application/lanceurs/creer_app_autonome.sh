@@ -1,15 +1,15 @@
 #!/bin/bash
-# creer_app_autonome.sh — construit l'application AUTONOME « CT-CORA3D.app » dans ~/Applications (macOS).
+# creer_app_autonome.sh: builds the STANDALONE application “CT-CORA3D.app” in ~/Applications (macOS).
 #
-# Différence avec creer_app_mac.sh (petit lanceur dans le dossier du projet) : ici Python et toutes les bibliothèques
-# sont copiés DANS l'application (PyInstaller, ≈ 1 Go). Elle s'ouvre dans sa propre fenêtre (moteur WebKit du
-# système), sans navigateur, sans environnement Python à installer, et peut être copiée sur un autre Mac (Apple
-# Silicon). Ses résultats vont dans le dossier du projet tant qu'il existe, sinon dans ~/Documents/CT-CORA3D.
+# Difference with creer_app_mac.sh (small launcher in the project folder): here Python and all the libraries are
+# copied INTO the application (PyInstaller, ≈ 500 MB). It opens in its own window (WebKit engine of the system),
+# without a browser and without a Python environment to install, and can be copied to another Mac (Apple Silicon).
+# Its results go to the project folder as long as it exists, otherwise to ~/Documents/CT-CORA3D.
 #
-# Construction hors OneDrive (des milliers de fichiers) : ~/Library/Caches/CTCORA3D/ (environnement de construction,
-# fichiers intermédiaires). Durée : ≈ 5 min la première fois (téléchargement des bibliothèques), ensuite ≈ 2-3 min.
-# À relancer après chaque modification du programme (code_source/ ou application/).
-# Usage : bash creer_app_autonome.sh          (Python 3.10+ : PYTHON=/chemin/python3 pour en choisir un autre)
+# Built outside OneDrive (thousands of files): ~/Library/Caches/CTCORA3D/ (build environment, intermediate files).
+# Duration: ≈ 5 min the first time (download of the libraries), then ≈ 2-3 min.
+# To run again after each change of the program (code_source/ or application/).
+# Usage: bash creer_app_autonome.sh          (Python 3.10+: PYTHON=/path/python3 to choose another one)
 set -euo pipefail
 ICI="$(cd "$(dirname "$0")" && pwd)"
 APPLI="$(cd "$ICI/.." && pwd)"
@@ -20,11 +20,11 @@ CIBLE="$HOME/Applications"
 export PATH="/Library/Frameworks/Python.framework/Versions/Current/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 BASE="${PYTHON:-$(command -v python3)}"
 
-echo "1/4 environnement de construction ($VENV)"
+echo "1/4 build environment ($VENV)"
 [ -x "$VENV/bin/python" ] || "$BASE" -m venv "$VENV"
 "$VENV/bin/python" -m pip install -q --disable-pip-version-check -r "$APPLI/requirements.txt" "pywebview>=5.0" "pyinstaller>=6.16"
 
-echo "2/4 interface CORA et calibration des repères à jour (l'application ne peut pas les réécrire)"
+echo "2/4 CORA interface and calibration of the landmarks up to date (the application cannot rewrite them)"
 "$VENV/bin/python" "$PROJET/code_source/cora/build_app.py"
 (cd "$PROJET/code_source" && "$VENV/bin/python" -c "import etape6_reperes as E; E.calibration()")
 
@@ -33,10 +33,10 @@ export CTCORA3D_CONSTRUCTION="$CACHE/construction"
 "$VENV/bin/python" -m PyInstaller --noconfirm --log-level WARN --distpath "$CACHE/dist" \
   --workpath "$CTCORA3D_CONSTRUCTION" "$ICI/ct_cora3d.spec"
 
-echo "4/4 installation dans $CIBLE"
+echo "4/4 installation in $CIBLE"
 mkdir -p "$CIBLE"
 rm -rf "$CIBLE/CT-CORA3D.app"
 ditto "$CACHE/dist/CT-CORA3D.app" "$CIBLE/CT-CORA3D.app"
-codesign --force --deep --sign - "$CIBLE/CT-CORA3D.app" 2>/dev/null || true    # signature locale (ad hoc)
+codesign --force --deep --sign - "$CIBLE/CT-CORA3D.app" 2>/dev/null || true    # local (ad hoc) signature
 touch "$CIBLE/CT-CORA3D.app"
-echo "OK : $CIBLE/CT-CORA3D.app ($(du -sh "$CIBLE/CT-CORA3D.app" | cut -f1))"
+echo "OK: $CIBLE/CT-CORA3D.app ($(du -sh "$CIBLE/CT-CORA3D.app" | cut -f1))"

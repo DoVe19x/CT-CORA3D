@@ -1,5 +1,5 @@
-/* Segmentation osseuse CT — interface : données et réglages | 4 vues (comme 3D Slicer) | os et fichiers.
-   Mêmes jetons de couleur que le Planificateur CORA 3D v2. */
+/* CT bone segmentation, interface: data and settings | 4 views (as in 3D Slicer) | bones and files.
+   Same colour tokens as the CORA 3D planner. */
 :root {
   color-scheme: dark;
   --bg: #0a1015; --surface: #10181f; --surface-2: #151f28; --surface-3: #1b2833; --line: #23323e;
@@ -29,7 +29,7 @@ code, kbd, .num, .chiffre { font-family: var(--font-num); font-variant-numeric: 
 
 .app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; padding: 10px 14px 8px; }
 
-/* ---------------------------------------------------------------- barre du haut */
+/* ---------------------------------------------------------------- top bar */
 .topbar { display: flex; align-items: center; gap: 18px; min-width: 0; }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .brand img { border-radius: 8px; }
@@ -42,7 +42,7 @@ code, kbd, .num, .chiffre { font-family: var(--font-num); font-variant-numeric: 
 .iconbtn { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); cursor: pointer; color: var(--fg-2); font-size: 15px; }
 .iconbtn:hover { color: var(--fg); }
 
-/* ---------------------------------------------------------------- grille principale */
+/* ---------------------------------------------------------------- main grid */
 .main { display: grid; grid-template-columns: 300px minmax(0, 1fr) 330px; gap: 8px; min-height: 0; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden auto; min-height: 0; scrollbar-width: thin; }
 .panel-inner { padding: 14px 14px 22px; display: grid; gap: 18px; align-content: start; }
@@ -82,7 +82,7 @@ details[open] summary { margin-bottom: 8px; }
 .calcul { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12px; color: var(--fg-2); display: grid; gap: 3px; }
 .calcul b, .calcul .chiffre { color: var(--fg); }
 
-/* ---------------------------------------------------------------- données */
+/* ---------------------------------------------------------------- data */
 .dossier { font: 11px/1.35 var(--font-num); color: var(--fg-3); word-break: break-all; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); }
 .series { display: grid; gap: 6px; }
 .serie { text-align: left; border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 8px 10px; cursor: pointer; display: grid; gap: 2px; }
@@ -104,7 +104,7 @@ details[open] summary { margin-bottom: 8px; }
 .journal { margin: 0; max-height: 220px; overflow: auto; padding: 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line);
   font: 10.5px/1.45 var(--font-num); color: var(--fg-2); white-space: pre-wrap; scrollbar-width: thin; }
 
-/* ---------------------------------------------------------------- vues */
+/* ---------------------------------------------------------------- views */
 .vues { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; min-height: 0; min-width: 0; }
 .vues.agrandie { grid-template-columns: 1fr; grid-template-rows: 1fr; }
 .vues.agrandie .vue:not(.grande) { display: none; }
@@ -127,7 +127,7 @@ details[open] summary { margin-bottom: 8px; }
 .lettre.b { bottom: 6px; left: 50%; transform: translateX(-50%); }
 .vide { position: absolute; inset: 0; display: grid; place-items: center; padding: 30px; text-align: center; color: var(--fg-3); font-size: 13px; pointer-events: none; }
 
-/* ---------------------------------------------------------------- os */
+/* ---------------------------------------------------------------- bones */
 .fenetrage { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--fg-2); }
 .liste-os { display: grid; gap: 3px; }
 .os { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 8px; cursor: pointer;
@@ -154,7 +154,7 @@ details[open] summary { margin-bottom: 8px; }
 .fichiers a:hover { text-decoration: underline; }
 .fichiers .taille { margin-left: auto; color: var(--fg-3); font: 11px var(--font-num); }
 
-/* ---------------------------------------------------------------- barre d'état, aide, messages */
+/* ---------------------------------------------------------------- status bar, help, messages */
 .statut { display: flex; gap: 18px; font: 11.5px var(--font-num); color: var(--fg-3); padding: 0 4px; white-space: nowrap; overflow: hidden; }
 .statut .droite { margin-left: auto; font-family: var(--font-ui); }
 dialog { max-width: 720px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); padding: 18px 22px; }
@@ -170,7 +170,7 @@ dialog ol { padding-left: 18px; display: grid; gap: 8px; }
   .statut .droite { display: none; }
 }
 
-/* ---------------------------------------------------------------- intégrée dans CT-CORA3D (page à deux onglets) */
+/* ---------------------------------------------------------------- embedded in CT-CORA3D (page with two tabs) */
 body.integre .brand, body.integre #btnTheme, body.integre #btnQuitter { display: none; }
 body.integre .serie-courante { margin-left: 0; }
 .os:has(.cora) { grid-template-columns: 12px 1fr auto auto auto; }
@@ -181,7 +181,7 @@ body.integre .serie-courante { margin-left: 0; }
 .os .mini.cora.off { color: var(--fg-3); border-color: var(--line); cursor: help; }
 .os .mini.cora.off:hover { background: transparent; color: var(--fg-3); }
 
-/* os à planifier (CT-CORA3D) : un dossier DICOM = un fémur OU un tibia, détecté automatiquement */
+/* bone to plan (CT-CORA3D): one DICOM folder = one femur OR one tibia, detected automatically */
 .carte-cora { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; background: var(--surface-2); padding: 9px 11px; display: grid; gap: 6px; margin-bottom: 8px; }
 .carte-cora .cc-titre { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .carte-cora .cc-lbl { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .07em; color: var(--fg-3); }

@@ -1,12 +1,12 @@
 # -*- mode: python ; coding: utf-8 -*-
-# ct_cora3d.spec — recette PyInstaller de l'application autonome CT-CORA3D, pour macOS (« CT-CORA3D.app ») et pour
-# Windows (dossier « CT-CORA3D » avec CT-CORA3D.exe). PyInstaller construit pour le système sur lequel il tourne :
-# lancée par creer_app_autonome.sh (macOS) ou creer_app_windows.bat (Windows), qui fixent CTCORA3D_CONSTRUCTION
-# (dossier de travail, hors OneDrive).
-# Contenu : Python, les bibliothèques (numpy, scipy, SimpleITK, VTK, trimesh, manifold3d, matplotlib, pydicom,
-# pywebview), le programme (application/ et code_source/) et ses données (interface, icône, calibration des repères,
-# logo de l'ECAM des plans 2D).
-# Rien n'est écrit dans l'application à l'usage : voir parametres.py pour les dossiers.
+# ct_cora3d.spec: PyInstaller recipe of the standalone application CT-CORA3D, for macOS (“CT-CORA3D.app”) and for
+# Windows (folder “CT-CORA3D” with CT-CORA3D.exe). PyInstaller builds for the system it runs on:
+# started by creer_app_autonome.sh (macOS) or creer_app_windows.bat (Windows), which set CTCORA3D_CONSTRUCTION
+# (work folder, outside OneDrive).
+# Content: Python, the libraries (numpy, scipy, SimpleITK, VTK, trimesh, manifold3d, matplotlib, pydicom,
+# pywebview), the program (application/ and code_source/) and its data (interface, icon, calibration of the landmarks,
+# ECAM logo of the 2D drawings).
+# Nothing is written inside the application during use: see parametres.py for the folders.
 import json
 import os
 import sys
@@ -24,14 +24,14 @@ TRAVAIL = Path(os.environ["CTCORA3D_CONSTRUCTION"])
 TRAVAIL.mkdir(parents=True, exist_ok=True)
 VERSION = time.strftime("%Y.%m.%d")
 
-# dossier du projet d'origine : l'application y range ses résultats tant qu'il existe (parametres.py)
+# folder of the original project: the application stores its results there as long as it exists (parametres.py)
 (TRAVAIL / "construction.json").write_text(json.dumps({"projet": str(PROJET), "version": VERSION}), encoding="utf-8")
 
 donnees = [
     (str(APPLI / "interface"), "application/interface"),
     (str(APPLI / "icone"), "application/icone"),
     (str(CODE / "calibration_reperes.json"), "."),
-    (str(CODE / "logo_ecam.png"), "."),                   # logo du cartouche des plans 2D (dessin_guide.py)
+    (str(CODE / "logo_ecam.png"), "."),                   # logo of the title block of the 2D drawings (dessin_guide.py)
     (str(TRAVAIL / "construction.json"), "."),
 ]
 donnees += collect_data_files("trimesh")
@@ -39,9 +39,9 @@ donnees += collect_data_files("trimesh")
 modules = ["serveur", "fenetre", "etape1_lecture_dicom", "etape2_segmentation", "etape3_identification",
            "etape4_maillage", "etape5_controle", "etape6_reperes", "etape7_guide", "dessin_guide", "lancer_tout",
            "parametres", "vtk_leger", "rendu_apercu", "vtkmodules.util.numpy_support",
-           # exports chargés par matplotlib au moment d'enregistrer (plans 2D du guide en PDF et SVG)
+           # exports loaded by matplotlib when saving (2D drawings of the guide in PDF and SVG)
            "matplotlib.backends.backend_agg", "matplotlib.backends.backend_pdf", "matplotlib.backends.backend_svg"]
-# moteur de la fenêtre : WebKit (Cocoa) sur macOS ; WebView2 (Edge, via pythonnet et WinForms) sur Windows
+# engine of the window: WebKit (Cocoa) on macOS; WebView2 (Edge, through pythonnet and WinForms) on Windows
 modules += ["webview.platforms.cocoa"] if MAC else ["webview.platforms.winforms", "webview.platforms.edgechromium", "clr"]
 modules += collect_submodules("pydicom")
 
@@ -50,8 +50,8 @@ a = Analysis(
     pathex=[str(APPLI), str(CODE)],
     datas=donnees,
     hiddenimports=modules,
-    # pyvista et « vtk » (qui importe TOUT VTK) exclus : seuls les modules VTK de vtk_leger.py sont embarqués ; les
-    # aperçus PNG passent par rendu_apercu.py (numpy). Avant : 806 Mo, dont ≈ 510 Mo de VTK.
+    # pyvista and “vtk” (which imports ALL of VTK) excluded: only the VTK modules of vtk_leger.py are embedded; the
+    # PNG previews go through rendu_apercu.py (numpy). Before: 806 MB, of which ≈ 510 MB of VTK.
     excludes=["tkinter", "_tkinter", "IPython", "jupyter", "notebook", "pytest", "PyQt5", "PyQt6", "PySide2",
               "PySide6", "wx", "PyObjCTest", "pyvista", "vtk", "vtkmodules.all", "vtkmodules.web", "trame"],
     noarchive=False,
@@ -60,7 +60,7 @@ pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="CT-CORA3D", console=False, argv_emulation=False,
           icon=str(APPLI / "icone" / ("icone.icns" if MAC else "icone.ico")))
 coll = COLLECT(exe, a.binaries, a.datas, name="CT-CORA3D")
-if MAC:                            # paquet .app (Windows : le dossier CT-CORA3D, avec CT-CORA3D.exe, suffit)
+if MAC:                            # .app package (Windows: the folder CT-CORA3D, with CT-CORA3D.exe, is enough)
     app = BUNDLE(
         coll,
         name="CT-CORA3D.app",
@@ -75,12 +75,12 @@ if MAC:                            # paquet .app (Windows : le dossier CT-CORA3D
             "LSMinimumSystemVersion": "12.0",
             "NSHighResolutionCapable": True,
             "NSRequiresAquaSystemAppearance": False,
-            # textes des demandes d'accès de macOS (premier accès à chacun de ces dossiers)
-            "NSDocumentsFolderUsageDescription": "CT-CORA3D lit les séries DICOM et enregistre ses résultats (segmentation, guides) dans le dossier choisi.",
-            "NSDesktopFolderUsageDescription": "CT-CORA3D lit les séries DICOM du dossier choisi.",
-            "NSDownloadsFolderUsageDescription": "CT-CORA3D lit les séries DICOM du dossier choisi.",
-            "NSRemovableVolumesUsageDescription": "CT-CORA3D lit les séries DICOM d'un disque externe ou d'une clé USB.",
-            "NSNetworkVolumesUsageDescription": "CT-CORA3D lit les séries DICOM d'un dossier réseau.",
-            "NSFileProviderDomainUsageDescription": "CT-CORA3D lit les séries DICOM et enregistre ses résultats dans le dossier du projet (OneDrive).",
+            # texts of the access requests of macOS (first access to each of these folders)
+            "NSDocumentsFolderUsageDescription": "CT-CORA3D reads the DICOM series and saves its results (segmentation, guides) in the chosen folder.",
+            "NSDesktopFolderUsageDescription": "CT-CORA3D reads the DICOM series of the chosen folder.",
+            "NSDownloadsFolderUsageDescription": "CT-CORA3D reads the DICOM series of the chosen folder.",
+            "NSRemovableVolumesUsageDescription": "CT-CORA3D reads the DICOM series of an external drive or USB stick.",
+            "NSNetworkVolumesUsageDescription": "CT-CORA3D reads the DICOM series of a network folder.",
+            "NSFileProviderDomainUsageDescription": "CT-CORA3D reads the DICOM series and saves its results in the project folder (OneDrive).",
         },
     )

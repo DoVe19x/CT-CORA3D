@@ -1,32 +1,33 @@
-# Fichiers système macOS / Windows
+# macOS / Windows system files
 .DS_Store
 Thumbs.db
 
-# Caches Python
+# Python caches
 __pycache__/
 *.pyc
 
-# Historique R vide
+# Empty R history
 .Rhistory
 
-# Fichiers temporaires Office
+# Office temporary files
 ~$*
 
-# Fichiers intermédiaires de LaTeX (dossier complet)
+# LaTeX intermediate files (complete file)
 documents/dossier_complet/construction/
+documents/dossier_complet_en/build/
 
-# Images DICOM : jamais sur GitHub. Le dossier dicom/ est trop lourd (≈ 17 Go) : chacun garde ses séries sur son
-# ordinateur. Les en-têtes des scanners de Zurich portent aussi le nom du propriétaire de l'animal.
+# DICOM images: never on GitHub. The dicom/ folder is too heavy (≈ 17 GB): everyone keeps their series on their own
+# computer. The headers of the Zurich CT scans also hold the name of the owner of the animal.
 dicom/
 *.dcm
 DICOMDIR
 *.zip
 
-# Résultats : tout ce que produit l'application reste sur l'ordinateur. Les exemples partagés (séries du lévrier,
-# guides de l'os fictif) sont dans exemples/ ; l'application les copie dans resultats/ au démarrage.
+# Results: everything the application produces stays on the computer. The shared examples (greyhound series,
+# guides of the synthetic bone) are in exemples/; the application copies them into resultats/ at start-up.
 resultats/
 
-# Fichiers d'impression 3D (trancheur, essais) : ils peuvent contenir l'os d'un cas clinique (coordonnées du scanner).
+# 3D printing files (slicer, trials): they can contain the bone of a clinical case (scanner coordinates).
 Impression 3D/
 *.gcode
 *.gcode.3mf

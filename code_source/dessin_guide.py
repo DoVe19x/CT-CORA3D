@@ -1,30 +1,31 @@
 """
-dessin_guide.py — plans 2D du guide (CT-CORA3D, étape 7), présentés comme des plans de pièce industrielle.
+dessin_guide.py: 2D drawings of the guide (CT-CORA3D, step 7), presented like the drawings of an industrial part.
 
-Rôle    : 1. plan GÉNÉRIQUE (plan_generique.pdf / .png) : le guide en schéma de principe (coupe dans le plan
-             d'une fente, vue de la face d'appui, coupe d'un manchon), ses cotes en SYMBOLES (j, e, g, p, s, js, Øb, jb,
-             m, hp, α, eb, kd) et le tableau des paramètres (valeur par défaut, valeur de ce cas) : c'est le « modèle
-             paramétrique » du guide, comme une pièce pilotée par une table.
-          2. plan COTÉ du cas (plan_guide.pdf / .png) : le guide construit pour CET os, en projections
-             orthogonales (vue de face A depuis la face d'appui, vue de gauche B, vue de dessus C, coupe E-E par les
-             manchons), le guide de réduction (vue D, le long des broches), une vue isométrique, les cotes, la
-             nomenclature avec les repères des pièces, le tableau des cotes du cas et le mode opératoire.
-Mise en page (normes ISO de dessin technique, comme un plan fait dans AutoCAD) :
-          - format A3 paysage, cadre avec marge de reliure, repères de zones 1 à 8 et A à F, repères de centrage
-            (ISO 5457) ; cartouche en bas à droite avec le logo de l'ECAM, le numéro du plan, l'échelle, le symbole de
-            projection, « dessiné / vérifié / approuvé » (ISO 7200) ; nomenclature au-dessus du cartouche ;
-          - projection européenne (ISO 128 / 5456-2) : la vue de gauche B est à DROITE de la vue de face A, la vue de
-            dessus C est SOUS la vue A, et les vues sont alignées (mêmes cotes de hauteur et de largeur) ;
-          - traits : forts 0,35 mm (arêtes vues), fins 0,18 mm (cotes, hachures), mixtes fins (axes des broches),
-            mixtes à deux points (plans de coupe de l'os), ondulés (os interrompu) ; l'os, pièce voisine, est en gris ;
-          - cotes ISO 129 : lignes d'attache, flèches pleines, valeur au-dessus de la ligne, lisible depuis le bas ou
-            depuis la droite ; coupe hachurée à 45° (os hachuré en gris dans l'autre sens).
-Entrées : celles de etape7_guide.generer (prescription, guide.json, maillages manifold3d, repère du guide).
-Méthode : projection orthogonale ; parties cachées par un tampon de profondeur (z-buffer en numpy : chaque pixel garde
-          le triangle le plus proche ; faces arrière des solides fermés ignorées ; ≈ 180 points par pouce sur la
-          feuille) ; traits = arêtes de silhouette et arêtes vives (> 35°) VISIBLES, en vecteurs ; aplats en image dans
-          le fichier (fichiers vectoriels légers). Coupe E-E : solides coupés exactement (manifold3d trim_by_plane et
-          slice ; os : trimesh). matplotlib, moteur « Agg » (sans écran).
+Role    : 1. GENERIC drawing (plan_generique.pdf / .png): the guide as a principle diagram (section in the plane
+             of a slot, view of the bearing face, section of a sleeve), its dimensions as SYMBOLS (j, e, g, p, s, js, Øb, jb,
+             m, hp, α, eb, kd) and the table of the parameters (default value, value of this case): it is the “parametric
+             model” of the guide, like a part driven by a table.
+          2. DIMENSIONED drawing of the case (plan_guide.pdf / .png): the guide built for THIS bone, in orthogonal
+             projections (front view A from the bearing face, left view B, top view C, section E-E through the
+             sleeves), the reduction guide (view D, along the pins), an isometric view, the dimensions, the
+             parts list with the item numbers, the table of the dimensions of the case and the operating procedure.
+Layout (ISO standards of technical drawing, like a drawing made in AutoCAD):
+          - A3 landscape format, frame with a filing margin, zone marks 1 to 8 and A to F, centring marks
+            (ISO 5457); title block at the bottom right with the ECAM logo, the number of the drawing, the scale, the
+            projection symbol, “drawn / checked / approved” (ISO 7200); parts list above the title block;
+          - first-angle projection (ISO 128 / 5456-2): the left view B is to the RIGHT of the front view A, the
+            top view C is BELOW view A, and the views are aligned (same height and width dimensions);
+          - lines: thick 0.35 mm (visible edges), thin 0.18 mm (dimensions, hatching), thin chain lines (axes of the
+            pins), double-dot chain lines (cutting planes of the bone), wavy lines (interrupted bone); the bone, a
+            neighbouring part, is in grey;
+          - ISO 129 dimensions: extension lines, solid arrows, value above the line, readable from the bottom or
+            from the right; section hatched at 45° (bone hatched in grey in the other direction).
+Inputs  : those of etape7_guide.generer (prescription, guide.json, manifold3d meshes, frame of the guide).
+Method  : orthogonal projection; hidden parts through a depth buffer (z-buffer in numpy: each pixel keeps
+          the closest triangle; back faces of the closed solids ignored; ≈ 180 dots per inch on the
+          sheet); lines = VISIBLE silhouette edges and sharp edges (> 35°), as vectors; fills as an image in
+          the file (light vector files). Section E-E: solids cut exactly (manifold3d trim_by_plane and
+          slice; bone: trimesh). matplotlib, “Agg” engine (no screen).
 """
 import re
 import time
@@ -39,28 +40,30 @@ from matplotlib.collections import LineCollection  # noqa: E402
 from matplotlib.patches import Arc, Circle, PathPatch, Polygon, Rectangle  # noqa: E402
 from matplotlib.path import Path as CheminMPL  # noqa: E402
 
-A3 = (420.0, 297.0)                    # mm, paysage
-CADRE = (20.0, 10.0, 410.0, 287.0)     # cadre du dessin (x0, y0, x1, y1) : marge de reliure de 20 mm à gauche
-PT = 72.0 / 25.4                       # points (unité de matplotlib) par millimètre
+import parametres as P  # noqa: E402
+
+A3 = (420.0, 297.0)                    # mm, landscape
+CADRE = (20.0, 10.0, 410.0, 287.0)     # frame of the drawing (x0, y0, x1, y1): 20 mm filing margin on the left
+PT = 72.0 / 25.4                       # points (unit of matplotlib) per millimetre
 TRAIT_FORT, TRAIT_FIN, TRAIT_CADRE = 0.35 * PT, 0.18 * PT, 0.7 * PT
 NOIR, GRIS, GRIS_OS = "#000000", "#5a5a5a", "#8c8c8c"
-OS_FOND = (0.905, 0.905, 0.905)        # os (pièce voisine) : aplat gris clair
+OS_FOND = (0.905, 0.905, 0.905)        # bone (neighbouring part): light grey fill
 BLANC = (1.0, 1.0, 1.0)
-FLECHE = 2.5                           # longueur des flèches de cote (mm de papier)
-T_COTE = 7.5                           # taille des valeurs de cote (points)
-AXE = (0, (8 * PT, 1.0 * PT, 0.5 * PT, 1.0 * PT))                           # trait mixte fin (axes)
-PLAN = (0, (8 * PT, 1.0 * PT, 0.5 * PT, 1.0 * PT, 0.5 * PT, 1.0 * PT))      # trait mixte à deux points (plans de coupe)
-CACHE = (0, (3 * PT, 1.2 * PT))                                             # trait interrompu fin
+FLECHE = 2.5                           # length of the dimension arrows (mm of paper)
+T_COTE = 7.5                           # size of the dimension values (points)
+AXE = (0, (8 * PT, 1.0 * PT, 0.5 * PT, 1.0 * PT))                           # thin chain line (axes)
+PLAN = (0, (8 * PT, 1.0 * PT, 0.5 * PT, 1.0 * PT, 0.5 * PT, 1.0 * PT))      # double-dot chain line (cutting planes)
+CACHE = (0, (3 * PT, 1.2 * PT))                                             # thin dashed line
 LOGO = Path(__file__).resolve().parent / "logo_ecam.png"
-ECOLE = ("ECAM Brussels Engineering School", "Master en ingénierie biomédicale")
-PROJET = "Projet PMD2 · CT-CORA3D"     # projet de groupe : pas de nom d'auteur sur les plans
-PLANIF_DEFAUT = {"ecart_broches_mm": 10.0, "facteur_distance_broches": 1.2}   # planification (cœur JavaScript)
+ECOLE = ("ECAM Brussels Engineering School", "Master in Health Engineering")
+PROJET = "PMD2 project · CT-CORA3D"     # group project: no author name on the drawings
+PLANIF_DEFAUT = {"ecart_broches_mm": 10.0, "facteur_distance_broches": 1.2}   # planning (JavaScript core)
 STYLE = {"font.family": "DejaVu Sans", "font.size": 7, "svg.fonttype": "none", "pdf.fonttype": 42,
          "lines.scale_dashes": False}
 
 
 def _fr(x, d=1):
-    return f"{x:.{d}f}".replace(".", ",").replace("-", "−")
+    return f"{x:.{d}f}".replace("-", "−")
 
 
 def _unitaire(v):
@@ -69,36 +72,36 @@ def _unitaire(v):
     return v / n if n > 0 else v
 
 
-# --------------------------------------------------------------------------- projection, parties cachées
+# --------------------------------------------------------------------------- projection, hidden parts
 def _projeter(v, vue):
-    """Coordonnées dans le plan de la vue : (horizontal, vertical, profondeur vers l'observateur)."""
+    """Coordinates in the plane of the view: (horizontal, vertical, depth towards the observer)."""
     return (np.asarray(v, float) - vue["o"]) @ np.vstack([vue["x"], vue["y"], vue["z"]]).T
 
 
 def _rendu(tris, couleurs, lims, pas, bloc=3_000_000):
-    """Tampon de profondeur (z-buffer) en numpy : chaque pixel prend le triangle le plus proche de l'observateur (z le
-    plus grand), testé au centre du pixel. Une seule passe : pour chaque triangle, les pixels de sa boîte englobante
-    (triangles regroupés par taille de boîte, calcul vectorisé par blocs de `bloc` pixels candidats) ; le plus proche
-    est gardé par un maximum sur une clé (profondeur codée sur 31 bits, puis numéro du triangle).
-    Renvoie l'image de profondeur (mm, −inf = fond), l'image couleur (RGB 0-1, fond blanc) et (xa, ya, pas, nx, ny) ;
-    lignes 0 = bas."""
+    """Depth buffer (z-buffer) in numpy: each pixel takes the triangle closest to the observer (largest
+    z), tested at the centre of the pixel. A single pass: for each triangle, the pixels of its bounding box
+    (triangles grouped by box size, computation vectorised by blocks of `bloc` candidate pixels); the closest one
+    is kept by a maximum over a key (depth coded on 31 bits, then number of the triangle).
+    Returns the depth image (mm, −inf = background), the colour image (RGB 0-1, white background) and (xa, ya, step, nx, ny);
+    row 0 = bottom."""
     xa, xb, ya, yb = lims
     nx, ny = int(np.ceil((xb - xa) / pas)), int(np.ceil((yb - ya) / pas))
     if not len(tris):
         return np.full((ny, nx), -np.inf), np.ones((ny, nx, 3)), (xa, ya, pas, nx, ny)
-    X = (tris[:, :, 0] - xa) / pas - 0.5                         # le centre du pixel (i, j) est au point (i, j)
+    X = (tris[:, :, 0] - xa) / pas - 0.5                         # the centre of pixel (i, j) is at the point (i, j)
     Y = (tris[:, :, 1] - ya) / pas - 0.5
     Z = tris[:, :, 2]
     i0 = np.maximum(np.ceil(X.min(1)), 0).astype(np.int64)
     i1 = np.minimum(np.floor(X.max(1)), nx - 1).astype(np.int64)
     j0 = np.maximum(np.ceil(Y.min(1)), 0).astype(np.int64)
     j1 = np.minimum(np.floor(Y.max(1)), ny - 1).astype(np.int64)
-    aire = (X[:, 1] - X[:, 0]) * (Y[:, 2] - Y[:, 0]) - (X[:, 2] - X[:, 0]) * (Y[:, 1] - Y[:, 0])   # 2 × aire signée
+    aire = (X[:, 1] - X[:, 0]) * (Y[:, 2] - Y[:, 0]) - (X[:, 2] - X[:, 0]) * (Y[:, 1] - Y[:, 0])   # 2 × signed area
     w, h = i1 - i0 + 1, j1 - j0 + 1
-    garde = np.nonzero((w > 0) & (h > 0) & (np.abs(aire) > 1e-12))[0]   # (vus par la tranche : invisibles)
+    garde = np.nonzero((w > 0) & (h > 0) & (np.abs(aire) > 1e-12))[0]   # (seen edge-on: invisible)
     zmin, zmax = (float(Z.min()), float(Z.max())) if len(Z) else (0.0, 1.0)
     kz = (2 ** 31 - 2) / max(zmax - zmin, 1e-9)
-    tampon = np.zeros(nx * ny, np.int64)                         # (profondeur codée << 32) | triangle ; 0 = fond
+    tampon = np.zeros(nx * ny, np.int64)                         # (coded depth << 32) | triangle; 0 = background
     taille = w[garde] * (ny + 1) + h[garde]
     ordre = np.argsort(taille, kind="stable")
     garde, taille = garde[ordre], taille[ordre]
@@ -114,11 +117,11 @@ def _rendu(tris, couleurs, lims, pas, bloc=3_000_000):
             py = j0[t][:, None, None] + dy[None, :, None]
             x0, x1, x2 = (X[t, k][:, None, None] for k in range(3))
             y0, y1, y2 = (Y[t, k][:, None, None] for k in range(3))
-            e0 = (x2 - x1) * (py - y1) - (y2 - y1) * (px - x1)       # fonctions d'arête : poids barycentriques × 2 aire
+            e0 = (x2 - x1) * (py - y1) - (y2 - y1) * (px - x1)       # edge functions: barycentric weights × 2 area
             e1 = (x0 - x2) * (py - y2) - (y0 - y2) * (px - x2)
             e2 = (x1 - x0) * (py - y0) - (y1 - y0) * (px - x0)
             s = np.sign(aire[t])[:, None, None]
-            tol = -1e-9 * np.abs(aire[t])[:, None, None]            # un centre de pixel sur une arête commune : pris
+            tol = -1e-9 * np.abs(aire[t])[:, None, None]            # a pixel centre on a shared edge: taken
             n_, jj, ii = np.nonzero((s * e0 >= tol) & (s * e1 >= tol) & (s * e2 >= tol))
             if not len(n_):
                 continue
@@ -133,7 +136,7 @@ def _rendu(tris, couleurs, lims, pas, bloc=3_000_000):
 
 
 def _aretes(f, q, angle_vif=35.0):
-    """Arêtes de silhouette (une face vers l'observateur, l'autre non), arêtes vives et bords d'un maillage projeté q."""
+    """Silhouette edges (one face towards the observer, the other one not), sharp edges and borders of a projected mesh q."""
     t = q[f]
     n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
@@ -151,7 +154,7 @@ def _aretes(f, q, angle_vif=35.0):
 
 
 def _visibles(seg3, prof, info, tol=0.35, pas_seg=0.8):
-    """Morceaux visibles de segments 3D (repère de vue) d'après l'image de profondeur."""
+    """Visible pieces of 3D segments (view frame) according to the depth image."""
     xa, ya, pas, nx, ny = info
     a, b = seg3[:, 0], seg3[:, 1]
     L = np.linalg.norm(b[:, :2] - a[:, :2], axis=1)
@@ -164,7 +167,7 @@ def _visibles(seg3, prof, info, tol=0.35, pas_seg=0.8):
     m = (p0 + p1) / 2
     ix = np.clip(((m[:, 0] - xa) / pas).astype(int), 0, nx - 1)
     iy = np.clip(((m[:, 1] - ya) / pas).astype(int), 0, ny - 1)
-    # profondeur la plus proche dans un voisinage de 1 pixel (le trait est au bord de sa face)
+    # closest depth in a neighbourhood of 1 pixel (the line is at the edge of its face)
     zb = prof[iy, ix]
     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         zb = np.minimum(zb, prof[np.clip(iy + dy, 0, ny - 1), np.clip(ix + dx, 0, nx - 1)])
@@ -173,11 +176,11 @@ def _visibles(seg3, prof, info, tol=0.35, pas_seg=0.8):
 
 
 def _dessiner_vue(ax, pieces, vue, lims, pas, ombre=False, lw_fort=TRAIT_FORT, decoupe=None, angle_vif=35.0):
-    """pieces : [(sommets, triangles, couleur RGB, trait)], trait = « fort » (pièce : solide fermé, arêtes en trait
-    fort noir), « fin » (os : arêtes en trait fin gris) ou None. ombre=False : aplats unis (dessin au trait) ; True :
-    ombrage selon l'orientation des faces (vue isométrique). Les faces arrière des solides fermés sont ignorées (moitié
-    moins de travail) ; l'os, découpé autour du guide, est ouvert : rendu en entier. decoupe : rectangle (x0, x1, y0,
-    y1) hors duquel l'os n'est pas dessiné (os interrompu, voir _os_interrompu)."""
+    """pieces: [(vertices, triangles, RGB colour, line)], line = “fort” (part: closed solid, edges in thick black
+    line), “fin” (bone: edges in thin grey line) or None. ombre=False: plain fills (line drawing); True:
+    shading according to the orientation of the faces (isometric view). The back faces of the closed solids are ignored
+    (half the work); the bone, cut around the guide, is open: rendered completely. decoupe: rectangle (x0, x1, y0,
+    y1) outside which the bone is not drawn (interrupted bone, see _os_interrompu)."""
     tris, cols = [], []
     for v, f, c, trait in pieces:
         t = _projeter(v, vue)[f]
@@ -185,7 +188,7 @@ def _dessiner_vue(ax, pieces, vue, lims, pas, ombre=False, lw_fort=TRAIT_FORT, d
             continue
         n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
         if trait == "fort":
-            # sens des faces : signe du volume, calculé dans le repère de la vue (juste même si ce repère est inversé)
+            # direction of the faces: sign of the volume, computed in the frame of the view (right even if this frame is reversed)
             signe = 1.0 if np.einsum("ij,ij->", np.cross(t[:, 0], t[:, 1]), t[:, 2]) >= 0 else -1.0
             devant = signe * n[:, 2] > 0
             t, n = t[devant], n[devant]
@@ -195,7 +198,7 @@ def _dessiner_vue(ax, pieces, vue, lims, pas, ombre=False, lw_fort=TRAIT_FORT, d
         cols.append(np.clip(np.asarray(c, float)[None, :] * fac, 0, 1))
     prof, img, info = _rendu(np.concatenate(tris), np.concatenate(cols), lims, pas)
     xa, ya, p_, nx, ny = info
-    if decoupe is not None:                       # os interrompu : rien hors du rectangle (le guide y est tout entier)
+    if decoupe is not None:                       # interrupted bone: nothing outside the rectangle (the guide is entirely inside)
         xs = xa + (np.arange(nx) + 0.5) * p_
         ys = ya + (np.arange(ny) + 0.5) * p_
         hors = (ys[:, None] < decoupe[2]) | (ys[:, None] > decoupe[3]) | (xs[None, :] < decoupe[0]) \
@@ -223,7 +226,7 @@ def _dessiner_vue(ax, pieces, vue, lims, pas, ombre=False, lw_fort=TRAIT_FORT, d
 
 
 def _os_interrompu(ax, prof, info, y):
-    """Trait ondulé fin (ISO 128 : limite d'une vue partielle) à travers l'os, à l'ordonnée y de la vue."""
+    """Thin wavy line (ISO 128: limit of a partial view) across the bone, at ordinate y of the view."""
     xa, ya, p_, nx, ny = info
     j = int(np.clip((y - ya) / p_, 0, ny - 1))
     lignes = [np.isfinite(prof[min(max(j + d, 0), ny - 1)]) for d in (-3, 0, 3)]
@@ -237,8 +240,8 @@ def _os_interrompu(ax, prof, info, y):
 
 
 def _section(v, f, R, o):
-    """Contours de la section d'un maillage FERMÉ par le plan z = 0 du repère (lignes de R : x, y, z ; origine o),
-    en coordonnées (x, y) de ce repère ; liste vide si le maillage n'est pas un solide valide."""
+    """Outlines of the section of a CLOSED mesh by the plane z = 0 of the frame (rows of R: x, y, z; origin o),
+    in coordinates (x, y) of this frame; empty list if the mesh is not a valid solid."""
     try:
         import manifold3d as m3d
         man = m3d.Manifold(m3d.Mesh(vert_properties=np.ascontiguousarray(v, np.float32),
@@ -252,7 +255,7 @@ def _section(v, f, R, o):
 
 
 def _point_visible(v, vue, prof, info, tol=0.3):
-    """Un point visible de la pièce (sommet visible le plus proche du centre de ses sommets visibles)."""
+    """A visible point of the part (visible vertex closest to the centre of its visible vertices)."""
     q = _projeter(v, vue)
     xa, ya, p_, nx, ny = info
     ix = np.clip(((q[:, 0] - xa) / p_).astype(int), 0, nx - 1)
@@ -263,15 +266,15 @@ def _point_visible(v, vue, prof, info, tol=0.3):
     return qv[np.argmin(((qv - c) ** 2).sum(1))]
 
 
-# --------------------------------------------------------------------------- habillage ISO : cotes, repères, hachures
+# --------------------------------------------------------------------------- ISO dressing: dimensions, item numbers, hatching
 def _mm(ax):
-    """Millimètres de papier par unité de données de l'axe (même échelle en x et en y)."""
+    """Millimetres of paper per data unit of the axis (same scale in x and y)."""
     x0, x1 = ax.get_xlim()
     return ax.get_position().width * A3[0] / (x1 - x0)
 
 
 def _fleche(ax, pointe, d, k, couleur=NOIR):
-    """Flèche pleine (ISO 129) dont la pointe est en `pointe` et qui va dans la direction d ; k = données par mm."""
+    """Solid arrow (ISO 129) whose tip is at `pointe` and which goes in the direction d; k = data per mm."""
     d = _unitaire(d)
     p = np.array([-d[1], d[0]])
     base = np.asarray(pointe, float) - d * FLECHE * k
@@ -280,9 +283,9 @@ def _fleche(ax, pointe, d, k, couleur=NOIR):
 
 
 def _cote(ax, a, b, decal, texte, taille=T_COTE, couleur=NOIR, fond_blanc=False):
-    """Cote ISO 129 entre les points a et b (données de la vue). La ligne de cote est décalée du vecteur `decal`, en
-    mm de PAPIER ; lignes d'attache à 1 mm de la pièce et 2 mm au-delà de la ligne de cote ; flèches pleines (dehors
-    si la cote est trop courte) ; valeur au-dessus de la ligne, lisible depuis le bas ou depuis la droite."""
+    """ISO 129 dimension between the points a and b (data of the view). The dimension line is shifted by the vector
+    `decal`, in mm of PAPER; extension lines 1 mm from the part and 2 mm beyond the dimension line; solid arrows (outside
+    if the dimension is too short); value above the line, readable from the bottom or from the right."""
     k = 1.0 / _mm(ax)
     a, b, dv = np.asarray(a, float), np.asarray(b, float), np.asarray(decal, float)
     n = _unitaire(dv) if np.linalg.norm(dv) > 0 else np.zeros(2)
@@ -315,7 +318,7 @@ def _cote(ax, a, b, decal, texte, taille=T_COTE, couleur=NOIR, fond_blanc=False)
 
 
 def _note(ax, p, texte, dxy, taille=7.0, point=True):
-    """Ligne de repère (ISO 128 : point sur une surface) vers une indication écrite ; dxy en mm de papier."""
+    """Leader line (ISO 128: dot on a surface) to a written indication; dxy in mm of paper."""
     k = 1.0 / _mm(ax)
     p = np.asarray(p, float)
     q = p + np.asarray(dxy, float) * k
@@ -329,7 +332,7 @@ def _note(ax, p, texte, dxy, taille=7.0, point=True):
 
 
 def _ballon(ax, p, q, numero):
-    """Repère de pièce : cercle numéroté en q relié par une ligne de repère au point p de la pièce."""
+    """Item number: numbered circle at q linked by a leader line to the point p of the part."""
     k = 1.0 / _mm(ax)
     p, q = np.asarray(p, float), np.asarray(q, float)
     r = 3.4 * k
@@ -347,8 +350,8 @@ def _ligne(ax, a, b, style=AXE, lw=TRAIT_FIN, couleur=NOIR, zorder=8, dans_vue=F
 
 
 def _trait_coupe(ax, a, b, vers, lettre):
-    """Plan de coupe d'une coupe (ISO 128) : trait mixte fin renforcé aux extrémités, flèches du sens d'observation
-    et lettres."""
+    """Cutting plane of a section (ISO 128): thin chain line reinforced at the ends, arrows of the viewing direction
+    and letters."""
     k = 1.0 / _mm(ax)
     a, b, vers = np.asarray(a, float), np.asarray(b, float), _unitaire(vers)
     d = _unitaire(b - a)
@@ -364,7 +367,7 @@ def _trait_coupe(ax, a, b, vers, lettre):
 
 
 def _dans_boite(c, d, lo, hi):
-    """Segment de la droite c + t·d contenu dans la boîte [lo, hi] (None si elle ne la traverse pas)."""
+    """Segment of the line c + t·d contained in the box [lo, hi] (None if it does not cross it)."""
     t0, t1 = -np.inf, np.inf
     for i in range(2):
         if abs(d[i]) < 1e-12:
@@ -377,7 +380,7 @@ def _dans_boite(c, d, lo, hi):
 
 
 def _demi_plan(poly, n, c):
-    """Sutherland–Hodgman : la partie du polygone où n·p ≥ c (None si elle est vide)."""
+    """Sutherland-Hodgman: the part of the polygon where n·p ≥ c (None if it is empty)."""
     P = np.asarray(poly, float)
     out = []
     for i in range(len(P)):
@@ -391,7 +394,7 @@ def _demi_plan(poly, n, c):
 
 
 def _orienter(anneaux):
-    """Contours dans le sens direct, trous dans le sens indirect (d'après leur imbrication) : remplissage juste."""
+    """Outlines counterclockwise, holes clockwise (according to their nesting): correct filling."""
     res = []
     for i, r in enumerate(anneaux):
         dedans = sum(CheminMPL(o).contains_point(r[0]) for j, o in enumerate(anneaux) if j != i)
@@ -401,8 +404,8 @@ def _orienter(anneaux):
 
 
 def _hachures(ax, anneaux, angle=45.0, pas_mm=1.3, couleur=NOIR, contour=NOIR, zorder=5):
-    """Surface coupée (ISO 128-50) : polygones (trous compris) remplis de blanc, hachures fines à `angle`° espacées de
-    `pas_mm` mm de papier, contour en trait fort."""
+    """Cut surface (ISO 128-50): polygons (holes included) filled with white, thin hatching at `angle`° spaced by
+    `pas_mm` mm of paper, outline in thick line."""
     anneaux = [np.asarray(r, float) for r in anneaux if r is not None and len(r) >= 3]
     if not anneaux:
         return
@@ -430,9 +433,9 @@ def _hachures(ax, anneaux, angle=45.0, pas_mm=1.3, couleur=NOIR, contour=NOIR, z
     lc.set_clip_path(patch)
 
 
-# --------------------------------------------------------------------------- feuille, cartouche, tableaux
+# --------------------------------------------------------------------------- sheet, title block, tables
 def _feuille():
-    """Feuille A3 : cadre (marge de reliure à gauche), repères de zones 1-8 / A-F et repères de centrage (ISO 5457)."""
+    """A3 sheet: frame (filing margin on the left), zone marks 1-8 / A-F and centring marks (ISO 5457)."""
     fig = plt.figure(figsize=(A3[0] / 25.4, A3[1] / 25.4))
     fond = fig.add_axes([0, 0, 1, 1])
     fond.set_xlim(0, A3[0])
@@ -461,7 +464,7 @@ def _feuille():
             ym = y1 - (y1 - y0) * (j + 0.5) / nl
             for x in (x0 - e / 2, x1 + e / 2):
                 fond.text(x, ym, "ABCDEF"[j], ha="center", va="center", fontsize=6.5, color=NOIR)
-    xm, ym = (x0 + x1) / 2, (y0 + y1) / 2                 # repères de centrage
+    xm, ym = (x0 + x1) / 2, (y0 + y1) / 2                 # centring marks
     for a, b in (((xm, A3[1] - 1), (xm, y1 - 5)), ((xm, 1), (xm, y0 + 5)), ((x0 - e - 3, ym), (x0 + 5, ym)),
                  ((A3[0] - 1, ym), (x1 - 5, ym))):
         fond.plot([a[0], b[0]], [a[1], b[1]], color=NOIR, lw=TRAIT_CADRE, zorder=21)
@@ -469,7 +472,7 @@ def _feuille():
 
 
 def _symbole_projection(fond, cx, cy):
-    """Symbole de la projection européenne (ISO 5456-2) : tronc de cône vu de face, et vu de gauche placé à droite."""
+    """Symbol of the first-angle projection (ISO 5456-2): truncated cone seen from the front, and seen from the left placed on the right."""
     lw = TRAIT_FIN * 1.3
     fond.add_patch(Polygon([(cx - 6.6, cy - 1.4), (cx - 1.4, cy - 2.8), (cx - 1.4, cy + 2.8), (cx - 6.6, cy + 1.4)],
                            closed=True, fill=False, ec=NOIR, lw=lw, zorder=24))
@@ -490,9 +493,9 @@ def _case(fond, x, y, l, h, etiquette, valeur, taille=7.5, gras=False, centre=Fa
 
 
 def _cartouche(fond, titre, designation, numero, echelle, matiere, tolerances, feuille="1 / 1", revision="A"):
-    """Cartouche (ISO 7200) de 180 × 52 mm dans le coin inférieur droit du cadre, avec le logo de l'ECAM."""
+    """Title block (ISO 7200) of 180 × 52 mm in the bottom right corner of the frame, with the ECAM logo."""
     X0, Y0 = CADRE[2] - 180.0, CADRE[1]
-    L, H, LL = 180.0, 52.0, 48.0          # largeur, hauteur, largeur de la case du logo
+    L, H, LL = 180.0, 52.0, 48.0          # width, height, width of the logo cell
     fond.add_patch(Rectangle((X0, Y0), L, H, fc="white", ec=NOIR, lw=TRAIT_CADRE, zorder=21))
     fond.add_patch(Rectangle((X0, Y0), LL, H, fill=False, ec=NOIR, lw=TRAIT_FIN, zorder=22))
     if LOGO.exists():
@@ -506,21 +509,21 @@ def _cartouche(fond, titre, designation, numero, echelle, matiere, tolerances, f
                   va="center", zorder=23)
     for i, t in enumerate((ECOLE[1], PROJET)):
         fond.text(X0 + LL / 2, Y0 + 11.0 - 4.2 * i, t, fontsize=5.0, color=NOIR, ha="center", va="center", zorder=23)
-    fond.text(X0 + LL / 2, Y0 + 2.6, "Prototype de recherche, non validé cliniquement", fontsize=4.4, color=GRIS,
+    fond.text(X0 + LL / 2, Y0 + 2.6, "Research prototype, not clinically validated", fontsize=4.4, color=GRIS,
               ha="center", va="center", zorder=23, style="italic")
     x = X0 + LL
     W = L - LL
-    _case(fond, x, Y0 + 40, W, 12, "Titre", titre, taille=10.0, gras=True)
-    _case(fond, x, Y0 + 32, W, 8, "Désignation", designation, taille=7.0)
-    _case(fond, x, Y0 + 24, W * 0.56, 8, "Matière", matiere, taille=6.2)
-    _case(fond, x + W * 0.56, Y0 + 24, W * 0.44, 8, "Tolérances générales", tolerances, taille=6.2)
+    _case(fond, x, Y0 + 40, W, 12, "Title", titre, taille=10.0, gras=True)
+    _case(fond, x, Y0 + 32, W, 8, "Designation", designation, taille=7.0)
+    _case(fond, x, Y0 + 24, W * 0.56, 8, "Material", matiere, taille=6.2)
+    _case(fond, x + W * 0.56, Y0 + 24, W * 0.44, 8, "General tolerances", tolerances, taille=6.2)
     w4 = W / 4
-    _case(fond, x, Y0 + 16, w4, 8, "Dessiné par", "CT-CORA3D (auto)", taille=6.0)
-    _case(fond, x + w4, Y0 + 16, w4, 8, "Vérifié par", "", taille=6.0)
-    _case(fond, x + 2 * w4, Y0 + 16, w4, 8, "Approuvé par (chirurgien)", "", taille=6.0)
+    _case(fond, x, Y0 + 16, w4, 8, "Drawn by", "CT-CORA3D (auto)", taille=6.0)
+    _case(fond, x + w4, Y0 + 16, w4, 8, "Checked by", "", taille=6.0)
+    _case(fond, x + 2 * w4, Y0 + 16, w4, 8, "Approved by (surgeon)", "", taille=6.0)
     _case(fond, x + 3 * w4, Y0 + 16, w4, 8, "Date", time.strftime("%d/%m/%Y"), taille=6.5)
-    largeurs = [("N° de plan", numero, 56, 7.4, True), ("Échelle", echelle, 18, 9, True), ("Format", "A3", 14, 8, False),
-                ("Rév.", revision, 10, 8, False), ("Feuille", feuille, 18, 7.5, False)]
+    largeurs = [("Drawing no.", numero, 56, 7.4, True), ("Scale", echelle, 18, 9, True), ("Format", "A3", 14, 8, False),
+                ("Rev.", revision, 10, 8, False), ("Sheet", feuille, 18, 7.5, False)]
     xc = x
     for et, val, l_, t_, g_ in largeurs:
         _case(fond, xc, Y0, l_, 16, et, val, taille=t_, gras=g_, centre=True)
@@ -531,7 +534,7 @@ def _cartouche(fond, titre, designation, numero, echelle, matiere, tolerances, f
 
 
 def _couper(texte, largeur_mm, taille):
-    """Découpe un texte en lignes d'au plus `largeur_mm` (largeur moyenne d'un caractère DejaVu Sans ≈ 0,56 em)."""
+    """Splits a text into lines of at most `largeur_mm` (mean width of a DejaVu Sans character ≈ 0.56 em)."""
     n = max(4, int(largeur_mm / (taille / PT * 0.56)))
     lignes, cour = [], ""
     for mot in str(texte).split(" "):
@@ -544,25 +547,25 @@ def _couper(texte, largeur_mm, taille):
     return lignes
 
 
-_BROCHE_SUIVANTE = re.compile(r"^Puis forer la broche \w+ (\w+) .*?la marquer à ([\d,]+) mm .*?traverse ([\d,]+) mm "
-                              r"d[’']os .*?au plus ([\d,]+) mm")
+_BROCHE_SUIVANTE = re.compile(r"^Then drill the \w+ pin (\w+) .*?mark it at ([\d.]+) mm .*?crosses ([\d.]+) mm "
+                              r"of bone .*?at most ([\d.]+) mm")
 
 
 def _protocole_compact(proto):
-    """Mode opératoire du plan : les broches forées après la première (« Puis forer la broche … ») se décrivent de la
-    même façon ; sur le plan, elles tiennent sur une seule ligne (marque, os traversé, profondeur maximale). Le texte
-    complet reste dans guide.json et dans l'application. Une ligne qui n'a pas cette forme est gardée telle quelle."""
+    """Operating procedure of the drawing: the pins drilled after the first one (“Then drill the pin …”) are described in
+    the same way; on the drawing, they fit on a single line (mark, bone crossed, maximum depth). The complete text
+    stays in guide.json and in the application. A line that does not have this form is kept as is."""
     sortie, suite = [], []
 
     def vider():
         if suite:
-            liste = ", ".join(suite[:-1]) + (" et " if len(suite) > 1 else "") + suite[-1]
-            sortie.append(f"Puis forer de la même façon {liste}.")
+            liste = ", ".join(suite[:-1]) + (" and " if len(suite) > 1 else "") + suite[-1]
+            sortie.append(f"Then drill in the same way {liste}.")
             suite.clear()
     for ligne in proto:
         m = _BROCHE_SUIVANTE.match(ligne)
         if m:
-            suite.append(f"{m[1]} (marque à {m[2]} mm ; {m[3]} mm d'os ; au plus {m[4]} mm)")
+            suite.append(f"{m[1]} (mark at {m[2]} mm; {m[3]} mm of bone; at most {m[4]} mm)")
             continue
         vider()
         sortie.append(ligne)
@@ -571,8 +574,8 @@ def _protocole_compact(proto):
 
 
 def _tableau(fond, x0, y0, titre, colonnes, lignes, larg_col, taille=6.2, h_ligne=3.5, entete=True):
-    """Tableau encadré (comme une table AutoCAD) : bandeau de titre, ligne d'en-tête grisée, lignes séparées ; les
-    cellules trop longues passent à la ligne. Renvoie l'ordonnée sous le tableau."""
+    """Framed table (like an AutoCAD table): title band, grey header row, separated rows; the
+    cells that are too long wrap to the next line. Returns the ordinate below the table."""
     L = sum(larg_col)
     xs = np.cumsum([0] + list(larg_col[:-1])) + x0
     y = y0
@@ -612,12 +615,12 @@ def _hauteur_tableau(lignes, larg_col, taille, h_ligne, titre=True, entete=True)
 
 
 def _nomenclature(fond, lignes, y0):
-    """Nomenclature (liste des pièces) posée sur le cartouche : en-tête en bas, pièces numérotées vers le haut."""
+    """Parts list placed on the title block: header at the bottom, parts numbered upwards."""
     X0 = CADRE[2] - 180.0
     larg = [11, 11, 72, 30, 56]
     xs = np.cumsum([0] + larg[:-1]) + X0
     h = 5.2
-    rangs = [("Rep.", "Qté", "Désignation", "Matière", "Observations")] + lignes
+    rangs = [("Item", "Qty", "Designation", "Material", "Remarks")] + lignes
     for i, r in enumerate(rangs):
         y = y0 + i * h
         fond.add_patch(Rectangle((X0, y), 180, h, fc="#eeeeee" if i == 0 else "white", ec=NOIR,
@@ -632,7 +635,7 @@ def _nomenclature(fond, lignes, y0):
 
 
 def _titre_vue(fond, x, y, lettre, texte):
-    """Titre d'une vue, au-dessus d'elle : lettre en gras, puis une courte explication."""
+    """Title of a view, above it: letter in bold, then a short explanation."""
     t = fond.text(x, y, lettre, fontsize=8.5, fontweight="bold", va="bottom", ha="left")
     if texte:
         fig = fond.figure
@@ -643,7 +646,7 @@ def _titre_vue(fond, x, y, lettre, texte):
 
 
 def _axes_vue(fig, x0, y0, lims, echelle):
-    """Axes placés pour qu'un millimètre de l'objet mesure `echelle` mm sur la feuille. lims = (xmin, xmax, ymin, ymax)."""
+    """Axes placed so that one millimetre of the object measures `echelle` mm on the sheet. lims = (xmin, xmax, ymin, ymax)."""
     xa, xb, ya, yb = lims
     w, h = (xb - xa) * echelle, (yb - ya) * echelle
     ax = fig.add_axes([x0 / A3[0], y0 / A3[1], w / A3[0], h / A3[1]])
@@ -661,7 +664,7 @@ def _echelle_txt(e):
 
 def _enregistrer(fig, base):
     sortis = []
-    for ext, kw in ((".pdf", {}), (".png", {"dpi": 170})):         # PDF vectoriel ; le SVG (jusqu'à 11 Mo) a été retiré
+    for ext, kw in ((".pdf", {}), (".png", {"dpi": 170})):         # vector PDF; the SVG (up to 11 MB) was removed
         chemin = Path(str(base) + ext)
         fig.savefig(chemin, **kw)
         sortis.append(chemin.name)
@@ -670,44 +673,44 @@ def _enregistrer(fig, base):
 
 
 def _controle_echelle(fond, ech, x0=CADRE[0] + 5, y0=CADRE[1] + 3.2):
-    """Cote de contrôle : 50 mm de l'objet, pour vérifier l'échelle à l'impression (imprimer à 100 %)."""
+    """Check dimension: 50 mm of the object, to check the scale when printing (print at 100 %)."""
     L = 50.0 * ech
-    for i in range(5):                                       # barre alternée noir / blanc, tous les 10 mm d'objet
+    for i in range(5):                                       # alternating black / white bar, every 10 mm of the object
         fond.add_patch(Rectangle((x0 + i * L / 5, y0 - 0.6), L / 5, 1.2, fc=NOIR if i % 2 == 0 else "white",
                                  ec=NOIR, lw=TRAIT_FIN))
-    fond.text(x0 + L + 2.5, y0, f"cote de contrôle : 50 mm de l'objet = {_fr(L, 0)} mm imprimés à l'échelle "
-              f"{_echelle_txt(ech)} (imprimer à 100 %)", fontsize=6.0, va="center", color=NOIR)
+    fond.text(x0 + L + 2.5, y0, f"check dimension: 50 mm of the object = {_fr(L, 0)} mm printed at scale "
+              f"{_echelle_txt(ech)} (print at 100 %)", fontsize=6.0, va="center", color=NOIR)
 
 
 def _numero_plan(pr, suffixe):
-    os_ = {"tibia": "TIB", "femur": "FEM", "radius": "RAD", "humerus": "HUM", "ulna": "ULN"}.get(pr.get("os", ""), "OS")
-    coin = {"fermeture": "FER", "ouverture": "OUV", "section": "SEC"}.get((pr.get("strategie") or {}).get("type_coin", ""), "COIN")
+    os_ = {"tibia": "TIB", "femur": "FEM", "radius": "RAD", "humerus": "HUM", "ulna": "ULN"}.get(pr.get("os", ""), "BONE")
+    coin = {"fermeture": "CLO", "ouverture": "OPN", "section": "SEC"}.get((pr.get("strategie") or {}).get("type_coin", ""), "WEDGE")
     return f"CTC3D-{os_}-{coin}-{time.strftime('%y%m%d')}-{suffixe}"
 
 
-# --------------------------------------------------------------------------- plan générique (symboles)
-SYMBOLES = [   # (symbole, clé, description courte, unité)
-    ("j", "jeu_mm", "jeu entre l'os et la coque", "mm"),
-    ("e", "epaisseur_coque_mm", "épaisseur de la coque", "mm"),
-    ("α", "secteur_deg", "demi-ouverture de la coque autour de la face d'appui", "°"),
-    ("δ", "depouille_deg", "dépouille (pose et retrait sans contre-dépouille)", "°"),
-    ("m", "marge_mm", "coque au-delà des broches extrêmes", "mm"),
-    ("r", "conge_mm", "rayon des congés", "mm"),
-    ("g", "guidage_mm", "hauteur de guidage au-dessus de la coque", "mm"),
-    ("p", "paroi_mm", "paroi des tours et des manchons", "mm"),
-    ("s", "lame_mm", "épaisseur de la lame de scie", "mm"),
-    ("js", "jeu_fente_mm", "jeu de la fente", "mm"),
-    ("Øb", "broche_mm", "diamètre des broches", "mm"),
-    ("jb", "jeu_broche_mm", "jeu du manchon", "mm"),
-    ("hp", "pont_mm", "hauteur des ponts sécables", "mm"),
-    ("c", "chanfrein_mm", "chanfreins d'entrée (fentes, manchons)", "mm"),
-    ("eb", "ecart_broches_mm", "écart entre les 2 broches d'un fragment (planif.)", "mm"),
-    ("kd", "facteur_distance_broches", "distance broche–coupe / largeur de l'os (planif.)", "×"),
-    ("jv", "jeu_voisin_mm", "distance minimale aux os voisins", "mm"),
-    ("mc", "marge_cartilage_mm", "écart supplémentaire au cartilage", "mm"),
-    ("er", "reduction_ecart_mm", "réduction : barre → os", "mm"),
-    ("lr", "reduction_manchon_mm", "réduction : longueur des manchons", "mm"),
-    ("tb", "reduction_barre_mm", "réduction : épaisseur de la barre", "mm"),
+# --------------------------------------------------------------------------- generic drawing (symbols)
+SYMBOLES = [   # (symbol, key, short description, unit)
+    ("j", "jeu_mm", "clearance between bone and shell", "mm"),
+    ("e", "epaisseur_coque_mm", "shell thickness", "mm"),
+    ("α", "secteur_deg", "half-opening of the shell around the bearing face", "°"),
+    ("δ", "depouille_deg", "draft (fitting and removal without undercut)", "°"),
+    ("m", "marge_mm", "shell beyond the outermost pins", "mm"),
+    ("r", "conge_mm", "fillet radius", "mm"),
+    ("g", "guidage_mm", "guiding height above the shell", "mm"),
+    ("p", "paroi_mm", "wall of the towers and sleeves", "mm"),
+    ("s", "lame_mm", "saw blade thickness", "mm"),
+    ("js", "jeu_fente_mm", "slot clearance", "mm"),
+    ("Øb", "broche_mm", "pin diameter", "mm"),
+    ("jb", "jeu_broche_mm", "sleeve clearance", "mm"),
+    ("hp", "pont_mm", "height of the breakable bridges", "mm"),
+    ("c", "chanfrein_mm", "entry chamfers (slots, sleeves)", "mm"),
+    ("eb", "ecart_broches_mm", "spacing of the 2 pins of a fragment (planning)", "mm"),
+    ("kd", "facteur_distance_broches", "pin-to-cut distance / bone width (planning)", "×"),
+    ("jv", "jeu_voisin_mm", "minimum distance to neighbouring bones", "mm"),
+    ("mc", "marge_cartilage_mm", "extra distance to the cartilage", "mm"),
+    ("er", "reduction_ecart_mm", "reduction: bar → bone", "mm"),
+    ("lr", "reduction_manchon_mm", "reduction: sleeve length", "mm"),
+    ("tb", "reduction_barre_mm", "reduction: bar thickness", "mm"),
 ]
 
 
@@ -727,18 +730,18 @@ def _arc(c, r, a0, a1, n=60):
 
 
 def plan_generique(base, valeurs_cas, defauts, dims=None, titre_cas="", pr=None):
-    """Schéma paramétrique du guide (sans échelle), tableau des paramètres et dimensions qui découlent de l'os."""
+    """Parametric diagram of the guide (not to scale), table of the parameters and dimensions that follow from the bone."""
     fig, fond = _feuille()
-    # --- A. coupe de principe dans le plan d'une fente : os, coque (j, e, ±α), tour fendue (g, p, s + js)
+    # --- A. principle section in the plane of a slot: bone, shell (j, e, ±α), slotted tower (g, p, s + js)
     ax = _axes_schema(fig, 27, 92, 96, 165, (-30, 30, -40, 63))
-    _titre_vue(fond, 27, 262, "COUPE A-A", "de principe, dans le plan d'une fente")
+    _titre_vue(fond, 27, 262, "SECTION A-A", "principle, in the plane of a slot")
     R, j, e, alpha = 13.0, 1.8, 4.0, 62.0
     Ri, Ro = R + j, R + j + e
     tw, sw, y1t = 7.2, 1.4, R + j + e + 15.0
-    # os (pièce voisine) : hachures grises dans l'autre sens ; canal médullaire vide
+    # bone (neighbouring part): grey hatching in the other direction; empty medullary canal
     _hachures(ax, [_arc((0, 0), R, 0, 360), _arc((0, 0), R * 0.42, 0, 360)], angle=-45, pas_mm=2.2, couleur=GRIS_OS,
               contour=GRIS_OS, zorder=2)
-    # coque + tour, d'un seul tenant, fendues par la fente (deux moitiés de part et d'autre du trajet de la lame)
+    # shell + tower, in one piece, split by the slot (two halves on either side of the path of the blade)
     yt = np.sqrt(Ro ** 2 - (tw / 2) ** 2)
     ar = np.degrees(np.arctan2(yt, tw / 2))
     profil = np.vstack([_arc((0, 0), Ro, 90 - alpha, ar), [(tw / 2, y1t), (-tw / 2, y1t)],
@@ -747,7 +750,7 @@ def plan_generique(base, valeurs_cas, defauts, dims=None, titre_cas="", pr=None)
         _hachures(ax, [_demi_plan(profil, np.array([s_, 0.0]), sw / 2)], angle=45, pas_mm=1.2, zorder=4)
     _ligne(ax, (-sw / 2, -R - 3), (-sw / 2, y1t + 2), CACHE, zorder=6)
     _ligne(ax, (sw / 2, -R - 3), (sw / 2, y1t + 2), CACHE, zorder=6)
-    _note(ax, (sw / 2, -R + 3.5), "trajet de la lame", (9, -6), taille=6.2)
+    _note(ax, (sw / 2, -R + 3.5), "path of the blade", (9, -6), taille=6.2)
     _ligne(ax, (0, -R - 5), (0, y1t + 9), AXE, zorder=6)
     pj = np.array([np.cos(np.radians(145)), np.sin(np.radians(145))])
     _note(ax, (R + j / 2) * pj, "j", (-7, 5), taille=8)
@@ -762,16 +765,16 @@ def plan_generique(base, valeurs_cas, defauts, dims=None, titre_cas="", pr=None)
     pa = ra * np.array([np.cos(np.radians(90 + alpha)), np.sin(np.radians(90 + alpha))])
     _fleche(ax, pa, (np.sin(np.radians(90 + alpha)), -np.cos(np.radians(90 + alpha))), 1 / _mm(ax))
     ax.text(-ra * np.sin(np.radians(alpha / 2)) - 2.0, ra * np.cos(np.radians(alpha / 2)) + 1.0, "α", fontsize=9)
-    ax.text(0, y1t + 13.5, "face d'appui (abord)", fontsize=6.2, color=GRIS, ha="center")
+    ax.text(0, y1t + 13.5, "bearing face (approach)", fontsize=6.2, color=GRIS, ha="center")
     y_ch = -R + 2.0
     _ligne(ax, (-sw / 2 - 3, y_ch), (sw / 2 + 3, y_ch), "-", TRAIT_FORT, zorder=7)
-    ax.text(-sw / 2 - 3.5, y_ch, "charnière", fontsize=6.0, ha="right", va="center")
-    _cote(ax, (-tw / 2, y1t), (-tw / 2, y_ch), (-40, 0), "= profondeur de lame")
-    _cote(ax, (-R, -R), (R, -R), (0, -10), "= largeur de l'os", taille=6.6)
-    _cote(ax, (-R - 1, -R), (R + 1, -R), (0, -21), "longueur de fente = largeur de l'os + 2", taille=6.6)
-    # --- B. vue de la face d'appui : deux moitiés, fentes, ponts, manchons, broches
+    ax.text(-sw / 2 - 3.5, y_ch, "hinge", fontsize=6.0, ha="right", va="center")
+    _cote(ax, (-tw / 2, y1t), (-tw / 2, y_ch), (-40, 0), "= blade depth")
+    _cote(ax, (-R, -R), (R, -R), (0, -10), "= bone width", taille=6.6)
+    _cote(ax, (-R - 1, -R), (R + 1, -R), (0, -21), "slot length = bone width + 2", taille=6.6)
+    # --- B. view of the bearing face: two halves, slots, bridges, sleeves, pins
     ax = _axes_schema(fig, 132, 26, 112, 232, (-28, 28, -60, 56))
-    _titre_vue(fond, 132, 262, "VUE B", "depuis la face d'appui (coin de fermeture)")
+    _titre_vue(fond, 132, 262, "VIEW B", "from the bearing face (closing wedge)")
     th, Wg = np.radians(14), 13.0
     yb = lambda x: -1.2 - np.tan(th) * (x + Wg)
     kw = dict(fc="white", ec=NOIR, lw=TRAIT_FORT, zorder=3)
@@ -779,14 +782,14 @@ def plan_generique(base, valeurs_cas, defauts, dims=None, titre_cas="", pr=None)
     ax.add_patch(Polygon([(-Wg, 0.8), (Wg, 0.8), (Wg, -50), (-Wg, -50)], **kw))
     ax.add_patch(Polygon([(-Wg + 1.2, yb(-Wg + 1.2) + 0.4), (Wg - 1.2, yb(Wg - 1.2) + 0.4),
                           (Wg - 1.2, yb(Wg - 1.2) - 0.4), (-Wg + 1.2, yb(-Wg + 1.2) - 0.4)],
-                         fc="white", ec=NOIR, lw=TRAIT_FORT * 0.8, zorder=4))     # fente 2 : fente fermée (distale)
-    for x in (-Wg - 1.6, Wg - 0.4):                      # ponts sécables : aux deux bouts de la fente 1 (séparation)
+                         fc="white", ec=NOIR, lw=TRAIT_FORT * 0.8, zorder=4))     # slot 2: closed slot (distal)
+    for x in (-Wg - 1.6, Wg - 0.4):                      # breakable bridges: at both ends of slot 1 (separation)
         ax.add_patch(Rectangle((x, -0.2), 2.0, 2.0, fc="white", ec=NOIR, lw=TRAIT_FORT * 0.8, zorder=5))
-    _note(ax, (Wg + 1.2, 1.4), "pont sécable\np × hp (×2)", (5, 9), taille=6.4)
+    _note(ax, (Wg + 1.2, 1.4), "breakable bridge\np × hp (×2)", (5, 9), taille=6.4)
     _ligne(ax, (-Wg - 4, 1.2), (Wg + 4, 1.2), PLAN, zorder=6)
     _ligne(ax, (-Wg - 4, yb(-Wg - 4)), (Wg + 4, yb(Wg + 4)), PLAN, zorder=6)
-    ax.text(-Wg - 4.6, 3.5, "PC1\n(séparation)", fontsize=6.0, ha="right", va="center")
-    ax.text(-Wg - 4.6, yb(-Wg - 4) - 4.5, "PC2\n(fente fermée)", fontsize=6.0, ha="right", va="center")
+    ax.text(-Wg - 4.6, 3.5, "PC1\n(separation)", fontsize=6.0, ha="right", va="center")
+    ax.text(-Wg - 4.6, yb(-Wg - 4) - 4.5, "PC2\n(closed slot)", fontsize=6.0, ha="right", va="center")
     ax.add_patch(Arc((-Wg, 1.2), 26, 26, theta1=-np.degrees(th), theta2=0, color=NOIR, lw=TRAIT_FIN))
     ax.text(-Wg + 14.0, -1.9, "θ", fontsize=8.5)
     rs, rh = 2.9, 0.9
@@ -795,17 +798,17 @@ def plan_generique(base, valeurs_cas, defauts, dims=None, titre_cas="", pr=None)
         ax.add_patch(Circle((x, y), rh, fc="white", ec=NOIR, lw=TRAIT_FORT, zorder=5))
         _ligne(ax, (x - rs - 1.5, y), (x + rs + 1.5, y), AXE, zorder=6)
     _ligne(ax, (0, -53), (0, 47), AXE, zorder=6)
-    _cote(ax, (-rs, 1.2), (-rs, 14), (-14, 0), "d = kd × larg.", fond_blanc=True)
+    _cote(ax, (-rs, 1.2), (-rs, 14), (-14, 0), "d = kd × width", fond_blanc=True)
     _cote(ax, (-rs, 14), (-rs, 25), (-14, 0), "eb", fond_blanc=True)
     _cote(ax, (-rs, 25), (-rs, 44), (-14, 0), "m", fond_blanc=True)
     _cote(ax, (-rs, -27), (-rs, -50), (-14, 0), "m", fond_blanc=True)
-    _note(ax, (rs * 0.7, 25 + rs * 0.7), "manchon Ø(Øb + jb + 2p)\ntrou Ø(Øb + jb)", (6, 9), taille=6.4)
-    ax.text(-Wg + 1.2, 40, "moitié proximale (1)", fontsize=6.4, zorder=6)
-    ax.text(-Wg + 1.2, -47.5, "moitié distale (2)", fontsize=6.4, zorder=6)
-    _cote(ax, (-Wg, -50), (Wg, -50), (0, -8), "= os + coque (± α)", taille=6.6)
-    # --- C. manchon en coupe (la broche, pièce pleine, n'est pas hachurée : ISO 128-50)
+    _note(ax, (rs * 0.7, 25 + rs * 0.7), "sleeve Ø(Øb + jb + 2p)\nhole Ø(Øb + jb)", (6, 9), taille=6.4)
+    ax.text(-Wg + 1.2, 40, "proximal half (1)", fontsize=6.4, zorder=6)
+    ax.text(-Wg + 1.2, -47.5, "distal half (2)", fontsize=6.4, zorder=6)
+    _cote(ax, (-Wg, -50), (Wg, -50), (0, -8), "= bone + shell (± α)", taille=6.6)
+    # --- C. sleeve in section (the pin, a solid part, is not hatched: ISO 128-50)
     ax = _axes_schema(fig, 252, 150, 46, 98, (-12, 12, -16, 35))
-    _titre_vue(fond, 252, 262, "COUPE C-C", "manchon")
+    _titre_vue(fond, 252, 262, "SECTION C-C", "sleeve")
     _hachures(ax, [np.array([(-12, -16), (12, -16), (12, -6), (-12, -6)])], angle=-45, pas_mm=2.2, couleur=GRIS_OS,
               contour=GRIS_OS, zorder=2)
     profil = np.array([(-6, -5.6), (6, -5.6), (6, -1.6), (3.4, -1.6), (3.4, 20.4), (-3.4, 20.4), (-3.4, -1.6),
@@ -817,9 +820,9 @@ def plan_generique(base, valeurs_cas, defauts, dims=None, titre_cas="", pr=None)
     _cote(ax, (-0.8, 28), (0.8, 28), (0, 3), "Øb", fond_blanc=True)
     _cote(ax, (-3.4, -5.6), (-3.4, 20.4), (-7, 0), "e + g")
     _cote(ax, (0.9, 14), (3.4, 14), (0, 0), "p", fond_blanc=True)
-    ax.text(6.5, -12, "os", fontsize=6.4, color=GRIS)
-    ax.text(1.4, 25, "broche", fontsize=6.0, color=GRIS)
-    # --- tableaux à droite : paramètres, dimensions qui découlent de l'os, notes
+    ax.text(6.5, -12, "bone", fontsize=6.4, color=GRIS)
+    ax.text(1.4, 25, "pin", fontsize=6.0, color=GRIS)
+    # --- tables on the right: parameters, dimensions that follow from the bone, notes
     lignes = []
     for sym, cle, desc, unite in SYMBOLES:
         d_ = defauts.get(cle, PLANIF_DEFAUT.get(cle))
@@ -831,47 +834,47 @@ def plan_generique(base, valeurs_cas, defauts, dims=None, titre_cas="", pr=None)
         txt = lambda x: _fr(float(x), dec)
         lignes.append((sym, desc, txt(d_), txt(c_) + (" ◄" if modif else ""), unite))
     x_t = 303.0
-    y = _tableau(fond, x_t, 280, "Paramètres du guide", ["sym.", "description", "défaut", "ce cas", ""], lignes,
+    y = _tableau(fond, x_t, 280, "Guide parameters", ["sym.", "description", "default", "this case", ""], lignes,
                  [10, 59, 13, 15, 8], taille=5.7, h_ligne=2.95)
     if dims:
         derives = [
-            ("fente(s) L × l", " ; ".join(f"{_fr(x['longueur_mm'])} × {_fr(x['largeur_mm'], 2)}" for x in dims.get("fentes", []))),
-            ("haut. de tour", " ; ".join(_fr(x["hauteur_tour_mm"]) for x in dims.get("fentes", []))),
-            ("prof. de lame", " ; ".join(f"{_fr(x['profondeur_lame_mm'])} ({x.get('arret_lame', 'charnière')})"
+            ("slot(s) L × w", ", ".join(f"{_fr(x['longueur_mm'])} × {_fr(x['largeur_mm'], 2)}" for x in dims.get("fentes", []))),
+            ("tower height", ", ".join(_fr(x["hauteur_tour_mm"]) for x in dims.get("fentes", []))),
+            ("blade depth", ", ".join(f"{_fr(x['profondeur_lame_mm'])} ({x.get('arret_lame', 'hinge')})"
                                          for x in dims.get("fentes", []))),
-            ("manchon Ø ext. / trou", f"{_fr(dims['manchon_diametre_exterieur_mm'], 2)} / {_fr(dims['trou_broche_mm'], 2)}"),
-            ("coque (longueur)", _fr(dims["coque"]["longueur_mm"])),
-            ("angle entre fentes", f"{_fr(dims['angle_entre_fentes_deg'], 1)}°" if dims.get("angle_entre_fentes_deg") else "1 fente"),
-            ("broches → coupe", " ; ".join(f"{b['nom']} {_fr(b['distance_coupe_mm'])}" for b in dims.get("broches", []))),
-            ("encombrement", "{} × {} × {}".format(*(_fr(dims["guide_coupe"][k]) for k in ("longueur_axe_os_mm", "largeur_mm", "hauteur_mm")))),
+            ("sleeve outer Ø / hole", f"{_fr(dims['manchon_diametre_exterieur_mm'], 2)} / {_fr(dims['trou_broche_mm'], 2)}"),
+            ("shell (length)", _fr(dims["coque"]["longueur_mm"])),
+            ("angle between slots", f"{_fr(dims['angle_entre_fentes_deg'], 1)}°" if dims.get("angle_entre_fentes_deg") else "1 slot"),
+            ("pins → cut", ", ".join(f"{b['nom']} {_fr(b['distance_coupe_mm'])}" for b in dims.get("broches", []))),
+            ("overall size", "{} × {} × {}".format(*(_fr(dims["guide_coupe"][k]) for k in ("longueur_axe_os_mm", "largeur_mm", "hauteur_mm")))),
         ]
-        y = _tableau(fond, x_t, y - 4, "Dimensions qui découlent de l'os (mm)", ["dimension", "ce cas"],
+        y = _tableau(fond, x_t, y - 4, "Dimensions derived from the bone (mm)", ["dimension", "this case"],
                      [d for d in derives if d], [30, 75], taille=5.7, h_ligne=2.95)
-    notes = [("1.", "Schéma de principe, sans échelle. Les cotes en symboles sont des PARAMÈTRES modifiables (onglet "
-                    "CORA, étape 12) ; les cotes « = … » découlent de l'os segmenté et sont recalculées pour chaque "
-                    "scanner."),
-             ("2.", "Longueur de fente = largeur de l'os + 2 ; haut de tour = os + j + e + g (point le plus haut de "
-                    "l'os dans la fente) ; profondeur de lame = du haut de la tour à la charnière (ou à la corticale "
-                    "opposée)."),
-             ("3.", "Épaisseur de tour = s + js + 2p ; manchon Ø = Øb + jb + 2p ; d = kd × largeur de l'os ; ponts = "
+    notes = [("1.", "Principle sketch, not to scale. The dimensions given as symbols are PARAMETERS that can be changed (CORA "
+                    "tab, step 12); the dimensions “= …” come from the segmented bone and are recomputed for each "
+                    "CT scan."),
+             ("2.", "Slot length = bone width + 2; top of the tower = bone + j + e + g (highest point of the "
+                    "bone in the slot); blade depth = from the top of the tower to the hinge (or to the opposite "
+                    "cortex)."),
+             ("3.", "Tower thickness = s + js + 2p; sleeve Ø = Øb + jb + 2p; d = kd × bone width; bridges = "
                     "p × hp."),
-             ("4.", "Coque : de (broche la plus proximale − m) à (la plus distale + m), à au moins 10 mm des "
-                    "extrémités articulaires."),
-             ("5.", "Guide de réduction : manchons parallèles de longueur lr, barre d'épaisseur tb à er de l'os."),
-             ("6.", "◄ : valeur changée pour ce cas. Os hachuré en gris (pièce voisine) ; PC = plan de coupe de "
-                    "l'os.")]
+             ("4.", "Shell: from (most proximal pin − m) to (most distal pin + m), at least 10 mm from the "
+                    "joint ends."),
+             ("5.", "Reduction guide: parallel sleeves of length lr, bar of thickness tb at er from the bone."),
+             ("6.", "◄: value changed for this case. Bone hatched in grey (neighbouring part); PC = cut plane of "
+                    "the bone.")]
     _tableau(fond, x_t, y - 4, "Notes", ["", ""], notes, [6, 99], taille=5.7, h_ligne=2.95, entete=False)
-    _cartouche(fond, "GUIDE DE COUPE — MODÈLE PARAMÉTRIQUE",
-               "Schéma de principe et table des paramètres" + (f" · cas : {titre_cas}" if titre_cas else ""),
-               _numero_plan(pr or {}, "00") if pr else "CTC3D-GEN-00", "—", "PA12 (frittage laser) ou résine stérilisable",
-               "± 0,1 (impression 3D)")
+    _cartouche(fond, "CUTTING GUIDE: PARAMETRIC MODEL",
+               "Principle sketch and parameter table" + (f" · case: {titre_cas}" if titre_cas else ""),
+               _numero_plan(pr or {}, "00") if pr else "CTC3D-GEN-00", "n/a", "PA12 (laser sintering) or sterilisable resin",
+               "± 0.1 (3D printing)")
     return _enregistrer(fig, base)
 
 
-# --------------------------------------------------------------------------- plan coté du cas
+# --------------------------------------------------------------------------- dimensioned drawing of the case
 def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, vc, fc, depuis_manifold):
-    """Projections orthogonales (projection européenne) du guide de coupe, coupe E-E, guide de réduction, vue
-    isométrique, cotes, nomenclature, tableau des cotes, mode opératoire et cartouche."""
+    """Orthogonal projections (first-angle projection) of the cutting guide, section E-E, reduction guide, isometric
+    view, dimensions, parts list, table of the dimensions, operating procedure and title block."""
     import trimesh
 
     u = _unitaire(geo["u"])
@@ -883,30 +886,30 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
     st = pr.get("strategie", {})
     kind = st.get("type_coin", "")
     theta = float(pr["deformite"]["theta_deg"])
-    allege = lambda m_: m_.simplify(0.02)      # 0,02 mm, invisible à l'échelle du plan : 5 fois moins de triangles
-    pieces = []                                # (nom, manifold, sommets, triangles)
+    allege = lambda m_: m_.simplify(0.02)      # 0.02 mm, invisible at the scale of the drawing: 5 times fewer triangles
+    pieces = []                                # (name, manifold, vertices, triangles)
     for nom, m_ in (("proximal", moities[0]), ("distal", moities[1]), ("ponts", ponts)):
         if m_ is not None and not m_.is_empty():
             m2 = allege(m_)
             pieces.append((nom, m2, *depuis_manifold(m2)))
     tous = np.vstack([p[2] for p in pieces])
-    # vues, repères directs (x × y = z, z vers l'observateur) : projection européenne
+    # views, right-handed frames (x × y = z, z towards the observer): first-angle projection
     vues = {
-        "A": {"o": K, "x": -cote_, "y": -u, "z": face},       # vue de face, depuis la face d'appui
-        "B": {"o": K, "x": face, "y": -u, "z": cote_},        # vue de gauche (observateur à gauche de A), à droite de A
-        "C": {"o": K, "x": -cote_, "y": -face, "z": -u},      # vue de dessus (depuis proximal), sous A
+        "A": {"o": K, "x": -cote_, "y": -u, "z": face},       # front view, from the bearing face
+        "B": {"o": K, "x": face, "y": -u, "z": cote_},        # left view (observer to the left of A), to the right of A
+        "C": {"o": K, "x": -cote_, "y": -face, "z": -u},      # top view (from proximal), below A
     }
-    # coupe E-E : plan parallèle à la vue B, passant par les manchons (position latérale moyenne des broches)
+    # section E-E: plane parallel to view B, passing through the sleeves (mean lateral position of the pins)
     hauts = np.array([x["a"] + x["t_haut"] * (-_unitaire(x["d"])) for x in geo["broches"]])
     s_E = float(np.mean((hauts - K) @ cote_)) if len(hauts) else 0.0
     oE = K + s_E * cote_
     vues["E"] = {"o": oE, "x": face, "y": -u, "z": cote_}
-    # isométrique : depuis l'avant, la droite et le haut de la vue A
+    # isometric: from the front, the right and the top of view A
     zi = _unitaire(vues["A"]["x"] + vues["A"]["y"] + vues["A"]["z"])
     yi = _unitaire(vues["A"]["y"] - (vues["A"]["y"] @ zi) * zi)
     vues["ISO"] = {"o": K, "x": np.cross(yi, zi), "y": yi, "z": zi}
     ext = {k_: (lambda q: (q[:, :2].min(0), q[:, :2].max(0)))(_projeter(tous, vues[k_])) for k_ in vues}
-    # guide de réduction, après la correction, vu le long des broches (parallèles)
+    # reduction guide, after the correction, seen along the (parallel) pins
     vueD, rv, rf = None, None, None
     if red is not None and broches_c:
         rv, rf = depuis_manifold(red)
@@ -916,21 +919,21 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
         q = _projeter(rv, vueD)
         ext["D"] = (q[:, :2].min(0), q[:, :2].max(0))
     taille = {k_: ext[k_][1] - ext[k_][0] for k_ in ext}
-    # marges autour de chaque vue (mm de papier) : place des cotes, des repères et des indications
+    # margins around each view (mm of paper): room for the dimensions, item numbers and indications
     M = {"A": (16, 29, 17, 6), "B": (14, 15, 17, 6), "E": (13, 36, 17, 6), "C": (16, 29, 16, 5),
-         "D": (18, 16, 16, 14)}                               # (gauche, droite, bas, haut)
+         "D": (18, 16, 16, 14)}                               # (left, right, bottom, top)
     X_MIN, X_MAX, Y_HAUT = CADRE[0] + 4, 297.0, CADRE[3] - 9
-    X_CART, Y_NOMEN = CADRE[2] - 180 - 4, 104.0               # sous Y_NOMEN, rien à droite de X_CART
+    X_CART, Y_NOMEN = CADRE[2] - 180 - 4, 104.0               # below Y_NOMEN, nothing to the right of X_CART
     for ech in (5.0, 2.0, 1.0, 0.5):
         L_ = {k_: taille[k_][0] * ech + M[k_][0] + M[k_][1] for k_ in ("A", "B", "E", "C", "D") if k_ in taille}
         H_ = {k_: taille[k_][1] * ech + M[k_][2] + M[k_][3] for k_ in L_}
-        L_["C"] = L_["A"]                                     # C sous A, mêmes abscisses
+        L_["C"] = L_["A"]                                     # C below A, same abscissas
         x_ = {"A": X_MIN}
         x_["B"] = x_["A"] + L_["A"]
         x_["E"] = x_["B"] + L_["B"]
         h1 = max(H_["A"], H_["B"], H_["E"])
-        y1 = Y_HAUT - h1                                      # bas de la rangée 1
-        y2 = y1 - 9                                           # haut de la rangée 2
+        y1 = Y_HAUT - h1                                      # bottom of row 1
+        y2 = y1 - 9                                           # top of row 2
         ok = x_["E"] + L_["E"] <= X_MAX and y2 - H_["C"] >= CADRE[1] + 6
         x_["C"] = x_["A"]
         if "D" in L_:
@@ -947,18 +950,18 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
         lo, hi = ext[k_]
         g, d, b, h = M[k_]
         lims[k_] = [lo[0] - g / ech, hi[0] + d / ech, lo[1] - b / ech, hi[1] + h / ech]
-    lims["C"][0], lims["C"][1] = lims["A"][0], lims["A"][1]   # C alignée sur A (même axe horizontal)
-    for k_ in ("B", "E"):                                     # A, B et E alignées (même axe vertical)
+    lims["C"][0], lims["C"][1] = lims["A"][0], lims["A"][1]   # C aligned with A (same horizontal axis)
+    for k_ in ("B", "E"):                                     # A, B and E aligned (same vertical axis)
         lims[k_][2], lims[k_][3] = lims["A"][2], lims["A"][3]
     fig, fond = _feuille()
-    pas = 25.4 / (180.0 * ech)          # aplats à ≈ 180 points par pouce sur la feuille, quelle que soit l'échelle
+    pas = 25.4 / (180.0 * ech)          # fills at ≈ 180 dots per inch on the sheet, whatever the scale
     axes = {}
     for k_ in ("A", "B", "E"):
         axes[k_] = _axes_vue(fig, x_[k_], y1, lims[k_], ech)
     axes["C"] = _axes_vue(fig, x_["C"], y2 - (lims["C"][3] - lims["C"][2]) * ech, lims["C"], ech)
     if "D" in lims:
         axes["D"] = _axes_vue(fig, x_["D"], y2 - (lims["D"][3] - lims["D"][2]) * ech, lims["D"], ech)
-    # os (pièce voisine) autour du guide : interrompu un peu au-delà du guide (trait ondulé)
+    # bone (neighbouring part) around the guide: interrupted a little beyond the guide (wavy line)
     s_u = (tous - K) @ u
     u0, u1 = float(s_u.min()), float(s_u.max())
     cen = v_os[f_os].mean(1)
@@ -982,7 +985,7 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
                                    decoupe=dec)
         for y_ in dec[2:]:
             _os_interrompu(axes[k_], *rendus[k_], y_)
-    # coupe E-E : on garde ce qui est derrière le plan (côté −cote_), coupé exactement
+    # section E-E: what lies behind the plane (side −cote_) is kept, cut exactly
     nE = -cote_
     off = float(nE @ oE)
     coupes, morceaux_E = [], []
@@ -1004,7 +1007,7 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
     rendus["E"] = _dessiner_vue(axes["E"], os_E + morceaux_E, vues["E"], lims["E"], pas, decoupe=decE)
     for y_ in decE[2:]:
         _os_interrompu(axes["E"], *rendus["E"], y_)
-    boucles = _section(v_os, f_os, RE, oE)       # section de l'os (os entier : contours fermés)
+    boucles = _section(v_os, f_os, RE, oE)       # section of the bone (whole bone: closed outlines)
     bandes = []
     for b_ in boucles:
         b_ = _demi_plan(b_, np.array([0.0, 1.0]), decE[2])
@@ -1013,7 +1016,7 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
             bandes.append(b_)
     _hachures(axes["E"], bandes, angle=-45, pas_mm=2.2, couleur=GRIS_OS, contour=GRIS_OS, zorder=4)
     _hachures(axes["E"], coupes, angle=45, pas_mm=1.2, zorder=5)
-    # guide de réduction (pièce 4)
+    # reduction guide (item 4)
     if "D" in axes:
         cen_c = vc[fc].mean(1)
         cd = (cen_c - vueD["o"]) @ vueD["y"]
@@ -1024,27 +1027,27 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
                                     lims["D"], pas, decoupe=decD)
         for y_ in decD[2:]:
             _os_interrompu(axes["D"], *rendus["D"], y_)
-    # titres des vues
-    titres = {"A": ("A", "vue de face, depuis la face d'appui"), "B": ("B", "vue de gauche"),
-              "E": ("E-E", "coupe par les manchons"), "C": ("C", "vue de dessus, depuis proximal"),
-              "D": ("D", "pièce 4 après correction, le long des broches")}
+    # titles of the views
+    titres = {"A": ("A", "front view, from the bearing face"), "B": ("B", "left view"),
+              "E": ("E-E", "section through the sleeves"), "C": ("C", "top view, from proximal"),
+              "D": ("D", "part 4 after correction, along the pins")}
     for k_, ax_ in axes.items():
         p0 = ax_.get_position()
         _titre_vue(fond, p0.x0 * A3[0] + 2, p0.y1 * A3[1] + 1.0, *titres[k_])
-    # axes des broches (traits mixtes fins)
+    # axes of the pins (thin chain lines)
     for x in geo["broches"]:
         o = -_unitaire(x["d"])
         a0, a1 = x["a"] + (x["t_sortie"] - 4) * o, x["a"] + (x["t_haut"] + 4) * o
         for k_ in ("A", "B", "C", "E"):
             p0, p1 = _projeter(np.array([a0, a1]), vues[k_])[:, :2]
-            if np.linalg.norm(p1 - p0) < 1.0:                # broche vue en bout : croix d'axes
+            if np.linalg.norm(p1 - p0) < 1.0:                # pin seen end-on: cross of axes
                 c = (p0 + p1) / 2
                 r = 4.5 / ech
                 _ligne(axes[k_], c - (r, 0), c + (r, 0), dans_vue=True)
                 _ligne(axes[k_], c - (0, r), c + (0, r), dans_vue=True)
             else:
                 _ligne(axes[k_], p0, p1, dans_vue=True)
-    # plans de coupe de l'os (traits mixtes à deux points) dans A, B et E
+    # cutting planes of the bone (double-dot chain lines) in A, B and E
     kA = 1.0 / ech
     for i, (p, n) in enumerate(geo["plans"]):
         n = _unitaire(n)
@@ -1065,11 +1068,11 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
             axes[k_].text(bout[0] + (1.0 if cote_txt == "droite" else -1.0) * kA, bout[1] + (1.2 - 2.6 * i) * kA,
                           f"PC{i + 1}", fontsize=7, ha="left" if cote_txt == "droite" else "right", va="center",
                           zorder=11)
-    # trait de la coupe E-E sur la vue A (l'observateur de la coupe regarde vers −cote_, soit +x de la vue A)
+    # line of section E-E on view A (the observer of the section looks towards −cote_, that is +x of view A)
     loA, hiA = ext["A"]
     xs_ = float(_projeter(np.array([oE]), vues["A"])[0, 0])
     _trait_coupe(axes["A"], (xs_, loA[1] - 3.5 * kA), (xs_, hiA[1] + 3.5 * kA), (1.0, 0.0), "E")
-    # cotes hors tout
+    # overall dimensions
     _cote(axes["A"], (loA[0], loA[1]), (loA[0], hiA[1]), (-9, 0), _fr(hiA[1] - loA[1]))
     _cote(axes["A"], (loA[0], loA[1]), (hiA[0], loA[1]), (0, -11), _fr(hiA[0] - loA[0]))
     loB, hiB = ext["B"]
@@ -1078,7 +1081,7 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
     loC, hiC = ext["C"]
     _cote(axes["C"], (loC[0], loC[1]), (hiC[0], loC[1]), (0, -9), _fr(hiC[0] - loC[0]))
     _cote(axes["C"], (hiC[0], loC[1]), (hiC[0], hiC[1]), (9, 0), _fr(hiC[1] - loC[1]))
-    # coupe E-E : profondeur de lame de chaque fente (du haut de la tour à l'arrêt de la lame), trous et fentes
+    # section E-E: blade depth of each slot (from the top of the tower to the stop of the blade), holes and slots
     axE = axes["E"]
     fentes = d_.get("fentes", [])
     for i, t_ in enumerate(geo.get("tours", [])):
@@ -1088,16 +1091,16 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
         dl = _unitaire(arret - haut_)
         nrm = np.array([-dl[1], dl[0]])
         if (nrm[1] < 0) == (i == 0):
-            nrm = -nrm                                        # fente 1 : cote du côté proximal ; fente 2 : distal
+            nrm = -nrm                                        # slot 1: dimension on the proximal side; slot 2: distal
         val = fentes[i]["profondeur_lame_mm"] if i < len(fentes) else np.linalg.norm(arret - haut_)
-        _cote(axE, haut_, arret, nrm * (6.0 + 5.0 * i), f"lame {_fr(val)}", taille=6.8, fond_blanc=True)
+        _cote(axE, haut_, arret, nrm * (6.0 + 5.0 * i), f"blade {_fr(val)}", taille=6.8, fond_blanc=True)
     loE, hiE = ext["E"]
     if geo["broches"]:
         x = geo["broches"][0]
         o = -_unitaire(x["d"])
         ph = _projeter(np.array([x["a"] + (x["t_haut"] - 1.5) * o]), vues["E"])[0, :2]
         n_b = len(geo["broches"])
-        _note(axE, ph, f"{n_b}× Ø{_fr(d_.get('trou_broche_mm', 0), 2)} traversant\nmanchon Ø"
+        _note(axE, ph, f"{n_b}× Ø{_fr(d_.get('trou_broche_mm', 0), 2)} through\nsleeve Ø"
                        f"{_fr(d_.get('manchon_diametre_exterieur_mm', 0), 2)}",
               ((hiE[0] - ph[0]) * ech + 7, 7), taille=6.6)
     if geo.get("tours"):
@@ -1105,10 +1108,10 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
         hh = _unitaire(t_["hh"])
         pf = _projeter(np.array([t_["p"] + (t_["h_top"] - 1.0) * hh]), vues["E"])[0, :2]
         lf = fentes[0] if fentes else {}
-        _note(axE, pf, f"fente {_fr(lf.get('largeur_mm', 0), 2)} × {_fr(lf.get('longueur_mm', 0))}\n"
-                       f"(lame {_fr(d_.get('parametres', {}).get('lame_mm', 0.6), 2)})",
+        _note(axE, pf, f"slot {_fr(lf.get('largeur_mm', 0), 2)} × {_fr(lf.get('longueur_mm', 0))}\n"
+                       f"(blade {_fr(d_.get('parametres', {}).get('lame_mm', 0.6), 2)})",
               ((hiE[0] - pf[0]) * ech + 7, -9), taille=6.6, point=False)
-    # repères des pièces sur la vue A
+    # item numbers on view A
     axA = axes["A"]
     profA, infoA = rendus["A"]
     cibles = []
@@ -1122,7 +1125,7 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
         y_ = p_[1] if yb_ is None else min(p_[1], yb_ - 9.0 * kA)
         _ballon(axA, p_, (hiA[0] + 21 * kA, y_), num)
         yb_ = y_
-    # guide de réduction : cotes, entraxes des broches, repères 4 et 5
+    # reduction guide: dimensions, spacing of the pins, items 4 and 5
     if "D" in axes:
         axD = axes["D"]
         loD, hiD = ext["D"]
@@ -1140,8 +1143,8 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
         _ballon(axD, pD, (hiD[0] + 12 * kA, pD[1] + 6 * kA), 4)
         _ballon(axD, cb[-1], (cb[-1][0] + 14 * kA, hiD[1] + 8 * kA), 5)
         _note(axD, cb[-1] + np.array([-0.9, 0.9]) * d_.get("trou_broche_mm", 1.8) / 2,
-              f"{len(cb)}× Ø{_fr(d_.get('trou_broche_mm', 0), 2)} traversant", (-8, 9), taille=6.6, point=False)
-    # vue isométrique (sans échelle), dans la plus grande place libre
+              f"{len(cb)}× Ø{_fr(d_.get('trou_broche_mm', 0), 2)} through", (-8, 9), taille=6.6, point=False)
+    # isometric view (not to scale), in the largest free space
     places = []
     droite2 = max(axes[k_].get_position().x1 * A3[0] for k_ in ("C", "D") if k_ in axes)
     places.append((droite2 + 8, CADRE[1] + 8, X_CART - 2, y2 - 8))
@@ -1165,37 +1168,37 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
         gris = [(p[2], p[3], (0.93, 0.93, 0.93), "fort") for p in pieces]
         _dessiner_vue(axI, [(v_os, f_iso, (0.84, 0.82, 0.78), None)] + gris, vues["ISO"], limI, 25.4 / (180 * s),
                       ombre=True, lw_fort=TRAIT_FIN * 1.1, angle_vif=60.0)
-        _titre_vue(fond, x0_ + 2, y0_ + h_ + 1.0, "VUE ISOMÉTRIQUE", "sans échelle")
-    # colonne de droite : cotes du cas, notes et mode opératoire
+        _titre_vue(fond, x0_ + 2, y0_ + h_ + 1.0, "ISOMETRIC VIEW", "not to scale")
+    # right column: dimensions of the case, notes and operating procedure
     lignes = []
     for x in d_.get("fentes", []):
-        lignes.append((f"fente {x['fente']} (PC{x['fente']})", f"{_fr(x['longueur_mm'])} × {_fr(x['largeur_mm'], 2)} ; "
-                       f"tour {_fr(x['hauteur_tour_mm'])} ; lame {_fr(x['profondeur_lame_mm'])} du haut de la tour à la "
-                       f"{x.get('arret_lame', 'charnière')}"))
+        lignes.append((f"slot {x['fente']} (PC{x['fente']})", f"{_fr(x['longueur_mm'])} × {_fr(x['largeur_mm'], 2)}; "
+                       f"tower {_fr(x['hauteur_tour_mm'])}; blade {_fr(x['profondeur_lame_mm'])} from the top of the tower to the "
+                       f"{x.get('arret_lame', 'hinge')}"))
     if d_:
         lignes += [
-            ("angle PC1 / PC2", f"{_fr(d_['angle_entre_fentes_deg'], 1)}°" if d_.get("angle_entre_fentes_deg") else "1 fente"),
-            ("manchons", f"Ø ext. {_fr(d_['manchon_diametre_exterieur_mm'], 2)} ; trou Ø {_fr(d_['trou_broche_mm'], 2)}"),
-            ("broches", " ; ".join(f"{b['nom']} à {_fr(b['distance_coupe_mm'])} de la coupe (manchon {_fr(b['hauteur_manchon_mm'])})"
+            ("angle PC1 / PC2", f"{_fr(d_['angle_entre_fentes_deg'], 1)}°" if d_.get("angle_entre_fentes_deg") else "1 slot"),
+            ("sleeves", f"outer Ø {_fr(d_['manchon_diametre_exterieur_mm'], 2)}; hole Ø {_fr(d_['trou_broche_mm'], 2)}"),
+            ("pins", ", ".join(f"{b['nom']} at {_fr(b['distance_coupe_mm'])} from the cut (sleeve {_fr(b['hauteur_manchon_mm'])})"
                                    for b in d_.get("broches", []))),
-            ("coque", f"longueur {_fr(d_['coque']['longueur_mm'])} ; e = {_fr(d_['coque']['epaisseur_mm'], 1)} ; j = "
-                      f"{_fr(d_['coque']['jeu_mm'], 2)} ; ± {_fr(d_['coque']['secteur_deg'], 0)}°"),
-            ("ponts (3)", f"{d_['ponts'].get('nombre', 2)} × {_fr(d_['ponts']['section_mm'][0], 1)} × "
+            ("shell", f"length {_fr(d_['coque']['longueur_mm'])}; e = {_fr(d_['coque']['epaisseur_mm'], 1)}; j = "
+                      f"{_fr(d_['coque']['jeu_mm'], 2)}; ± {_fr(d_['coque']['secteur_deg'], 0)}°"),
+            ("bridges (3)", f"{d_['ponts'].get('nombre', 2)} × {_fr(d_['ponts']['section_mm'][0], 1)} × "
                           f"{_fr(d_['ponts']['section_mm'][1], 1)}"),
-            ("encombrement 1+2+3", "{} × {} × {}".format(*(_fr(d_["guide_coupe"][k]) for k in ("longueur_axe_os_mm", "largeur_mm", "hauteur_mm")))),
+            ("overall size 1+2+3", "{} × {} × {}".format(*(_fr(d_["guide_coupe"][k]) for k in ("longueur_axe_os_mm", "largeur_mm", "hauteur_mm")))),
         ]
         if d_.get("guide_reduction"):
             gr_ = d_["guide_reduction"]
-            lignes.append(("pièce 4", "{} × {} × {} ; {} manchons de {} ; barre à {} de l'os".format(
+            lignes.append(("part 4", "{} × {} × {}; {} sleeves of {}; bar at {} from the bone".format(
                 *(_fr(gr_[k]) for k in ("longueur_axe_os_mm", "largeur_mm", "hauteur_mm")), gr_["nombre_manchons"],
                 _fr(gr_["manchon_longueur_mm"]), _fr(gr_["ecart_os_mm"]))))
     generales = [
-        "Cotes en mm ; tolérances générales ± 0,1 (impression 3D). Projection européenne ; vue isométrique sans échelle.",
-        "Traits mixtes fins : axes des broches. Traits mixtes à deux points : plans de coupe de l'os (PC1, PC2).",
-        "Os en gris : pièce voisine, montrée pour le repérage (interrompue par un trait ondulé ; hachuré en gris "
-        "dans la coupe E-E ; contour en trait mixte gris dans la vue C).",
-        "Pièces 1, 2 et 3 imprimées d'un seul tenant (guide_coupe.stl) ; distances des broches comptées depuis le "
-        "plan de coupe de leur fragment.",
+        "Dimensions in mm; general tolerances ± 0.1 (3D printing). First-angle projection; isometric view not to scale.",
+        "Thin dash-dot lines: pin axes. Thin double-dot lines: cut planes of the bone (PC1, PC2).",
+        "Bone in grey: neighbouring part, shown for orientation (broken by a wavy line; hatched in grey "
+        "in section E-E; grey dash-dot outline in view C).",
+        "Parts 1, 2 and 3 printed in one piece (guide_coupe.stl); pin distances measured from the "
+        "cut plane of their fragment.",
     ]
     proto = _protocole_compact(info.get("protocole") or [])
     x_t, larg_t = 300.0, [27, 78]
@@ -1208,50 +1211,50 @@ def plan_cote(base, pr, info, v_os, f_os, moities, ponts, red, geo, broches_c, v
                  + (_hauteur_tableau(n2, [6, 99], t_, hl, entete=False) if n2 else 0) + 8)
         if Y_HAUT + 6 - h_tot >= y_bas:
             break
-    y = _tableau(fond, x_t, Y_HAUT + 6, "Cotes de ce guide (mm)", ["élément", "valeur"], lignes, larg_t, taille=t_,
+    y = _tableau(fond, x_t, Y_HAUT + 6, "Dimensions of this guide (mm)", ["item", "value"], lignes, larg_t, taille=t_,
                  h_ligne=hl)
     y = _tableau(fond, x_t, y - 4, "Notes", ["", ""], n1, [6, 99], taille=t_, h_ligne=hl, entete=False)
     if n2:
-        _tableau(fond, x_t, y - 4, "Mode opératoire", ["", ""], n2, [6, 99], taille=t_, h_ligne=hl, entete=False)
-    # nomenclature et cartouche
+        _tableau(fond, x_t, y - 4, "Operating procedure", ["", ""], n2, [6, 99], taille=t_, h_ligne=hl, entete=False)
+    # parts list and title block
     n_b = len(geo["broches"])
     ob = _fr(float((d_.get("parametres") or {}).get("broche_mm", 1.6)), 1)
-    nomen = [("1", "1", "Guide de coupe : moitié proximale", "PA12", "guide_coupe.stl (pièces 1 à 3)"),
-             ("2", "1", "Guide de coupe : moitié distale", "PA12", "guide_coupe.stl"),
-             ("3", str(d_.get("ponts", {}).get("nombre", 2)), "Pont sécable", "PA12", "venu de matière ; à couper")]
+    nomen = [("1", "1", "Cutting guide: proximal half", "PA12", "guide_coupe.stl (parts 1 to 3)"),
+             ("2", "1", "Cutting guide: distal half", "PA12", "guide_coupe.stl"),
+             ("3", str(d_.get("ponts", {}).get("nombre", 2)), "Breakable bridge", "PA12", "printed with the guide; to be cut")]
     if red is not None:
-        nomen.append(("4", "1", "Guide de réduction", "PA12", "guide_reduction.stl"))
-    nomen.append(("5", str(n_b), f"Broche de Kirschner Ø{ob}", "Inox", "du commerce (non fournie)"))
+        nomen.append(("4", "1", "Reduction guide", "PA12", "guide_reduction.stl"))
+    nomen.append(("5", str(n_b), f"Kirschner pin Ø{ob}", "Stainless steel", "standard (not supplied)"))
     _nomenclature(fond, nomen, CADRE[1] + 52)
     serie = (pr.get("os_segmente") or {}).get("serie")
     derot = float((pr.get("correction") or {}).get("derotation_deg") or 0)
-    os_nom = {"tibia": "Tibia", "femur": "Fémur", "radius": "Radius", "ulna": "Ulna", "humerus": "Humérus"}.get(pr.get("os"), pr.get("os", ""))
-    if kind == "section":                # 2e os (ulna) : ostéotomie simple, son bout distal suit le 1er os
-        designation = (f"{os_nom} {pr.get('cote', '')} · ostéotomie simple, suit la correction du "
-                       f"{(pr.get('premier_os') or {}).get('os', 'radius')} · {serie or 'os fictif (modèle)'}")
+    os_nom = {"tibia": "Tibia", "femur": "Femur", "radius": "Radius", "ulna": "Ulna", "humerus": "Humerus"}.get(pr.get("os"), pr.get("os", ""))
+    if kind == "section":                # 2nd bone (ulna): simple osteotomy, its distal end follows the 1st bone
+        designation = (f"{os_nom} {P.COTES.get(pr.get('cote', ''), pr.get('cote', ''))} · simple osteotomy, follows the correction of the "
+                       f"{(pr.get('premier_os') or {}).get('os', 'radius')} · {serie or 'synthetic bone (model)'}")
     else:
-        designation = (f"{os_nom} {pr.get('cote', '')} · {'coin de fermeture' if kind == 'fermeture' else 'coin d’ouverture'}"
-                       f" θ = {_fr(theta, 1)}°" + (f", dérotation {_fr(derot, 1)}°" if abs(derot) >= 1 else "")
-                       + f" · {serie or 'os fictif (modèle)'}")
+        designation = (f"{os_nom} {P.COTES.get(pr.get('cote', ''), pr.get('cote', ''))} · {P.TYPES_COIN.get(kind, kind)}"
+                       f" θ = {_fr(theta, 1)}°" + (f", derotation {_fr(derot, 1)}°" if abs(derot) >= 1 else "")
+                       + f" · {serie or 'synthetic bone (model)'}")
     _controle_echelle(fond, k_ech)
-    _cartouche(fond, "GUIDE DE COUPE ET DE RÉDUCTION", designation, _numero_plan(pr, "01"), _echelle_txt(k_ech),
-               "PA12 (frittage laser) ou résine stérilisable", "± 0,1 ; jeux réglés sur coupons")
+    _cartouche(fond, "CUTTING AND REDUCTION GUIDE", designation, _numero_plan(pr, "01"), _echelle_txt(k_ech),
+               "PA12 (laser sintering) or sterilisable resin", "± 0.1; clearances tuned on test coupons")
     return _enregistrer(fig, base)
 
 
-# --------------------------------------------------------------------------- point d'entrée (etape7_guide.generer)
+# --------------------------------------------------------------------------- entry point (etape7_guide.generer)
 def dessiner(dossier, pr, info, v_os, f_os, guide, moities, ponts, red, geo, broches_c, vc, fc):
-    """Écrit les deux plans dans `dossier` ; renvoie la liste des fichiers créés."""
+    """Writes the two drawings in `dossier`; returns the list of files created."""
     import etape7_guide as E7
     dossier = Path(dossier)
-    # valeurs de ce cas (pendant la construction, parametres.py porte les valeurs choisies pour le cas), valeurs de la
-    # planification (prescription), valeurs par défaut (relevées au chargement de etape7_guide)
+    # values of this case (during the construction, parametres.py holds the values chosen for the case), values of the
+    # planning (prescription), default values (read when etape7_guide is loaded)
     valeurs = {**PLANIF_DEFAUT, **E7.valeurs_parametres()}
     for k in PLANIF_DEFAUT:
         if k in (pr.get("parametres_guide") or {}):
             valeurs[k] = float(pr["parametres_guide"][k])
     st = pr.get("strategie", {})
-    titre = f"{pr.get('os', '')}, {st.get('type_coin', '')}, θ = {_fr(float(pr['deformite']['theta_deg']), 1)}°"
+    titre = f"{pr.get('os', '')}, {P.TYPES_COIN.get(st.get('type_coin', ''), st.get('type_coin', ''))}, θ = {_fr(float(pr['deformite']['theta_deg']), 1)}°"
     defauts = {**PLANIF_DEFAUT, **(info.get("parametres_defaut") or E7.PARAMETRES_DEFAUT)}
     with plt.rc_context(STYLE):
         sortis = plan_generique(dossier / "plan_generique", valeurs, defauts, info.get("dimensions"), titre, pr)

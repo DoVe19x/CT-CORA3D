@@ -1,29 +1,29 @@
-/* CT-CORA3D, onglet 1 « Segmentation CT » — interface.
-   Le serveur local (serveur.py) fait tous les calculs ; cette page affiche le scanner en coupes, les os en 3D,
-   et envoie les demandes (ouvrir une série, segmenter, renommer, séparer). Coordonnées : indices (k, j, i) du
-   volume (coupe, ligne, colonne) et LPS (mm) du scanner, comme dans les fichiers produits. */
+/* CT-CORA3D, tab 1 “CT segmentation”: interface.
+   The local server (serveur.py) does all the computations; this page shows the scanner in slices, the bones in 3D,
+   and sends the requests (open a series, segment, rename, split). Coordinates: indices (k, j, i) of the
+   volume (slice, row, column) and LPS (mm) of the scanner, as in the files produced. */
 "use strict";
 const { THREE, OrbitControls, RoomEnvironment } = window.__THREE__;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-// intégrée dans la page à deux onglets de CT-CORA3D : thème et bouton « Quitter » sont ceux de la page
+// embedded in the two-tab page of CT-CORA3D: the theme and the “Quit” button are those of the page
 const INTEGRE = window.parent !== window;
 const parentMsg = (m) => { if (INTEGRE) window.parent.postMessage(m, "*"); };
-// fémur ou tibia exporté en STL : il peut passer à la planification CORA (onglet 2)
+// femur or tibia exported as STL: it can go on to the CORA planning (tab 2)
 const osCora = (nom) => /^(femur|tibia|radius)(_gauche|_droit)?$/.test(nom || "");
 
 const E = {
   config: null, serie: null, version: -1, ouverte: null, travail: null, enCours: false,
-  point: [0, 0, 0],                      // réticule (k, j, i)
+  point: [0, 0, 0],                      // crosshair (k, j, i)
   ww: 2000, wl: 500, couleurs: true,
   selection: 0,
   separation: null,                      // { etiquette, points: [{ nom, kji }] }
   cache: new Map(),
-  cachees: new Set(),                    // étiquettes masquées en 3D
+  cachees: new Set(),                    // labels hidden in 3D
 };
 
-// ================================================================== serveur
+// ================================================================== server
 async function lire(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erreur || r.statusText);
@@ -51,16 +51,17 @@ function message(texte, erreur = false) {
   clearTimeout(minuterieMessage);
   minuterieMessage = setTimeout(() => t.classList.remove("visible"), erreur ? 6000 : 3200);
 }
-const fmt = (x, n = 1) => (x === null || x === undefined || Number.isNaN(x)) ? "n.d." : Number(x).toFixed(n).replace(".", ",");
+const fmt = (x, n = 1) => (x === null || x === undefined || Number.isNaN(x)) ? "n/a" : Number(x).toFixed(n);
+const COTES = { gauche: "left", droit: "right" };        // the keys stay in French in the result files
 const libelle = (nom) => {
-  if (!nom) return "os non identifié";
+  if (!nom) return "unidentified bone";
   const [b, ...c] = nom.split("_");
-  return (E.config?.libelles?.[b] || b) + (c.length ? " " + c.join(" ") : "");
+  return (c.length ? c.map((x) => COTES[x] || x).join(" ") + " " : "") + (E.config?.libelles?.[b] || b);
 };
 const base = (nom) => (nom || "").split("_")[0];
 const rgb = (c) => `rgb(${c.map((x) => Math.round(x * 255)).join(",")})`;
 
-// ================================================================== suivi des calculs et des séries
+// ================================================================== follow-up of the computations and of the series
 let minuterieSuivi;
 async function suivre() {
   clearTimeout(minuterieSuivi);
@@ -71,11 +72,11 @@ async function suivre() {
     const fini = E.enCours && e.travail.etat !== "en_cours";
     E.enCours = e.travail.etat === "en_cours";
     if (fini) {
-      if (e.travail.etat === "erreur") message("Erreur : " + e.travail.erreur, true);
+      if (e.travail.etat === "erreur") message("Error: " + e.travail.erreur, true);
       else {
-        message(`${e.travail.action} : terminé${e.travail.duree ? ` en ${fmt(e.travail.duree, 0)} s` : ""}`);
-        // l'onglet CORA relit la liste des os segmentés (sauf après la construction des guides, lancée par lui)
-        if (!e.travail.action.startsWith("Construction des guides")) parentMsg({ type: "segmentation-terminee" });
+        message(`${e.travail.action}: finished${e.travail.duree ? ` in ${fmt(e.travail.duree, 0)} s` : ""}`);
+        // the CORA tab reads the list of segmented bones again (except after the construction of the guides, started by it)
+        if (!e.travail.action.startsWith("Building the guides")) parentMsg({ type: "segmentation-terminee" });
       }
     }
     if (e.ouverte !== E.ouverte || (e.ouverte && e.travail.version !== E.version && !E.enCours)) {
@@ -83,7 +84,7 @@ async function suivre() {
       E.version = e.travail.version;
       if (e.ouverte) await chargerSerie();
     }
-  } catch (err) { /* serveur occupé ou arrêté : on réessaie */ }
+  } catch (err) { /* server busy or stopped: try again */ }
   minuterieSuivi = setTimeout(suivre, E.enCours ? 600 : 2500);
 }
 
@@ -95,7 +96,7 @@ function afficherSeries(e) {
   liste.dataset.cle = cle;
   liste.innerHTML = "";
   if (!e.series.length) {
-    liste.innerHTML = `<p class="aide">Aucune série DICOM trouvée dans ce dossier.</p>`;
+    liste.innerHTML = `<p class="aide">No DICOM series found in this folder.</p>`;
     return;
   }
   for (const s of e.series) {
@@ -103,12 +104,12 @@ function afficherSeries(e) {
     b.className = "serie";
     b.setAttribute("role", "option");
     b.setAttribute("aria-selected", String(s.nom === e.ouverte));
-    b.innerHTML = `<span class="nom"></span><span class="meta"></span><span class="meta"></span>${s.resultats ? '<span class="ok">✓ résultats enregistrés</span>' : ""}`;
+    b.innerHTML = `<span class="nom"></span><span class="meta"></span><span class="meta"></span>${s.resultats ? '<span class="ok">✓ results saved</span>' : ""}`;
     b.children[0].textContent = s.nom;
-    b.children[1].textContent = `${s.coupes} coupes ${s.modalite} · ${s.description || "sans description"}`;
-    b.children[2].textContent = `${s.patient} · ${s.date} · pixel ${fmt(s.pixel_mm?.[0], 3)} mm · coupe ${fmt(s.epaisseur_mm, 3)} mm`;
+    b.children[1].textContent = `${s.coupes} ${s.modalite} slices · ${s.description || "no description"}`;
+    b.children[2].textContent = `${s.patient} · ${s.date} · pixel ${fmt(s.pixel_mm?.[0], 3)} mm · slice ${fmt(s.epaisseur_mm, 3)} mm`;
     b.addEventListener("click", () => {
-      if (E.enCours) return message("Un calcul est en cours.", true);
+      if (E.enCours) return message("A computation is running.", true);
       action("ouvrir", { nom: s.nom });
     });
     liste.append(b);
@@ -121,9 +122,9 @@ function afficherProgression(t) {
   const actif = t.etat === "en_cours" || ((t.etat === "termine" || t.etat === "erreur") && t.journal.length);
   bloc.hidden = !actif;
   $("#btnSegmenter").disabled = !E.serie || t.etat === "en_cours";
-  $("#btnSegmenter").textContent = t.etat === "en_cours" && t.action === "Segmentation" ? "Segmentation en cours…" : "Segmenter la série";
+  $("#btnSegmenter").textContent = t.etat === "en_cours" && t.action === "Segmentation" ? "Segmentation in progress…" : "Segment the series";
   if (!actif) return;
-  $("#titreProgression").textContent = t.etat === "en_cours" ? `${t.action}…` : t.etat === "erreur" ? `${t.action} : erreur` : `${t.action} : terminé`;
+  $("#titreProgression").textContent = t.etat === "en_cours" ? `${t.action}…` : t.etat === "erreur" ? `${t.action}: error` : `${t.action}: finished`;
   const ol = $("#listeEtapes");
   ol.innerHTML = "";
   (t.etapes || []).forEach((nom, n) => {
@@ -140,7 +141,7 @@ function afficherProgression(t) {
   if (bas) j.scrollTop = j.scrollHeight;
 }
 
-// ================================================================== série ouverte
+// ================================================================== open series
 async function chargerSerie() {
   const d = await lire("/api/serie");
   const nouvelle = !E.serie || E.serie.nom !== d.nom;
@@ -150,7 +151,7 @@ async function chargerSerie() {
     E.selection = 0;
     E.cachees.clear();
     for (const v of Object.values(vues)) v.reinitialiser();
-    if (d.segments.length) {                        // réticule sur l'os principal
+    if (d.segments.length) {                        // crosshair on the main bone
       const p = d.segments.find((s) => ["femur", "tibia", "radius"].includes(base(s.nom))) || d.segments[0];
       if (p.centre_kji) E.point = p.centre_kji.map(Math.round);
     }
@@ -160,8 +161,8 @@ async function chargerSerie() {
   $("#serieCourante b").textContent = d.nom;
   $("#serieCourante span").textContent = `${i.dimensions_kji.join(" × ")} voxels · ${i.espacement_kji_mm.map((x) => fmt(x, 3)).join(" × ")} mm`;
   const g = d.graines?.length || 0;
-  $("#aideGraines").textContent = g ? `${g} point(s) nommé(s) enregistré(s) (graines.json) seront réappliqués.` :
-    "Calcul entièrement automatique (aucun point nommé enregistré).";
+  $("#aideGraines").textContent = g ? `${g} saved named point(s) (graines.json) will be applied again.` :
+    "Fully automatic computation (no named point saved).";
   afficherOs();
   afficherFichiers();
   afficherReperes();
@@ -178,10 +179,10 @@ function afficherOs() {
   const d = E.serie, liste = $("#listeOs");
   liste.innerHTML = "";
   if (!d.segments.length) {
-    liste.innerHTML = `<p class="aide">Pas encore de segmentation : cliquez « Segmenter la série ».</p>`;
+    liste.innerHTML = `<p class="aide">No segmentation yet: click “Segment the series”.</p>`;
     return;
   }
-  // une ligne par nom d'os (le bassin, les métatarses… regroupent plusieurs segments) ; non identifiés à part
+  // one line per bone name (the pelvis, the metatarsals… group several segments); unidentified ones apart
   const groupes = new Map();
   for (const s of d.segments) {
     const cle = s.nom && !["autre", "objet"].includes(base(s.nom)) ? s.nom : `#${s.etiquette}`;
@@ -195,26 +196,26 @@ function afficherOs() {
     el.dataset.e = segs.map((x) => x.etiquette).join(",");
     el.setAttribute("aria-selected", String(segs.some((x) => x.etiquette === E.selection)));
     el.title = s.raison || "";
-    const etat = s.fichier ? (s.etanche ? `<span class="etat ok" title="maillage étanche, Euler ${s.euler}">✓</span>` :
-      `<span class="etat critique" title="maillage non étanche">!</span>`) : `<span class="etat"></span>`;
+    const etat = s.fichier ? (s.etanche ? `<span class="etat ok" title="watertight mesh, Euler ${s.euler}">✓</span>` :
+      `<span class="etat critique" title="mesh not watertight">!</span>`) : `<span class="etat"></span>`;
     el.innerHTML = `<span class="pastille-os"></span><span class="lib"></span><span class="vol"></span>${etat}`;
     el.children[0].style.background = rgb(s.couleur);
     el.children[1].textContent = s.libelle + (segs.length > 1 ? ` ×${segs.length}` : "");
     el.children[2].textContent = `${fmt(vol, 1)} cm³`;
     const etatCora = d.cora?.[s.fichier];
     const candidat = !d.cas || d.cas.cible === s.fichier || d.cas.candidats?.some((x) => x.complet && x.nom === s.fichier);
-    if (INTEGRE && s.fichier && osCora(s.fichier) && etatCora?.complet !== false && candidat) {   // raccourci vers la planification CORA
+    if (INTEGRE && s.fichier && osCora(s.fichier) && etatCora?.complet !== false && candidat) {   // shortcut to the CORA planning
       const b = document.createElement("button");
       b.className = "mini cora";
       b.textContent = "CORA →";
-      b.title = `Planifier une ostéotomie (méthode CORA) sur ${s.fichier}.stl`;
+      b.title = `Plan an osteotomy (CORA method) on ${s.fichier}.stl`;
       b.addEventListener("click", (ev) => { ev.stopPropagation(); ouvrirCora(s.fichier); });
       el.children[1].after(b);
-    } else if (INTEGRE && etatCora?.complet === false) {                              // os coupé : pas planifiable
+    } else if (INTEGRE && etatCora?.complet === false) {                              // cut bone: cannot be planned
       const t = document.createElement("span");
       t.className = "mini cora off";
       t.textContent = "CORA ✗";
-      t.title = `Pas de planification CORA : ${etatCora.raison}`;
+      t.title = `No CORA planning: ${etatCora.raison}`;
       el.children[1].after(t);
     }
     el.addEventListener("click", () => { selectionner(s.etiquette); viser(s); });
@@ -225,13 +226,13 @@ function afficherOs() {
   if (autres.length) {
     const det = document.createElement("details");
     det.open = autres.length <= 5 || autres.some((g) => g[0].etiquette === E.selection);
-    det.innerHTML = `<summary class="separateur-os">Non identifiés / objets (${autres.length})</summary>`;
+    det.innerHTML = `<summary class="separateur-os">Unidentified / objects (${autres.length})</summary>`;
     autres.forEach((g) => ligne(g, det));
     liste.append(det);
   }
 }
 
-// carte « Os à planifier » : l'os complet détecté dans cette série (cora_cas.json, étape 6) et la raison du choix
+// card “Bone to plan”: the complete bone detected in this series (cora_cas.json, step 6) and the reason for the choice
 function afficherCas() {
   const el = $("#carteCora"), d = E.serie, cas = d?.cas;
   if (!INTEGRE || !cas || !d.segments?.length) { el.hidden = true; return; }
@@ -239,7 +240,7 @@ function afficherCas() {
   el.replaceChildren();
   const titre = document.createElement("div");
   titre.className = "cc-titre";
-  titre.innerHTML = `<span class="cc-lbl">Os à planifier (CORA)</span><b></b>`;
+  titre.innerHTML = `<span class="cc-lbl">Bone to plan (CORA)</span><b></b>`;
   const p = document.createElement("p");
   p.className = "aide";
   p.textContent = cas.raison || "";
@@ -247,36 +248,36 @@ function afficherCas() {
   if (cas.cible) {
     const c = cas.candidats.find((x) => x.nom === cas.cible) || {};
     const nom = libelle(cas.cible);
-    titre.querySelector("b").textContent = `${nom.charAt(0).toUpperCase()}${nom.slice(1)}${c.cote && !cas.cible.includes("_") ? " " + c.cote : ""}${c.longueur_mm ? ` · ${fmt(c.longueur_mm, 0)} mm` : ""}`;
+    titre.querySelector("b").textContent = `${nom.charAt(0).toUpperCase()}${nom.slice(1)}${c.cote && !cas.cible.includes("_") ? " " + (COTES[c.cote] || c.cote) : ""}${c.longueur_mm ? ` · ${fmt(c.longueur_mm, 0)} mm` : ""}`;
     const b = document.createElement("button");
     b.className = "btn principal";
-    b.textContent = "Planifier CORA →";
-    b.title = "Ouvrir cet os dans l'onglet « Planification CORA »";
+    b.textContent = "Plan CORA →";
+    b.title = "Open this bone in the “CORA planning” tab";
     b.addEventListener("click", () => ouvrirCora(cas.cible));
     el.append(titre, p);
-    // patte avant : mesures de chaque radius complet (l'autre se choisit dans l'onglet CORA)
+    // front limb: measurements of each complete radius (the other one is chosen in the CORA tab)
     const rad = (cas.candidats || []).filter((x) => x.os === "radius" && x.complet && x.mesures);
     if (rad.length) el.append(listeRadius(rad));
     el.append(b);
   } else {
-    // radius analysé mais pas planifiable (cas qui ne devrait plus arriver : le radius se planifie dans l'onglet CORA)
+    // radius analysed but not plannable (should no longer happen: the radius is planned in the CORA tab)
     const radius = (cas.candidats || []).filter((x) => x.os === "radius" && x.complet);
     if (radius.length) {
       el.classList.remove("vide");
-      titre.querySelector(".cc-lbl").textContent = "Patte avant (analyse du radius)";
-      titre.querySelector("b").textContent = radius.map((x) => libelle(x.nom)).join(" et ");
+      titre.querySelector(".cc-lbl").textContent = "Forelimb (radius analysis)";
+      titre.querySelector("b").textContent = radius.map((x) => libelle(x.nom)).join(" and ");
       const note = document.createElement("p");
       note.className = "aide";
-      note.textContent = "Repères et angles dans cora_radius_*.json et cora_radius_*.png (dossier des résultats).";
+      note.textContent = "Landmarks and angles in cora_radius_*.json and cora_radius_*.png (results folder).";
       el.append(titre, listeRadius(radius), note);
       return;
     }
-    titre.querySelector("b").textContent = "aucun";
+    titre.querySelector("b").textContent = "none";
     el.append(titre, p);
   }
 }
 
-// mesures de chaque radius (étape 6) : courbure, procurvatum, valgus, torsion propre (tête radiale → surface carpienne)
+// measurements of each radius (step 6): bowing, procurvatum, valgus, own torsion (radial head → carpal surface)
 function listeRadius(radius) {
   const deg = (v) => (v === null || v === undefined ? "?" : `${fmt(Math.abs(v), 0)}°`);
   const ul = document.createElement("ul");
@@ -285,9 +286,9 @@ function listeRadius(radius) {
     const m = x.mesures || {};
     const li = document.createElement("li");
     const t = m.torsion_deg;
-    li.textContent = `${libelle(x.nom)} (${fmt(x.longueur_mm, 0)} mm) : courbure ${deg(m.courbure_3d_deg)} (procurvatum `
-      + `${deg(m.procurvatum_deg)}, valgus ${deg(m.angulation_frontale_deg)}) ; torsion ${deg(t)} `
-      + `${t === null || t === undefined ? "" : t >= 0 ? "externe" : "interne"} (normale : 3,6°)`;
+    li.textContent = `${libelle(x.nom)} (${fmt(x.longueur_mm, 0)} mm): curvature ${deg(m.courbure_3d_deg)} (procurvatum `
+      + `${deg(m.procurvatum_deg)}, valgus ${deg(m.angulation_frontale_deg)}); torsion ${deg(t)} `
+      + `${t === null || t === undefined ? "" : t >= 0 ? "external" : "internal"} (normal: 3.6°)`;
     ul.append(li);
   }
   return ul;
@@ -314,17 +315,17 @@ function selectionner(e, rafraichir = true) {
     $("#selTitre").textContent = s.libelle;
     $("#selCouleur").style.background = rgb(s.couleur);
     const freres = s.nom ? E.serie.segments.filter((x) => x.nom === s.nom) : [s];
-    $("#selRaison").textContent = (s.raison ? `Pourquoi : ${s.raison}.` : "") + (freres.length > 1 ?
-      ` Ce segment fait partie de « ${s.libelle} » (${freres.length} segments, ${fmt(freres.reduce((a, x) => a + x.volume_cm3, 0), 1)} cm³ au total).` : "");
+    $("#selRaison").textContent = (s.raison ? `Why: ${s.raison}.` : "") + (freres.length > 1 ?
+      ` This segment belongs to “${s.libelle}” (${freres.length} segments, ${fmt(freres.reduce((a, x) => a + x.volume_cm3, 0), 1)} cm³ in total).` : "");
     const m = s.fichier ? E.serie.os?.[s.fichier] : null;
     const sens = m?.sensibilite_seuil;
     $("#selMesures").innerHTML = [
-      `<span>Segment n° <span class="chiffre">${s.etiquette}</span> · volume <span class="chiffre">${fmt(s.volume_cm3, 2)} cm³</span> (voxels ≥ seuil)</span>`,
-      m ? `<span>Fichier <b>${s.fichier}.stl</b> : <span class="chiffre">${fmt(m.volume_cm3, 2)} cm³</span> plein, ${m.triangles} triangles</span>` : "",
-      m ? `<span>${m.etanche && m.orientation_coherente ? '<span class="ok">étanche</span>' : '<span class="critique">non étanche</span>'} · ${m.morceaux} morceau(x) · Euler ${m.euler}</span>` : "",
-      sens ? `<span>Seuil ± 50 HU : écart moyen <span class="chiffre">${fmt(sens.moins.ecart_absolu_moyen_mm, 2)} / ${fmt(sens.plus.ecart_absolu_moyen_mm, 2)} mm</span>, P95 <span class="chiffre">${fmt(sens.moins.ecart_p95_mm, 2)} / ${fmt(sens.plus.ecart_p95_mm, 2)} mm</span></span>` : "",
-      !s.fichier && s.nom && !["autre", "objet"].includes(base(s.nom)) ? `<span>Exporté dans le groupe <b>${base(s.nom) === "tarse" ? "tarse.stl" : "n.d."}</b></span>` : "",
-      !s.nom ? `<span class="attention">Non exporté : donnez-lui un nom s'il vous est utile.</span>` : "",
+      `<span>Segment no. <span class="chiffre">${s.etiquette}</span> · volume <span class="chiffre">${fmt(s.volume_cm3, 2)} cm³</span> (voxels ≥ threshold)</span>`,
+      m ? `<span>File <b>${s.fichier}.stl</b>: <span class="chiffre">${fmt(m.volume_cm3, 2)} cm³</span> solid, ${m.triangles} triangles</span>` : "",
+      m ? `<span>${m.etanche && m.orientation_coherente ? '<span class="ok">watertight</span>' : '<span class="critique">not watertight</span>'} · ${m.morceaux} piece(s) · Euler ${m.euler}</span>` : "",
+      sens ? `<span>Threshold ± 50 HU: mean deviation <span class="chiffre">${fmt(sens.moins.ecart_absolu_moyen_mm, 2)} / ${fmt(sens.plus.ecart_absolu_moyen_mm, 2)} mm</span>, P95 <span class="chiffre">${fmt(sens.moins.ecart_p95_mm, 2)} / ${fmt(sens.plus.ecart_p95_mm, 2)} mm</span></span>` : "",
+      !s.fichier && s.nom && !["autre", "objet"].includes(base(s.nom)) ? `<span>Exported in the group <b>${base(s.nom) === "tarse" ? "tarse.stl" : "n/a"}</b></span>` : "",
+      !s.nom ? `<span class="attention">Not exported: give it a name if you need it.</span>` : "",
     ].filter(Boolean).join("");
     const [b, cote] = (s.nom || "autre").split("_");
     $("#selNom").value = E.config.noms.includes(b) ? b : "autre";
@@ -355,12 +356,12 @@ function afficherFichiers() {
     ul.append(li);
   }
   const g = d.graines || [];
-  $("#nbGraines").textContent = g.length ? `(${g.length})` : "(aucun)";
+  $("#nbGraines").textContent = g.length ? `(${g.length})` : "(none)";
   const lg = $("#listeGraines");
   lg.innerHTML = "";
   for (const p of g) {
     const li = document.createElement("li");
-    li.textContent = `${libelle(p.nom)} : (${p.position.map((x) => fmt(x, 1)).join(" ; ")}) mm ${p.systeme || "LPS"}`;
+    li.textContent = `${libelle(p.nom)}: (${p.position.map((x) => fmt(x, 1)).join(", ")}) mm ${p.systeme || "LPS"}`;
     lg.append(li);
   }
   $("#btnOublier").disabled = !g.length;
@@ -372,16 +373,16 @@ function afficherReperes() {
   $("#blocReperes").hidden = !cles.length;
   $("#listeReperes").innerHTML = cles.map((k) => {
     const c = r[k].centre_lps;
-    const nom = k.replace(/^tete_femorale/, "tête fémorale").replace(/_/g, " ");
-    return `<span><b>${nom}</b> : centre (<span class="chiffre">${c.map((x) => fmt(x, 1)).join(" ; ")}</span>) mm, rayon <span class="chiffre">${fmt(r[k].rayon_mm, 1)} mm</span></span>
-      <span class="aide">sphère ajustée sur l'interligne (${r[k].points} points, couverture ${fmt(100 * r[k].couverture, 0)} %) → reperes_auto.mrk.json</span>`;
+    const nom = k.replace(/^tete_femorale/, "femoral head").replace(/_/g, " ");
+    return `<span><b>${nom}</b>: centre (<span class="chiffre">${c.map((x) => fmt(x, 1)).join(", ")}</span>) mm, radius <span class="chiffre">${fmt(r[k].rayon_mm, 1)} mm</span></span>
+      <span class="aide">sphere fitted on the joint space (${r[k].points} points, coverage ${fmt(100 * r[k].couverture, 0)} %) → reperes_auto.mrk.json</span>`;
   }).join("");
 }
 
-// ================================================================== vues en coupe
+// ================================================================== slice views
 const LETTRES = (v) => {
   const a = v.map(Math.abs), m = a.indexOf(Math.max(...a));
-  return [["G", "D"], ["P", "A"], ["S", "I"]][m][v[m] > 0 ? 0 : 1];
+  return [["L", "R"], ["P", "A"], ["S", "I"]][m][v[m] > 0 ? 0 : 1];
 };
 
 class VueCoupe {
@@ -391,14 +392,14 @@ class VueCoupe {
     this.canvas = $("canvas", el);
     this.ctx = this.canvas.getContext("2d");
     this.img = null;
-    this.charge = null;       // requête en cours
-    this.voulu = null;        // dernière image voulue
+    this.charge = null;       // current request
+    this.voulu = null;        // last image wanted
     this.zoom = 1; this.dx = 0; this.dy = 0;
     this.evenements();
     new ResizeObserver(() => this.dessiner()).observe(el);
   }
   reinitialiser() { this.zoom = 1; this.dx = 0; this.dy = 0; this.img = null; }
-  // géométrie de l'image : largeur (colonnes), hauteur (lignes), taille d'un pixel (mm), nombre de coupes
+  // geometry of the image: width (columns), height (rows), size of a pixel (mm), number of slices
   geo() {
     const [nk, nj, ni] = E.serie.dimensions, [dk, dj, di] = E.serie.espacement;
     if (this.plan === "a") return { w: ni, h: nj, sx: di, sy: dj, n: nk, idx: 0 };
@@ -406,7 +407,7 @@ class VueCoupe {
     return { w: nj, h: nk, sx: dj, sy: dk, n: ni, idx: 2 };
   }
   indice() { return E.point[this.geo().idx]; }
-  // (colonne, ligne) de l'image <-> (k, j, i)
+  // (column, row) of the image <-> (k, j, i)
   versKji(col, ligne) {
     const nk = E.serie.dimensions[0], p = [...E.point];
     if (this.plan === "a") { p[1] = ligne; p[2] = col; }
@@ -420,7 +421,7 @@ class VueCoupe {
     if (this.plan === "c") return [i, nk - 1 - k];
     return [j, nk - 1 - k];
   }
-  cadre() {                   // position de l'image à l'écran (pixels CSS)
+  cadre() {                   // position of the image on the screen (CSS pixels)
     const g = this.geo(), W = this.canvas.clientWidth, H = this.canvas.clientHeight;
     const s = Math.min(W / (g.w * g.sx), (H - 20) / (g.h * g.sy)) * this.zoom;
     const w = g.w * g.sx * s, h = g.h * g.sy * s;
@@ -441,7 +442,7 @@ class VueCoupe {
     if (!E.serie) return;
     const url = `/api/coupe?plan=${this.plan}&i=${this.indice()}&ww=${E.ww}&wl=${E.wl}&seg=${E.couleurs ? 1 : 0}&sel=${E.selection}&v=${E.version}`;
     this.voulu = url;
-    if (this.charge) return;                      // une seule requête à la fois : la plus récente gagne
+    if (this.charge) return;                      // one request at a time: the most recent wins
     this.charge = url;
     const img = new Image();
     img.onload = () => { this.img = img; this.charge = null; this.dessiner(); if (this.voulu !== url) this.demander(); };
@@ -460,18 +461,18 @@ class VueCoupe {
     const f = this.cadre();
     x.imageSmoothingEnabled = this.zoom < 2.5;
     x.drawImage(this.img, f.x, f.y, f.w, f.h);
-    // réticule (lignes des deux autres plans)
+    // crosshair (lines of the two other planes)
     const [ci, li] = this.reticuleImage();
     const px = f.x + (ci + 0.5) / f.g.w * f.w, py = f.y + (li + 0.5) / f.g.h * f.h;
     const couleurs = { a: ["#46c25f", "#e7b44a"], c: ["#e2574c", "#e7b44a"], s: ["#e2574c", "#46c25f"] }[this.plan];
     x.lineWidth = 1;
     x.globalAlpha = 0.75;
-    x.strokeStyle = this.plan === "a" ? couleurs[1] : couleurs[1];       // ligne verticale
+    x.strokeStyle = this.plan === "a" ? couleurs[1] : couleurs[1];       // vertical line
     x.beginPath(); x.moveTo(px, f.y); x.lineTo(px, py - 10); x.moveTo(px, py + 10); x.lineTo(px, f.y + f.h); x.stroke();
-    x.strokeStyle = this.plan === "a" ? couleurs[0] : couleurs[0];       // ligne horizontale
+    x.strokeStyle = this.plan === "a" ? couleurs[0] : couleurs[0];       // horizontal line
     x.beginPath(); x.moveTo(f.x, py); x.lineTo(px - 10, py); x.moveTo(px + 10, py); x.lineTo(f.x + f.w, py); x.stroke();
     x.globalAlpha = 1;
-    // points de la séparation en cours (dans cette coupe)
+    // points of the current split (in this slice)
     if (E.separation) {
       for (const p of E.separation.points) {
         const sauve = E.point; E.point = p.kji;
@@ -496,7 +497,7 @@ class VueCoupe {
     c.addEventListener("wheel", (ev) => {
       if (!E.serie) return;
       ev.preventDefault();
-      if (ev.ctrlKey || ev.metaKey) {             // zoom autour du curseur
+      if (ev.ctrlKey || ev.metaKey) {             // zoom around the cursor
         const r = c.getBoundingClientRect(), mx = ev.clientX - r.left - c.clientWidth / 2, my = ev.clientY - r.top - c.clientHeight / 2;
         const z = Math.min(Math.max(this.zoom * Math.exp(-ev.deltaY * 0.0025), 0.5), 25), k = z / this.zoom;
         this.dx = mx - (mx - this.dx) * k; this.dy = my - (my - this.dy) * k; this.zoom = z;
@@ -543,18 +544,18 @@ function survol(p) {
   dernierSurvol = cle;
   clearTimeout(minuterieInfo);
   minuterieInfo = setTimeout(async () => {
-    try { afficherInfo(await lire(`/api/point?k=${p[0]}&j=${p[1]}&i=${p[2]}`)); } catch (e) { /* rien */ }
+    try { afficherInfo(await lire(`/api/point?k=${p[0]}&j=${p[1]}&i=${p[2]}`)); } catch (e) { /* nothing */ }
   }, 60);
 }
 function infoPointDiffere() { clearTimeout(minuterieInfo); minuterieInfo = setTimeout(infoPoint, 120); }
 async function infoPoint() {
   if (!E.serie) return;
-  try { afficherInfo(await lire(`/api/point?k=${E.point[0]}&j=${E.point[1]}&i=${E.point[2]}`)); } catch (e) { /* rien */ }
+  try { afficherInfo(await lire(`/api/point?k=${E.point[0]}&j=${E.point[1]}&i=${E.point[2]}`)); } catch (e) { /* nothing */ }
 }
 function afficherInfo(r) {
-  $("#stPosition").textContent = `Position : (${r.lps.map((x) => fmt(x, 1)).join(" ; ")}) mm LPS · voxel (${r.kji.join(", ")})`;
-  $("#stHU").textContent = `HU : ${r.hu}`;
-  $("#stOs").textContent = `Os : ${r.etiquette ? `${r.libelle} (n° ${r.etiquette})` : "n.d."}`;
+  $("#stPosition").textContent = `Position: (${r.lps.map((x) => fmt(x, 1)).join(", ")}) mm LPS · voxel (${r.kji.join(", ")})`;
+  $("#stHU").textContent = `HU: ${r.hu}`;
+  $("#stOs").textContent = `Bone: ${r.etiquette ? `${r.libelle} (no. ${r.etiquette})` : "n/a"}`;
 }
 
 async function cliquer(p) {
@@ -562,7 +563,7 @@ async function cliquer(p) {
   try { r = await lire(`/api/point?k=${p[0]}&j=${p[1]}&i=${p[2]}`); } catch (e) { return; }
   afficherInfo(r);
   if (E.separation) {
-    if (r.etiquette !== E.separation.etiquette) return message("Placez le point à l'intérieur du segment à séparer (en surbrillance).", true);
+    if (r.etiquette !== E.separation.etiquette) return message("Place the point inside the segment to split (highlighted).", true);
     E.separation.points.push({ nom: $("#sepNom").value, kji: p });
     afficherSeparation();
     for (const v of Object.values(vues)) v.dessiner();
@@ -571,14 +572,14 @@ async function cliquer(p) {
   if (r.etiquette) selectionner(r.etiquette);
 }
 
-// ================================================================== séparation d'un segment
+// ================================================================== split of a segment
 function debutSeparation() {
   if (!E.selection) return;
   E.separation = { etiquette: E.selection, points: [] };
   $("#zoneSeparer").hidden = false;
   $("#zoneRenommer").hidden = true;
   afficherSeparation();
-  message("Choisissez un nom, puis cliquez dans l'os correspondant (dans une coupe).");
+  message("Choose a name, then click inside the matching bone (in a slice).");
 }
 function finSeparation() {
   E.separation = null;
@@ -591,28 +592,28 @@ function afficherSeparation() {
   ul.innerHTML = "";
   E.separation.points.forEach((p, n) => {
     const li = document.createElement("li");
-    li.innerHTML = `<span class="pastille-os"></span><span></span><button class="mini x" title="Retirer ce point">✕</button>`;
+    li.innerHTML = `<span class="pastille-os"></span><span></span><button class="mini x" title="Remove this point">✕</button>`;
     li.children[0].style.background = rgb(E.config.couleurs[p.nom] || [1, 1, 1]);
-    li.children[1].textContent = `${libelle(p.nom)} : voxel (${p.kji.join(", ")})`;
+    li.children[1].textContent = `${libelle(p.nom)}: voxel (${p.kji.join(", ")})`;
     li.children[2].addEventListener("click", () => { E.separation.points.splice(n, 1); afficherSeparation(); for (const v of Object.values(vues)) v.dessiner(); });
     ul.append(li);
   });
   $("#btnSepValider").disabled = new Set(E.separation.points.map((p) => p.nom)).size < 2;
 }
 
-// ================================================================== scène 3D
+// ================================================================== 3D scene
 const scene = (() => {
   const canvas = $("#scene3d");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  // densité de pixels plafonnée à 2 : un écran 4K à 250 % (Windows) calculerait sinon 6 fois plus de pixels qu'à 100 %
+  // pixel density capped at 2: a 4K screen at 250 % (Windows) would otherwise compute 6 times more pixels than at 100 %
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.9;
   const sc = new THREE.Scene();
   sc.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-  sc.environmentIntensity = 0.55;                          // os moins délavés (couleurs lisibles)
+  sc.environmentIntensity = 0.55;                          // less washed-out bones (readable colours)
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 20000);
-  camera.up.set(0, 0, 1);                                   // z du scanner (S) vers le haut
+  camera.up.set(0, 0, 1);                                   // z of the scanner (S) upwards
   const lampe = new THREE.DirectionalLight(0xffffff, 1.1);
   camera.add(lampe); lampe.position.set(0.3, 0.6, 1);
   sc.add(camera);
@@ -623,19 +624,19 @@ const scene = (() => {
   const plans = new THREE.Group(); sc.add(plans);
   const marque = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
   sc.add(marque);
-  const objets = new Map();                                  // clé -> { mesh, etiquettes }
+  const objets = new Map();                                  // key -> { mesh, labels }
   let charge = "";
 
-  // rendu À LA DEMANDE : une image seulement quand quelque chose change (souris, chargement, sélection, taille…), au
-  // lieu de 60 images par seconde en permanence (processeur graphique, ventilateur et batterie au repos). Pendant
-  // l'inertie de la rotation, update() signale que la caméra bouge encore : une image de plus, jusqu'à l'arrêt.
+  // rendering ON DEMAND: an image only when something changes (mouse, loading, selection, size…), instead
+  // of 60 images per second all the time (graphics processor, fan and battery at rest). During the inertia
+  // of the rotation, update() tells that the camera is still moving: one more image, until it stops.
   let imageDemandee = false;
   function rendre() {
     if (imageDemandee) return;
     imageDemandee = true;
     requestAnimationFrame(() => {
       imageDemandee = false;
-      controles.update();                       // déclenche « change » (donc une autre image) tant que la vue bouge
+      controles.update();                       // triggers “change” (hence another image) as long as the view moves
       renderer.render(sc, camera);
     });
   }
@@ -665,7 +666,7 @@ const scene = (() => {
   async function maillage(url) {
     if (!E.cache.has(url)) {
       const r = await fetch(url);
-      if (!r.ok) throw new Error("maillage absent");
+      if (!r.ok) throw new Error("mesh missing");
       E.cache.set(url, await r.arrayBuffer());
     }
     return geometrie(E.cache.get(url));
@@ -684,7 +685,7 @@ const scene = (() => {
     charge = cle;
     vider();
     $("#vide3d").hidden = d.segments.length > 0;
-    // un objet par fichier STL (os nommés) ; les os du tarse « autres » et les non identifiés : maillage rapide
+    // one object per STL file (named bones); “other” tarsal bones and unidentified ones: fast mesh
     const parFichier = new Map();
     for (const s of d.segments) {
       const b = base(s.nom);
@@ -706,10 +707,10 @@ const scene = (() => {
         mesh.userData = { etiquettes: o.segs.map((x) => x.etiquette) };
         objets.set(k, { mesh, etiquettes: mesh.userData.etiquettes });
         groupe.add(mesh);
-      } catch (e) { /* maillage indisponible : ignoré */ }
+      } catch (e) { /* mesh not available: ignored */ }
     }));
     if (charge !== cle) return;
-    for (const [nom, r] of Object.entries(d.reperes || {})) {     // tête fémorale : sphère ajustée
+    for (const [nom, r] of Object.entries(d.reperes || {})) {     // femoral head: fitted sphere
       const sp = new THREE.Mesh(new THREE.SphereGeometry(r.rayon_mm, 28, 18),
         new THREE.MeshBasicMaterial({ color: 0xff5b61, wireframe: true, transparent: true, opacity: 0.35 }));
       sp.position.set(...r.centre_lps);
@@ -756,7 +757,7 @@ const scene = (() => {
     }
     rendre();
   }
-  // clic dans la scène : sélection de l'os touché (sans déplacer la vue)
+  // click in the scene: selection of the bone touched (without moving the view)
   const ray = new THREE.Raycaster();
   let appui = null;
   canvas.addEventListener("pointerdown", (ev) => { appui = [ev.clientX, ev.clientY]; });
@@ -775,19 +776,19 @@ const scene = (() => {
         E.point = info.kji;
         rafraichirCoupes(); reticule();
       }
-    } catch (e) { /* rien */ }
+    } catch (e) { /* nothing */ }
   });
   return { charger, recentrer, surligner, reticule, vider, theme: rendre };
 })();
 
-// ================================================================== démarrage
+// ================================================================== start-up
 async function demarrer() {
   E.config = await lire("/api/config");
   const r = E.config.reglages;
   $("#rSeuil").value = r.SEUIL_OS_HU; $("#rSigma").value = r.SIGMA_LISSAGE_MM; $("#rFermeture").value = r.RAYON_FERMETURE_MM;
   $("#rTriangles").value = r.TRIANGLES_MAX; $("#rSysteme").value = r.SYSTEME_COORDONNEES;
   for (const sel of [$("#selNom"), $("#sepNom")]) {
-    sel.innerHTML = E.config.noms.map((n) => `<option value="${n}">${n === "autre" ? "autre (non exporté)" : n === "objet" ? "objet non osseux" : E.config.libelles[n]}</option>`).join("");
+    sel.innerHTML = E.config.noms.map((n) => `<option value="${n}">${n === "autre" ? "other (not exported)" : n === "objet" ? "non-bone object" : E.config.libelles[n]}</option>`).join("");
   }
   $("#sepNom").value = "talus";
   for (const el of $$(".vue[data-plan]")) if (el.dataset.plan !== "3d") vues[el.dataset.plan] = new VueCoupe(el);
@@ -816,7 +817,7 @@ async function demarrer() {
     finSeparation();
     action("separer", { etiquette: s.etiquette, points: s.points });
   });
-  $("#btnOublier").addEventListener("click", () => { if (confirm("Effacer tous les points nommés de cette série ?")) action("oublier"); });
+  $("#btnOublier").addEventListener("click", () => { if (confirm("Erase all the named points of this series?")) action("oublier"); });
   $$("#segFenetre button").forEach((b) => b.addEventListener("click", () => {
     $$("#segFenetre button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     E.ww = +b.dataset.ww; E.wl = +b.dataset.wl;
@@ -836,9 +837,9 @@ async function demarrer() {
   $("#btnTheme").addEventListener("click", () => {
     const clair = document.documentElement.dataset.theme !== "light";
     document.documentElement.dataset.theme = clair ? "light" : "dark";
-    try { localStorage.setItem("theme-ct", clair ? "light" : "dark"); } catch (e) { /* stockage indisponible */ }
+    try { localStorage.setItem("theme-ct", clair ? "light" : "dark"); } catch (e) { /* storage not available */ }
   });
-  try { if (localStorage.getItem("theme-ct") === "light") document.documentElement.dataset.theme = "light"; } catch (e) { /* rien */ }
+  try { if (localStorage.getItem("theme-ct") === "light") document.documentElement.dataset.theme = "light"; } catch (e) { /* nothing */ }
   if (INTEGRE) {
     document.body.classList.add("integre");
     window.addEventListener("message", (ev) => {
@@ -848,9 +849,9 @@ async function demarrer() {
     });
   }
   $("#btnQuitter").addEventListener("click", async () => {
-    if (E.enCours && !confirm("Un calcul est en cours. Quitter quand même ?")) return;
+    if (E.enCours && !confirm("A computation is running. Quit anyway?")) return;
     await envoyer("/api/quitter").catch(() => {});
-    document.body.innerHTML = `<div class="vide" style="position:fixed">Application arrêtée. Vous pouvez fermer cette fenêtre.</div>`;
+    document.body.innerHTML = `<div class="vide" style="position:fixed">The application has stopped. You can close this window.</div>`;
   });
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape" && E.separation) finSeparation();
@@ -858,4 +859,4 @@ async function demarrer() {
   setInterval(() => envoyer("/api/ping").catch(() => {}), 15000);
   suivre();
 }
-demarrer().catch((e) => message("Démarrage impossible : " + e.message, true));
+demarrer().catch((e) => message("Cannot start: " + e.message, true));

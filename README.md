@@ -1,76 +1,78 @@
 # CT-CORA3D
 
-Du scanner d'une patte de chien au guide chirurgical imprimable en 3D.
-Projet PMD2, Master en ingénierie biomédicale, ECAM Brussels Engineering School (2026-2027).
-Groupe : Dorian Verstappen, Imane Bikass, Mohamed-Amine Ahmidouch.
+From the CT scan of a dog's leg to the surgical guide, printable in 3D.
+PMD2 project, Master in Health Engineering, ECAM Brussels Engineering School (2026-2027).
+Group: Dorian Verstappen, Imane Bikass, Mohamed-Amine Ahmidouch.
 
-CT-CORA3D est une application de bureau (macOS, Windows) qui :
+CT-CORA3D is a desktop application (macOS, Windows) that:
 
-1. lit un scanner (DICOM) et sépare les os de la patte arrière (fémur, tibia, fibula, rotule…) et de la patte avant
-   (humérus, radius, ulna…) ;
-2. place automatiquement les repères anatomiques et mesure la déformation ;
-3. planifie l'ostéotomie de correction en 3D par la méthode du CORA (Paley), en 14 étapes ;
-4. construit les pièces imprimables : un **guide de coupe** (deux moitiés reliées par des ponts sécables), un
-   **guide de réduction**, avec **deux broches de Kirschner par fragment** (4 en tout).
+1. reads a CT scan (DICOM) and separates the bones of the hindlimb (femur, tibia, fibula, patella…) and of the
+   forelimb (humerus, radius, ulna…);
+2. places the anatomical landmarks automatically and measures the deformity;
+3. plans the corrective osteotomy in 3D with the CORA method (Paley), in 14 steps;
+4. builds the printable parts: a **cutting guide** (two halves joined by breakable bridges) and a
+   **reduction guide**, with **two Kirschner pins per fragment** (4 in total).
 
-| Os | Scanner segmenté | Os fictif (démonstration) |
+| Bone | Segmented CT scan | Synthetic bone (demonstration) |
 |---|---|---|
-| fémur, tibia | planifiable | planifiable |
-| radius (+ guide de l'ulna) | planifiable | planifiable |
-| humérus | repères pas encore fiables | planifiable |
+| femur, tibia | can be planned | can be planned |
+| radius (+ guide of the ulna) | can be planned | can be planned |
+| humerus | landmarks not reliable yet | can be planned |
 
-> Prototype de recherche : ce n'est pas un dispositif médical. Toute planification doit être validée par un vétérinaire.
+> Research prototype: this is not a medical device. Any planning must be validated by a veterinary surgeon.
 
-## Lancer
+## Start
 
-| Système | Double-cliquer sur |
+| System | Double-click on |
 |---|---|
 | macOS | `CT-CORA3D.app` |
-| Windows | `Lancer sur Windows.bat` |
+| Windows | `Run on Windows.bat` |
 
-Il faut Python 3.10 ou plus récent. Au premier lancement, les bibliothèques (`application/requirements.txt`) sont
-installées dans un dossier propre à l'ordinateur (quelques minutes, internet nécessaire).
+Python 3.10 or newer is needed. At the first start, the libraries (`application/requirements.txt`) are installed in a
+folder of the computer (a few minutes, internet needed).
 
-Les scanners se placent dans `dicom/` (jamais envoyé sur GitHub : environ 17 Go). Sans scanner, l'application
-s'ouvre sur les **exemples** livrés : trois séries du lévrier déjà segmentées et l'os fictif.
+The CT scans go into `dicom/` (never sent to GitHub: about 17 GB). Without a CT scan, the application opens on the
+**examples** supplied: three greyhound series, already segmented, and the synthetic bone.
 
-## Contenu
+## Contents
 
 ```
 CT-CORA3D/
-├── README.md              ce fichier
-├── LICENSE                licence du code (MIT)
-├── CT-CORA3D.app          lanceur macOS
-├── Lancer sur Windows.bat lanceur Windows
-├── application/           serveur local, fenêtre et interface (onglets Segmentation CT et Planification CORA)
-├── code_source/           programme Python (étapes 1 à 7), cœur de planification JavaScript (cora/), tests
-├── exemples/              séries du lévrier et guides de démonstration (copiés dans resultats/ au démarrage)
-├── documents/             cahiers des charges, dossier complet, plans 2D du guide générique, justification du guide
-├── dicom/                 vos scanners (ignoré par Git)
-└── resultats/             tout ce que produit l'application (ignoré par Git)
+├── README.md              this file
+├── LICENSE                licence of the code (MIT)
+├── CT-CORA3D.app          macOS launcher
+├── Run on Windows.bat     Windows launcher
+├── application/           local server, window and interface (CT segmentation and CORA planning tabs)
+├── code_source/           Python program (steps 1 to 7), JavaScript planning core (cora/), tests
+├── exemples/              greyhound series and demonstration guides (copied into resultats/ at start-up)
+├── documents/             specifications, report, complete dossier, 2D plans of the generic guide (English: *_en/)
+├── dicom/                 your CT scans (ignored by Git)
+└── resultats/             everything the application produces (ignored by Git)
 ```
+
+The interface, the messages, the reports and the comments of the code are in English. The names of the folders, of the
+files, of the functions and of the JSON keys are still in French: the glossary is in `code_source/README.md`.
 
 ## Documentation
 
-* `documents/CT-CORA3D_Dossier_complet.pdf` : le projet de A à Z (méthodes, calculs, code, validation).
-* `documents/cahier_des_charges/` et `documents/cahier_des_charges_it/` : cahiers des charges fonctionnel et
-  informatique (LaTeX, à ouvrir dans Overleaf).
-* `documents/justification_guide/` : pourquoi le guide générique est fait ainsi.
-* `documents/plan_guide_generique/` : plans 2D du guide de coupe et du guide de réduction (DWG, DXF, PDF).
-* `code_source/README.md` et `application/README.md` : organisation du code.
+* `documents/Vet_cutting_guide/`: the documents to hand in, in English.
+* `documents/README.md`: list of all the documents.
+* `documents/justification_guide_en/`: why the generic guide is made this way.
+* `documents/plan_guide_generique/en/`: 2D plans of the cutting guide and of the reduction guide (DWG, DXF, PDF).
+* `code_source/README.md` and `application/README.md`: organisation of the code.
 
 ## Tests
 
-Depuis `code_source/`, tout d'un coup (≈ 1 min) : `python tests/tout_tester.py`. Ou suite par suite :
+From `code_source/`, all at once (≈ 1 min): `python tests/tout_tester.py`. Or suite by suite:
 
 ```
-node cora/tests/test_cas.mjs        # planification sur l'os fictif (déformations connues)
-node cora/tests/test_reel.mjs       # planification sur les os segmentés (exemples)
-python tests/test_chaine.py         # chaîne complète sur un scanner synthétique
-python tests/test_reperes.py        # repères automatiques
-python tests/test_guide.py          # construction et contrôles des guides
-python tests/test_parametres.py     # mêmes paramètres du guide en Python et en JavaScript
+node cora/tests/test_cas.mjs        # planning on the synthetic bone (known deformities)
+node cora/tests/test_reel.mjs       # planning on the segmented bones (examples)
+python tests/test_chaine.py         # complete chain on a synthetic CT scan
+python tests/test_reperes.py        # automatic landmarks
+python tests/test_guide.py          # construction and checks of the guides
+python tests/test_parametres.py     # same guide parameters in Python and in JavaScript
 ```
 
-Après une modification de l'étape 7 ou de la planification, `python refaire_exemples.py` reconstruit les guides de
-démonstration, et `bash ../application/lanceurs/creer_app_autonome.sh` l'application autonome macOS.
+After a change of step 7 or of the planning, `python refaire_exemples.py` rebuilds the demonstration guides, and
+`bash ../application/lanceurs/creer_app_autonome.sh` the standalone macOS application.

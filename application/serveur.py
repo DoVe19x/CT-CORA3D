@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """
-serveur.py — application « CT-CORA3D » : un serveur local et une interface dans une fenêtre native.
+serveur.py: application “CT-CORA3D”, a local server and an interface in a native window.
 
-Rôle      : sert l'interface (dossier interface/ : page d'accueil à deux onglets, ct/ = segmentation, cora/ =
-            planification CORA 3D), l'affiche dans une fenêtre d'application (fenetre.py ; à défaut Chrome / Edge)
-            et exécute à la demande le programme de code_source/ : lecture DICOM,
-            segmentation, identification, maillages, contrôle, puis repères du fémur, du tibia et du radius pour CORA (étape 6).
-            L'onglet « Segmentation CT » montre le scanner en coupes avec les os en couleur, et les os en 3D ; on peut y
-            corriger le résultat (renommer un os, séparer un segment par des points), comme dans 3D Slicer. L'onglet
-            « Planification CORA » lit les os segmentés (/api/cora/…) ou garde l'os fictif du modèle.
-Lancement : double-clic sur « CT-CORA3D.app » (macOS) ou « Lancer sur Windows.bat », ou
-            ../../.venv/bin/python serveur.py [--port N] [--sans-fenetre] [--dossier CHEMIN]
-Résultats : CT-CORA3D/resultats/<série>/ (les mêmes fichiers que lancer_tout.py) ; les exemples livrés
-            (CT-CORA3D/exemples/) y sont copiés au démarrage.
-Arrêt     : automatique à la fermeture de la fenêtre (après le calcul en cours), ou bouton « Quitter ».
+Role      : serves the interface (folder interface/: home page with two tabs, ct/ = segmentation, cora/ =
+            CORA 3D planning), shows it in an application window (fenetre.py; failing that, Chrome / Edge)
+            and runs the program of code_source/ on demand: DICOM reading,
+            segmentation, identification, meshes, check, then landmarks of the femur, tibia and radius for CORA (step 6).
+            The “CT segmentation” tab shows the scanner in slices with the bones in colour, and the bones in 3D; the
+            result can be corrected there (rename a bone, split a segment with points), as in 3D Slicer. The
+            “CORA planning” tab reads the segmented bones (/api/cora/…) or keeps the synthetic bone of the model.
+Start     : double-click on “CT-CORA3D.app” (macOS) or “Run on Windows.bat”, or
+            ../../.venv/bin/python serveur.py [--port N] [--sans-fenetre] [--dossier PATH]
+Results   : CT-CORA3D/resultats/<series>/ (the same files as lancer_tout.py); the examples supplied
+            (CT-CORA3D/exemples/) are copied there at start-up.
+Stop      : automatic when the window is closed (after the current computation), or “Quit” button.
 
-Les calculs tournent dans le fil principal (VTK l'exige sur macOS) ; le serveur HTTP tourne à côté et ne fait que
-lire : coupes (numpy + PNG), maillages, fichiers.
+The computations run in the main thread (VTK requires it on macOS); the HTTP server runs beside it and only
+reads: slices (numpy + PNG), meshes, files.
 """
 import argparse
 import base64
@@ -42,7 +42,7 @@ import shutil
 
 import numpy as np
 
-if getattr(sys, "frozen", False):      # application autonome (PyInstaller) : interface et données dans le paquet
+if getattr(sys, "frozen", False):      # standalone application (PyInstaller): interface and data inside the package
     ICI = Path(sys._MEIPASS) / "application"
     RACINE = Path(sys._MEIPASS)
 else:
@@ -60,29 +60,29 @@ import lancer_tout as LT               # noqa: E402
 import parametres as P                 # noqa: E402
 
 INTERFACE = ICI / "interface"
-ETAPES = ["lecture DICOM", "seuillage et croissance de région", "identification des os", "maillages STL",
-          "contrôle et rapport", "repères pour CORA (fémur, tibia, radius)"]
-# réglages modifiables depuis l'interface, avec leurs bornes (garde-fous contre une saisie absurde)
+ETAPES = ["DICOM reading", "thresholding and region growing", "bone identification", "STL meshes",
+          "checks and report", "CORA landmarks (femur, tibia, radius)"]
+# settings that can be changed from the interface, with their limits (guards against an absurd input)
 BORNES = {"SEUIL_OS_HU": (100, 700), "SIGMA_LISSAGE_MM": (0.0, 1.0), "VARIATION_SEUIL_HU": (10, 150),
           "TRIANGLES_MAX": (10_000, 1_000_000), "RAYON_FERMETURE_MM": (0.0, 3.0)}
 CHOIX = {"SYSTEME_COORDONNEES": ("LPS", "RAS")}
 NOMS_PROPOSES = ["femur", "tibia", "fibula", "patella", "fabelles", "talus", "calcaneus", "tarse", "metatarses",
                  "phalanges", "bassin", "scapula", "humerus", "radius", "ulna", "carpe", "metacarpes", "objet", "autre"]
 
-FILE = queue.Queue()                    # demandes de calcul, traitées une à une dans le fil principal
+FILE = queue.Queue()                    # computation requests, processed one by one in the main thread
 VERROU = threading.Lock()
 TRAVAIL = {"etat": "libre", "action": "", "etape": -1, "etapes": [], "journal": [], "erreur": None, "debut": None,
            "duree": None, "version": 0, "resultat": None}
 ETAT = {"dossier": str(P.DOSSIER_DICOM), "series": [], "courant": None}
-COURANT = {}                            # série ouverte : serie, volume, seg, bilan, rapport, dossier, version
-CACHE = {}                              # maillages déjà convertis
+COURANT = {}                            # open series: serie, volume, seg, bilan, rapport, dossier, version
+CACHE = {}                              # meshes already converted
 VIE = {"dernier_signe": time.time() + 120.0}
-FENETRE = {"native": False, "fermee": False}  # fenêtre native (fenetre.py) : arrêt dès qu'elle est fermée
+FENETRE = {"native": False, "fermee": False}  # native window (fenetre.py): stop as soon as it is closed
 
 
-# =============================================================================== utilitaires
+# =============================================================================== utilities
 class Journal(io.TextIOBase):
-    """Recueille les messages des étapes (print) pour l'interface, et les recopie à la console."""
+    """Collects the messages of the steps (print) for the interface, and copies them to the console."""
     def write(self, s):
         with VERROU:
             for ligne in s.splitlines():
@@ -101,10 +101,11 @@ def etat(**k):
 
 @contextlib.contextmanager
 def sans_mise_en_veille():
-    """Pendant un calcul (segmentation, guides : jusqu'à quelques minutes), l'ordinateur ne se met pas en veille par
-    inactivité : sinon le calcul s'arrête avec lui et reprend au réveil (mesuré : 55 s de calcul étalées sur une heure).
-    macOS : caffeinate -i (assertion système, levée à la fin du calcul) ; Windows : SetThreadExecutionState sur le fil
-    du calcul. Sans effet si c'est impossible ; la veille demandée par l'utilisateur (capot fermé) reste possible."""
+    """During a computation (segmentation, guides: up to a few minutes), the computer does not go to sleep out of
+    inactivity: otherwise the computation stops with it and resumes at wake-up (measured: 55 s of computation spread
+    over one hour). macOS: caffeinate -i (system assertion, lifted at the end of the computation); Windows:
+    SetThreadExecutionState on the computation thread. No effect if impossible; the sleep requested by the user (lid
+    closed) remains possible."""
     garde = None
     try:
         if sys.platform == "darwin":
@@ -123,7 +124,7 @@ def sans_mise_en_veille():
         elif os.name == "nt":
             with contextlib.suppress(OSError, AttributeError):
                 import ctypes
-                ctypes.windll.kernel32.SetThreadExecutionState(0x80000000)            # CONTINUOUS : retour à la normale
+                ctypes.windll.kernel32.SetThreadExecutionState(0x80000000)            # CONTINUOUS: back to normal
 
 
 def journal(texte):
@@ -140,7 +141,7 @@ def serie_par_nom(nom):
     for s in ETAT["series"]:
         if s.nom == nom:
             return s
-    raise ValueError(f"série inconnue : {nom}")
+    raise ValueError(f"unknown series: {nom}")
 
 
 def resume_serie(s):
@@ -159,37 +160,37 @@ def lire_graines(dossier):
 def ecrire_graines(dossier, points):
     Path(dossier).mkdir(parents=True, exist_ok=True)
     (Path(dossier) / "graines.json").write_text(json.dumps(
-        {"explication": "points nommés par l'utilisateur (coordonnées du scanner, mm) : réappliqués à chaque calcul",
+        {"explication": "points named by the user (scanner coordinates, mm): applied again at each computation",
          "points": points}, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-# =============================================================================== calculs (fil principal)
+# =============================================================================== computations (main thread)
 def inventorier(d):
     dossier = Path(d.get("chemin") or ETAT["dossier"]).expanduser()
     if not dossier.is_dir():
-        raise ValueError(f"dossier introuvable : {dossier}")
-    journal(f"Inventaire DICOM de {dossier} …")
+        raise ValueError(f"folder not found: {dossier}")
+    journal(f"DICOM inventory of {dossier} …")
     series = E1.inventaire(dossier)
     for s in series:
         journal("  " + E1.decrire(s))
     if not series:
-        journal("  aucune série DICOM trouvée dans ce dossier")
+        journal("  no DICOM series found in this folder")
     with VERROU:
         ETAT["dossier"], ETAT["series"] = str(dossier), series
 
 
 def ouvrir(d):
-    """Charge le volume d'une série (et sa segmentation déjà enregistrée, s'il y en a une)."""
+    """Loads the volume of a series (and its segmentation already saved, if there is one)."""
     serie = serie_par_nom(d["nom"])
     etat(etape=0)
-    journal(f"Ouverture de {serie.nom}")
+    journal(f"Opening {serie.nom}")
     volume = E1.charger(serie, journal)
     dossier = P.RESULTATS / serie.nom
     seg = bilan = rapport = None
     f = dossier / "segmentation.seg.nrrd"
     if f.exists() and (dossier / "rapport.json").exists():
         try:
-            journal("  relecture de la segmentation enregistrée…")
+            journal("  reading back the saved segmentation…")
             lab, origine, _, noms = E4.lire_seg_nrrd(f)
             seg = E2.depuis_fichier(volume, lab, origine, noms)
             rapport = json.loads((dossier / "rapport.json").read_text(encoding="utf-8"))
@@ -197,7 +198,7 @@ def ouvrir(d):
             seg.reperes = rapport.get("reperes", {})
             bilan = rapport.get("os", {})
         except Exception as exc:
-            journal(f"  ⚠ segmentation enregistrée illisible ({exc}) : relancez « Segmenter »")
+            journal(f"  ⚠ saved segmentation cannot be read ({exc}): click “Segment” again")
             seg = bilan = rapport = None
     with VERROU:
         COURANT.clear()
@@ -208,9 +209,9 @@ def ouvrir(d):
 
 
 def segmenter(d):
-    """Toute la chaîne (étapes 1 à 5) sur la série ouverte, avec les réglages de l'interface."""
+    """The whole chain (steps 1 to 5) on the open series, with the settings of the interface."""
     if not COURANT:
-        raise ValueError("ouvrez d'abord une série")
+        raise ValueError("open a series first")
     anciens = {k: getattr(P, k) for k in list(BORNES) + list(CHOIX) + ["IMAGES_CONTROLE"]}
     try:
         for k, v in (d.get("reglages") or {}).items():
@@ -233,7 +234,7 @@ def segmenter(d):
 
 
 def point_dans(seg, e, kji=None):
-    """Un voxel de l'étiquette e : le point cliqué s'il y est, sinon le voxel le plus proche du centre."""
+    """A voxel of label e: the point clicked if it lies in it, otherwise the voxel closest to the centre."""
     if kji is not None:
         q = np.clip(np.rint(np.array(kji, float) - seg.origine_kji).astype(int), 0, np.array(seg.etiquettes.shape) - 1)
         if seg.etiquettes[tuple(q)] == e:
@@ -244,22 +245,22 @@ def point_dans(seg, e, kji=None):
 
 
 def apres_modification(seg, avant, journal_=journal):
-    """Remaille seulement les fichiers touchés par une correction, puis met à jour contrôle et rapport."""
+    """Meshes again only the files touched by a correction, then updates the check and the report."""
     apres = E4.exports(seg)
     touches = {n for n in set(avant) | set(apres) if avant.get(n) != apres.get(n)}
     dossier = COURANT["dossier"]
-    journal_(f"  fichiers à refaire : {', '.join(sorted(touches)) or 'aucun'}")
+    journal_(f"  files to rebuild: {', '.join(sorted(touches)) or 'none'}")
     bilan = E4.exporter(seg, dossier, journal_, seulement=touches, precedent=COURANT.get("bilan") or {})
     rapport = E5.controler(seg, COURANT["volume"], bilan, dossier, time.time(), avec_sensibilite=True,
                            avec_images=True, journal=journal_, seulement=touches)
-    # fémur, tibia ou radius modifié, ou un os qui sert à ses repères (fibula pour le tibia ; ulna, humérus et carpe
-    # pour le radius) : repères CORA refaits
+    # femur, tibia or radius modified, or a bone used for its landmarks (fibula for the tibia; ulna, humerus and carpus
+    # for the radius): CORA landmarks computed again
     refaire = {n for n in touches if E4.base(n) in P.CORA_OS}
     refaire |= {"tibia" + n[len("fibula"):] for n in touches if E4.base(n) == "fibula"}
     for voisin in ("ulna", "humerus", "carpe"):
         refaire |= {"radius" + n[len(voisin):] for n in touches if E4.base(n) == voisin}
     if refaire:
-        journal_("  repères CORA refaits (étape 6)")
+        journal_("  CORA landmarks rebuilt (step 6)")
         for f in dossier.glob("cora_*"):
             if any(f.name.startswith(f"cora_{n}.") or f.name.startswith(f"cora_{n}_fibula") or f.name.startswith(f"cora_{n}_ulna")
                    for n in refaire):
@@ -267,7 +268,7 @@ def apres_modification(seg, avant, journal_=journal):
         cora = {n: E6.traiter_os(dossier, n, journal_) for n in sorted(refaire) if (dossier / f"{n}.stl").exists()}
         E6.ajouter_au_rapport(dossier, cora)
         cas = E6.choisir_cible(dossier)
-        journal_(f"  os à planifier : {cas['cible'] or 'aucun'} ({cas['raison']})")
+        journal_(f"  bone to plan: {cas['cible'] or 'none'} ({cas['raison']})")
     with VERROU:
         COURANT.update({"bilan": bilan, "rapport": rapport})
         TRAVAIL["version"] += 1
@@ -275,25 +276,25 @@ def apres_modification(seg, avant, journal_=journal):
 
 
 def nommer(d):
-    """Renomme un segment (nom vide = « autre » : ni exporté, ni renommé automatiquement au prochain calcul)."""
+    """Renames a segment (empty name = “other”: neither exported nor renamed automatically at the next computation)."""
     seg = COURANT.get("seg")
     if seg is None:
-        raise ValueError("pas de segmentation : lancez d'abord « Segmenter »")
+        raise ValueError("no segmentation: click “Segment” first")
     e, nom = int(d["etiquette"]), (d.get("nom") or "autre")
     if nom not in NOMS_PROPOSES:
-        raise ValueError(f"nom inconnu : {nom}")
+        raise ValueError(f"unknown name: {nom}")
     cote = d.get("cote") if d.get("cote") in ("gauche", "droit") else ""
     complet = nom + (f"_{cote}" if cote and nom not in ("objet", "autre", "bassin") else "")
     avant = E4.exports(seg)
     q = point_dans(seg, e, d.get("kji"))
     lps = [round(float(x), 3) for x in seg.vers_lps(q)[0]]
     seg.noms[e] = complet
-    seg.raisons[e] = "nommé par l'utilisateur"
-    # graines.json : le point remplace ceux qui tombaient dans le même segment
+    seg.raisons[e] = "named by the user"
+    # graines.json: the point replaces those that fell in the same segment
     points = [p for p in lire_graines(COURANT["dossier"]) if etiquette_de(seg, p) != e]
     points.append({"nom": complet, "position": lps, "systeme": "LPS"})
     ecrire_graines(COURANT["dossier"], points)
-    journal(f"Segment {e} renommé « {E4.libelle(complet)} » (point enregistré dans graines.json)")
+    journal(f"Segment {e} renamed “{E4.libelle(complet)}” (point saved in graines.json)")
     apres_modification(seg, avant)
 
 
@@ -308,26 +309,26 @@ def etiquette_de(seg, point):
 
 
 def separer(d):
-    """Sépare un segment avec des points nommés (au moins deux noms différents)."""
+    """Splits a segment with named points (at least two different names)."""
     seg = COURANT.get("seg")
     if seg is None:
-        raise ValueError("pas de segmentation : lancez d'abord « Segmenter »")
+        raise ValueError("no segmentation: click “Segment” first")
     e = int(d["etiquette"])
     par_nom = {}
     for p in d.get("points") or []:
         if p.get("nom") not in NOMS_PROPOSES:
-            raise ValueError(f"nom inconnu : {p.get('nom')}")
+            raise ValueError(f"unknown name: {p.get('nom')}")
         q = np.rint(np.array(p["kji"], float) - seg.origine_kji).astype(int)
         if np.any(q < 0) or np.any(q >= seg.etiquettes.shape) or seg.etiquettes[tuple(q)] != e:
-            raise ValueError("chaque point doit être placé dans le segment sélectionné")
+            raise ValueError("each point must be placed in the selected segment")
         par_nom.setdefault(p["nom"], []).append(q)
     if len(par_nom) < 2:
-        raise ValueError("il faut au moins deux points de noms différents")
+        raise ValueError("at least two points with different names are needed")
     avant = E4.exports(seg)
     nouveaux = E3.separer_par_points(seg, e, par_nom, journal)
     for f, n in nouveaux.items():
         seg.noms[f] = n
-        seg.raisons[f] = "séparé et nommé par l'utilisateur"
+        seg.raisons[f] = "split and named by the user"
     points = [p for p in lire_graines(COURANT["dossier"]) if etiquette_de(seg, p) not in nouveaux]
     for n, qs in par_nom.items():
         for q in qs:
@@ -337,28 +338,28 @@ def separer(d):
 
 
 def oublier_graines(d):
-    """Supprime graines.json : le prochain calcul sera entièrement automatique."""
+    """Deletes graines.json: the next computation will be entirely automatic."""
     if COURANT:
         f = COURANT["dossier"] / "graines.json"
         if f.exists():
             f.unlink()
-        journal("graines.json supprimé : le prochain « Segmenter » sera entièrement automatique")
+        journal("graines.json deleted: the next “Segment” will be fully automatic")
 
 
 def dossier_guide(d):
-    """Dossier des guides : resultats/<série>/guide_<os>_<coin> (os segmenté), resultats/_os_fictif/… (os fictif)."""
+    """Folder of the guides: resultats/<series>/guide_<bone>_<wedge> (segmented bone), resultats/_os_fictif/… (synthetic bone)."""
     pr = d["prescription"]
     kind, os_ = pr["strategie"]["type_coin"], pr.get("os")
-    # 2e os : l'ulna (ostéotomie simple « section », elle suit le radius), après le radius du même membre
+    # 2nd bone: the ulna (simple osteotomy “section”, it follows the radius), after the radius of the same limb
     deuxieme = os_ == "ulna" and kind == "section"
     permis = P.CORA_PLANIFIABLES if d.get("serie") else P.CORA_PLANIFIABLES_FICTIF
     if not deuxieme and (kind not in ("fermeture", "ouverture") or os_ not in permis):
-        raise ValueError("prescription invalide (os ou type de coin)")
+        raise ValueError("invalid prescription (bone or wedge type)")
     if d.get("serie"):
         nom = d.get("nom_os") or os_
         if deuxieme:
             if not re.fullmatch(r"ulna(_gauche|_droit)?", nom):
-                raise ValueError("os inconnu (ulna, ulna_gauche, ulna_droit)")
+                raise ValueError("unknown bone (ulna, ulna_gauche, ulna_droit)")
         else:
             nom = nom_os_valide(nom)
         return dossier_serie(d["serie"]) / f"guide_{nom}_{kind}"
@@ -366,47 +367,47 @@ def dossier_guide(d):
 
 
 def guide(d):
-    """Étape 7 (onglet CORA) : guide de coupe et guide de réduction pour l'os planifié envoyé par l'interface."""
+    """Step 7 (CORA tab): cutting guide and reduction guide for the planned bone sent by the interface."""
     pr = d["prescription"]
     v = np.frombuffer(base64.b64decode(d["sommets"]), np.float32).reshape(-1, 3).astype(float)
     f = np.frombuffer(base64.b64decode(d["triangles"]), np.uint32).reshape(-1, 3).astype(np.int64)
     if not len(v) or not len(f) or f.max() >= len(v):
-        raise ValueError("maillage de l'os invalide")
-    try:                                         # importé ici : l'application démarre même sans manifold3d
+        raise ValueError("invalid bone mesh")
+    try:                                         # imported here: the application starts even without manifold3d
         import etape7_guide as E7
     except ImportError as exc:
-        raise RuntimeError(f"bibliothèque manquante pour les guides ({exc.name}) : relancer l'installation "
-                           "(requirements.txt), par exemple en supprimant l'environnement local de CT-CORA3D") from exc
+        raise RuntimeError(f"library missing for the guides ({exc.name}): run the installation again "
+                           "(requirements.txt), for example by deleting the local environment of CT-CORA3D") from exc
     dossier = dossier_guide(d)
     dossier.mkdir(parents=True, exist_ok=True)
     (dossier / "prescription.json").write_text(json.dumps(pr, ensure_ascii=False, indent=2), encoding="utf-8")
-    E7.ecrire_stl(dossier / "os_planifie.stl", v, f, "os planifie")
+    E7.ecrire_stl(dossier / "os_planifie.stl", v, f, "planned bone")
     E7.ecrire_bin(dossier / "os_planifie.bin", v, f)
-    # os voisins à éviter (fibula du tibia, ulna du radius ; rotule et fabelles du fémur), dans le repère de l'os planifié,
-    # et cartilage articulaire (1 octet par sommet de l'os) : envoyés par l'interface quand ils sont connus (os fictif,
-    # fibula ou ulna segmentée…)
+    # neighbouring bones to avoid (fibula of the tibia, ulna of the radius; patella and fabellae of the femur), in the
+    # frame of the planned bone, and joint cartilage (1 byte per vertex of the bone): sent by the interface when they are
+    # known (synthetic bone, segmented fibula or ulna…)
     voisins = []
     for x in d.get("voisins") or []:
         vv = np.frombuffer(base64.b64decode(x["sommets"]), np.float32).reshape(-1, 3).astype(float)
         ff = np.frombuffer(base64.b64decode(x["triangles"]), np.uint32).reshape(-1, 3).astype(np.int64)
-        nom = re.sub(r"[^a-z0-9_]", "", str(x.get("nom", "voisin")).lower()) or "voisin"   # nom de fichier sûr
+        nom = re.sub(r"[^a-z0-9_]", "", str(x.get("nom", "voisin")).lower()) or "voisin"   # safe file name
         if len(vv) and len(ff) and ff.max() < len(vv):
             voisins.append((nom, vv, ff))
             E7.ecrire_bin(dossier / f"voisin_{nom}.bin", vv, ff)
     art = np.frombuffer(base64.b64decode(d["articulaire"]), np.uint8) if d.get("articulaire") else None
     if art is not None and len(art) != len(v):
         art = None
-    journal(f"Guides pour {pr.get('os')} ({pr['strategie']['type_coin']}) -> {dossier}"
-            + (f" ; os voisins : {', '.join(n for n, _, _ in voisins)}" if voisins else "")
-            + (" ; cartilage articulaire connu" if art is not None else ""))
+    journal(f"Guides for {pr.get('os')} ({P.TYPES_COIN.get(pr['strategie']['type_coin'], pr['strategie']['type_coin'])}) -> {dossier}"
+            + (f"; neighbouring bones: {', '.join(n for n, _, _ in voisins)}" if voisins else "")
+            + ("; joint cartilage known" if art is not None else ""))
     info = E7.generer(pr, (v, f), dossier, journal=journal, voisins=voisins, articulaire=art)
     etat(resultat={"dossier": dossier.relative_to(P.RESULTATS).as_posix(), "alertes": info["alertes"]})
 
 
-ACTIONS = {"inventaire": ("Recherche des séries DICOM", inventorier), "ouvrir": ("Ouverture de la série", ouvrir),
-           "segmenter": ("Segmentation", segmenter), "nommer": ("Correction du nom", nommer),
-           "separer": ("Séparation d'un segment", separer), "oublier": ("Effacement des points", oublier_graines),
-           "guide": ("Construction des guides (étape 7)", guide)}
+ACTIONS = {"inventaire": ("DICOM series search", inventorier), "ouvrir": ("Opening the series", ouvrir),
+           "segmenter": ("Segmentation", segmenter), "nommer": ("Name correction", nommer),
+           "separer": ("Splitting a segment", separer), "oublier": ("Erasing the points", oublier_graines),
+           "guide": ("Building the guides (step 7)", guide)}
 
 
 def executer(d):
@@ -418,13 +419,13 @@ def executer(d):
         with sans_mise_en_veille(), contextlib.redirect_stdout(Journal()):
             f(d)
         etat(etat="termine", duree=round(time.time() - TRAVAIL["debut"], 1))
-    except Exception as exc:                             # message lisible pour l'interface, détail au journal
+    except Exception as exc:                             # readable message for the interface, details in the log
         with VERROU:
             TRAVAIL["journal"].extend(traceback.format_exc().splitlines()[-6:])
         message = str(exc) or exc.__class__.__name__
-        if getattr(exc, "winerror", None) == 32:         # Windows : un fichier ouvert ailleurs ne peut pas être remplacé
-            message = (f"Le fichier « {Path(exc.filename or '?').name} » est ouvert dans un autre programme (trancheur, "
-                       "lecteur PDF…) : fermez-le, puis relancez le calcul.")
+        if getattr(exc, "winerror", None) == 32:         # Windows: a file open elsewhere cannot be replaced
+            message = (f"The file “{Path(exc.filename or '?').name}” is open in another program (slicer, "
+                       "PDF reader…): close it, then run the computation again.")
         etat(etat="erreur", erreur=message)
 
 
@@ -436,9 +437,9 @@ def boucle_calcul():
         executer(d)
 
 
-# =============================================================================== lecture (fils HTTP)
+# =============================================================================== reading (HTTP threads)
 def couleur_etiquettes(seg, selection=None):
-    """Table de couleurs (RGBA, 0-255) par étiquette : couleur de l'os nommé ; segments non nommés en tons neutres."""
+    """Colour table (RGBA, 0-255) by label: colour of the named bone; unnamed segments in neutral tones."""
     n = int(seg.etiquettes.max()) + 1
     t = np.zeros((n, 4), np.float32)
     for e, nom in seg.noms.items():
@@ -448,7 +449,7 @@ def couleur_etiquettes(seg, selection=None):
             t[e, :3] = E4.couleur(nom)
             t[e, 3] = 0.45 if E4.base(nom) != "objet" else 0.25
         else:
-            h = (e * 0.618) % 1.0                        # tons neutres distincts pour les segments non nommés
+            h = (e * 0.618) % 1.0                        # distinct neutral tones for the unnamed segments
             t[e, :3] = (0.55 + 0.25 * np.cos(2 * np.pi * h), 0.55 + 0.2 * np.cos(2 * np.pi * (h + 0.33)), 0.62)
             t[e, 3] = 0.30
     if selection and 0 < selection < n:
@@ -457,8 +458,8 @@ def couleur_etiquettes(seg, selection=None):
 
 
 def coupe_png(plan, index, ww, wl, avec_seg, selection):
-    """Une coupe du volume (axiale a, coronale c, sagittale s) en PNG, os en couleur. Axes de l'image : axiale
-    (lignes j, colonnes i) ; coronale (k vers le haut, i) ; sagittale (k vers le haut, j)."""
+    """One slice of the volume (axial a, coronal c, sagittal s) in PNG, bones in colour. Axes of the image: axial
+    (rows j, columns i); coronal (k upwards, i); sagittal (k upwards, j)."""
     from PIL import Image
     v, seg = COURANT["volume"], COURANT.get("seg")
     nk, nj, ni = v.hu.shape
@@ -488,18 +489,18 @@ def coupe_png(plan, index, ww, wl, avec_seg, selection):
             lab = np.minimum(lab, len(t) - 1)
             a = t[lab, 3:4]
             rgb = rgb * (1 - a) + t[lab, :3] * 255 * a
-            bord = (lab != np.roll(lab, 1, 0)) | (lab != np.roll(lab, 1, 1))      # contour plus marqué
+            bord = (lab != np.roll(lab, 1, 0)) | (lab != np.roll(lab, 1, 1))      # stronger outline
             bord &= lab > 0
             rgb[bord] = rgb[bord] * 0.3 + t[lab[bord], :3] * 255 * 0.7
     if plan in ("c", "s"):
-        rgb = rgb[::-1]                                  # k croissant vers le haut de l'écran
+        rgb = rgb[::-1]                                  # k increasing towards the top of the screen
     tampon = io.BytesIO()
     Image.fromarray(rgb.astype(np.uint8)).save(tampon, "PNG", compress_level=1)
     return tampon.getvalue()
 
 
 def info_point(k=None, j=None, i=None, lps=None):
-    """Densité et os sous un voxel (k, j, i), ou au plus près d'un point LPS (clic 3D : à moins de 3 mm)."""
+    """Density and bone under a voxel (k, j, i), or closest to an LPS point (3D click: within 3 mm)."""
     v, seg = COURANT["volume"], COURANT.get("seg")
     if lps is not None:
         q = np.clip(np.rint(v.vers_indices(lps)[0]).astype(int), 0, np.array(v.hu.shape) - 1)
@@ -523,17 +524,17 @@ def info_point(k=None, j=None, i=None, lps=None):
 
 
 def maillage_binaire(sommets, faces):
-    """Format compact pour l'interface : nb sommets, nb triangles (uint32), sommets (float32), triangles (uint32)."""
+    """Compact format for the interface: number of vertices, number of triangles (uint32), vertices (float32), triangles (uint32)."""
     return (np.array([len(sommets), len(faces)], np.uint32).tobytes() + np.asarray(sommets, np.float32).tobytes()
             + np.asarray(faces, np.uint32).tobytes())
 
 
 def maillage_os(nom):
-    """STL exporté d'un os (sommets fusionnés pour un ombrage lisse)."""
+    """Exported STL of a bone (vertices merged for a smooth shading)."""
     import trimesh
     f = COURANT["dossier"] / f"{nom}.stl"
     if not f.is_file():
-        raise FileNotFoundError(f"{nom}.stl absent")
+        raise FileNotFoundError(f"{nom}.stl missing")
     cle = ("stl", str(f), f.stat().st_mtime)
     if cle not in CACHE:
         m = trimesh.load(f, process=True)
@@ -542,8 +543,8 @@ def maillage_os(nom):
 
 
 def maillage_segment(e):
-    """Maillage rapide d'un segment (non nommé, ou pas encore exporté) : surface du segment, sans remplissage, sur
-    une grille deux fois plus grossière ; uniquement pour l'affichage."""
+    """Fast mesh of a segment (unnamed, or not exported yet): surface of the segment, without filling, on
+    a grid twice as coarse; for display only."""
     import vtk_leger as vtk
     from scipy import ndimage as ndi
     from vtkmodules.util import numpy_support as vns
@@ -553,7 +554,7 @@ def maillage_segment(e):
         return CACHE[cle]
     m = seg.etiquettes == int(e)
     if not m.any():
-        raise FileNotFoundError(f"segment {e} absent")
+        raise FileNotFoundError(f"segment {e} missing")
     b = E2.boite_englobante(m)
     lo = np.array([max(s.start - 2, 0) for s in b])
     sous = m[tuple(slice(int(a), s.stop + 2) for a, s in zip(lo, b))][::2, ::2, ::2]
@@ -574,14 +575,14 @@ def maillage_segment(e):
         pd = dec.GetOutput()
     p = vns.vtk_to_numpy(pd.GetPoints().GetData()).astype(np.float64)
     faces = vns.vtk_to_numpy(pd.GetPolys().GetConnectivityArray()).reshape(-1, 3)
-    ijk = (p - 1) * 2 + lo[::-1]                      # grille grossière rembourrée -> indices de la zone recadrée
+    ijk = (p - 1) * 2 + lo[::-1]                      # padded coarse grid -> indices of the cropped zone
     lps = ijk @ seg.affine[:3, :3].T + seg.affine[:3, 3]
     CACHE[cle] = maillage_binaire(lps, faces)
     return CACHE[cle]
 
 
 def description():
-    """Tout ce que l'interface affiche de la série ouverte."""
+    """Everything the interface shows of the open series."""
     if not COURANT:
         return None
     v, seg = COURANT["volume"], COURANT.get("seg")
@@ -590,13 +591,13 @@ def description():
            "avertissements": v.avertissements, "segments": [], "reperes": {}, "fichiers": [], "version": TRAVAIL["version"],
            "graines": lire_graines(COURANT["dossier"])}
     if seg is not None:
-        cle_t = ("tailles", TRAVAIL["version"])          # comptage des voxels : seulement si la segmentation a changé
+        cle_t = ("tailles", TRAVAIL["version"])          # voxel count: only if the segmentation changed
         if cle_t not in CACHE:
             CACHE[cle_t] = np.bincount(seg.etiquettes.ravel())
         taille = CACHE[cle_t]
         bilan = COURANT.get("bilan") or {}
         cle = ("centres", TRAVAIL["version"])
-        if cle not in CACHE:                             # centre de chaque segment (indices du volume complet)
+        if cle not in CACHE:                             # centre of each segment (indices of the complete volume)
             from scipy import ndimage as ndi
             ids = [e for e in range(1, len(taille)) if taille[e]]
             centres = ndi.center_of_mass(np.ones_like(seg.etiquettes, dtype=np.uint8), seg.etiquettes, ids) if ids else []
@@ -610,7 +611,7 @@ def description():
             fic = fichier_de.get(e) if n and E4.base(n) not in ("objet", "autre") else None
             m = bilan.get(fic, {}) if fic else {}
             out["segments"].append({
-                "etiquette": int(e), "nom": n, "libelle": E4.libelle(n) if n else f"os non identifié {e}",
+                "etiquette": int(e), "nom": n, "libelle": E4.libelle(n) if n else f"unidentified bone {e}",
                 "couleur": list(couleur_etiquettes(seg)[e, :3]), "volume_cm3": round(float(taille[e]) * seg.volume_voxel / 1000, 2),
                 "raison": seg.raisons.get(e, ""), "fichier": fic, "etanche": m.get("etanche"), "euler": m.get("euler"),
                 "centre_kji": centres.get(e)})
@@ -622,7 +623,7 @@ def description():
     d = COURANT["dossier"]
     if d.exists():
         out["fichiers"] = sorted(p.name for p in d.iterdir() if p.is_file())
-        # état de l'étape 6 pour chaque fémur, tibia ou radius : l'onglet 1 ne propose « CORA → » que pour un os complet
+        # state of step 6 for each femur, tibia or radius: tab 1 only offers “CORA →” for a complete bone
         out["cora"] = {}
         for nom in E6.fichiers_cora(d):
             r = cora_a_jour(d, nom)
@@ -633,21 +634,21 @@ def description():
 
 
 # =============================================================================== API CORA
-VERROU_CORA = threading.Lock()                  # une analyse de repères à la fois (calcul court, numpy seulement)
+VERROU_CORA = threading.Lock()                  # one landmark analysis at a time (short computation, numpy only)
 
 
 def dossier_serie(nom):
-    """Dossier de résultats d'une série, à partir de son nom (pas de chemin : protège des « ../ »)."""
+    """Results folder of a series, from its name (no path: protects against “../”)."""
     if not nom or "/" in nom or "\\" in nom or nom.startswith("."):
-        raise ValueError("nom de série invalide")
+        raise ValueError("invalid series name")
     d = P.RESULTATS / nom
     if not d.is_dir():
-        raise FileNotFoundError(f"série inconnue : {nom}")
+        raise FileNotFoundError(f"unknown series: {nom}")
     return d
 
 
 def cora_a_jour(d, nom):
-    """cora_<nom>.json existe et correspond au STL actuel (même date de modification)."""
+    """cora_<name>.json exists and matches the current STL (same modification date)."""
     f, stl = d / f"cora_{nom}.json", d / f"{nom}.stl"
     if not f.exists() or not stl.exists():
         return None
@@ -664,7 +665,7 @@ def cora_a_jour(d, nom):
 
 def nom_os_valide(nom):
     if not re.fullmatch(r"(femur|tibia|radius)(_gauche|_droit)?", nom or ""):
-        raise ValueError("os inconnu (femur, tibia, radius, femur_gauche…)")
+        raise ValueError("unknown bone (femur, tibia, radius, femur_gauche…)")
     return nom
 
 
@@ -679,7 +680,7 @@ def cora_analyse(serie, nom, forcer=False):
 
 
 def cas_serie(d):
-    """cora_cas.json à jour (refait si un cora_<os>.json est plus récent, ou s'il manque)."""
+    """cora_cas.json up to date (computed again if a cora_<bone>.json is more recent, or if it is missing)."""
     f = d / "cora_cas.json"
     jsons = [d / f"cora_{n}.json" for n in E6.fichiers_cora(d)]
     if not f.exists() or any(j.exists() and j.stat().st_mtime > f.stat().st_mtime for j in jsons) \
@@ -693,7 +694,7 @@ def cas_serie(d):
 
 
 def cas_courant(serie=None):
-    """Le cas à planifier : la série demandée, sinon celle ouverte dans l'onglet 1, sinon la dernière segmentée."""
+    """The case to plan: the series requested, otherwise the one open in tab 1, otherwise the last one segmented."""
     if serie:
         d = dossier_serie(serie)
     elif COURANT and (COURANT["dossier"] / "rapport.json").exists():
@@ -701,27 +702,27 @@ def cas_courant(serie=None):
     else:
         faites = [x for x in P.RESULTATS.iterdir() if (x / "rapport.json").exists()] if P.RESULTATS.is_dir() else []
         if not faites:
-            return {"serie": None, "cible": None, "candidats": [], "raison": "aucune série segmentée : ouvrez un dossier "
-                    "DICOM et lancez « Segmenter » dans l'onglet 1"}
+            return {"serie": None, "cible": None, "candidats": [], "raison": "no segmented series: open a DICOM folder "
+                    "and click “Segment” in tab 1"}
         d = max(faites, key=lambda x: (x / "rapport.json").stat().st_mtime)
     cas = dict(cas_serie(d))
-    # série demandée explicitement : la question « est-ce la série ouverte dans l'onglet 1 ? » ne se pose pas
+    # series requested explicitly: the question “is it the series open in tab 1?” does not arise
     cas["ouverte"] = None if serie else (bool(COURANT) and COURANT["dossier"] == d)
     return cas
 
 
 def dossier_guide_lu(rel):
-    """Dossier de guides désigné par l'interface (« <série>/guide_<os>_<coin> ») : vérifié, sans « ../ »."""
+    """Guide folder designated by the interface (“<series>/guide_<bone>_<wedge>”): checked, without “../”."""
     if not re.fullmatch(r"[A-Za-z0-9_][^/\\]*/(guide_(femur|tibia|radius|humerus)(_gauche|_droit)?_(fermeture|ouverture)|guide_ulna(_gauche|_droit)?_section)", rel or ""):
-        raise ValueError("dossier de guide invalide")
+        raise ValueError("invalid guide folder")
     d = (P.RESULTATS / rel).resolve()
     if not d.is_relative_to(P.RESULTATS.resolve()) or not d.is_dir():
-        raise FileNotFoundError(f"guides absents : {rel}")
+        raise FileNotFoundError(f"guides missing: {rel}")
     return d
 
 
 def cora_liste():
-    """Tous les fémurs, tibias et radius segmentés (un par série et par côté) avec leur état pour la planification."""
+    """All the segmented femurs, tibias and radii (one per series and per side) with their state for the planning."""
     out = []
     if not P.RESULTATS.is_dir():
         return out
@@ -736,7 +737,7 @@ def cora_liste():
     return out
 
 
-# =============================================================================== serveur HTTP
+# =============================================================================== HTTP server
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8",
          ".json": "application/json; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".stl": "model/stl",
          ".md": "text/markdown; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".nrrd": "application/octet-stream",
@@ -750,9 +751,9 @@ class Gestionnaire(BaseHTTPRequestHandler):
         pass
 
     def autorise(self):
-        """Seule l'interface de l'application peut parler au serveur : l'en-tête Host doit désigner ce serveur local
-        (protège d'un site web qui ferait pointer son nom vers 127.0.0.1) et une requête venue d'une page (en-tête
-        Origin) doit venir de ce même serveur (protège d'une page ouverte dans un navigateur sur le même ordinateur)."""
+        """Only the interface of the application may talk to the server: the Host header must designate this local server
+        (protects against a website that would point its name to 127.0.0.1) and a request coming from a page (Origin
+        header) must come from this same server (protects against a page open in a browser on the same computer)."""
         port = self.server.server_address[1]
         locaux = {f"127.0.0.1:{port}", f"localhost:{port}"}
         if self.headers.get("Host", "") not in locaux:
@@ -783,7 +784,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if not self.autorise():
-            return self.erreur(403, "requête refusée (origine inconnue)")
+            return self.erreur(403, "request refused (unknown origin)")
         VIE["dernier_signe"] = time.time()
         url = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
@@ -804,7 +805,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 return self.envoyer(200, description())
             if chemin == "/api/coupe":
                 if not COURANT:
-                    return self.erreur(404, "aucune série ouverte")
+                    return self.erreur(404, "no series open")
                 png = coupe_png(q.get("plan", "a"), q.get("i", 0), float(q.get("ww", 2000)), float(q.get("wl", 500)),
                                 q.get("seg", "1") == "1", int(q.get("sel", 0)))
                 return self.envoyer(200, png, "image/png")
@@ -822,36 +823,36 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 return self.envoyer(200, {"os": cora_liste(), "resultats": str(P.RESULTATS)})
             if chemin == "/api/cora/os":
                 return self.envoyer(200, cora_analyse(q.get("serie"), q.get("os"), q.get("forcer") == "1"))
-            if chemin == "/api/cora/maillage":                   # maillage dans le repère de l'os (binaire)
+            if chemin == "/api/cora/maillage":                   # mesh in the frame of the bone (binary)
                 d = dossier_serie(q.get("serie"))
                 quoi = re.sub(r"[^a-z_]", "", q.get("quoi", ""))
                 f = d / f"cora_{quoi}.bin"
                 if not f.is_file():
-                    return self.erreur(404, f"maillage absent : {f.name}")
+                    return self.erreur(404, f"mesh missing: {f.name}")
                 return self.envoyer(200, f.read_bytes(), "application/octet-stream")
-            if chemin == "/api/cora/guide":                      # guide.json d'un dossier de guides
+            if chemin == "/api/cora/guide":                      # guide.json of a guide folder
                 d = dossier_guide_lu(q.get("dossier"))
                 f = d / "guide.json"
                 if not f.is_file():
-                    return self.erreur(404, "guide.json absent")
+                    return self.erreur(404, "guide.json missing")
                 r = json.loads(f.read_text(encoding="utf-8"))
                 r["dossier"] = q.get("dossier")
                 r["disponibles"] = sorted(x.name for x in d.iterdir() if x.suffix in (".stl", ".bin", ".json", ".png", ".svg", ".pdf"))
                 return self.envoyer(200, r)
-            if chemin == "/api/cora/guide/fichier":              # un fichier d'un dossier de guides (affichage, téléchargement)
+            if chemin == "/api/cora/guide/fichier":              # a file of a guide folder (display, download)
                 d = dossier_guide_lu(q.get("dossier"))
                 nom = q.get("f", "")
                 if not re.fullmatch(r"[a-z0-9_]+\.(stl|bin|json|png|svg|pdf)", nom) or not (d / nom).is_file():
-                    return self.erreur(404, f"fichier absent : {nom}")
+                    return self.erreur(404, f"file missing: {nom}")
                 ent = {"Content-Disposition": f'attachment; filename="{nom}"'} if q.get("telecharger") else None
                 return self.envoyer(200, (d / nom).read_bytes(), TYPES.get((d / nom).suffix, "application/octet-stream"), ent)
-            if chemin.startswith("/res/"):                       # fichiers de la série ouverte : /res/<fichier>
+            if chemin.startswith("/res/"):                       # files of the open series: /res/<file>
                 fichier = chemin[len("/res/"):]
                 if not COURANT or "/" in fichier or "\\" in fichier or fichier.startswith("."):
-                    return self.erreur(400, "nom de fichier invalide")
+                    return self.erreur(400, "invalid file name")
                 f = COURANT["dossier"] / fichier
                 if not f.is_file():
-                    return self.erreur(404, f"fichier absent : {fichier}")
+                    return self.erreur(404, f"file missing: {fichier}")
                 ent = {"Content-Disposition": f'attachment; filename="{f.name}"'} if q.get("telecharger") else None
                 return self.envoyer(200, f.read_bytes(), TYPES.get(f.suffix.lower(), "application/octet-stream"), ent)
             f = (INTERFACE / (chemin.lstrip("/") or "index.html")).resolve()
@@ -867,7 +868,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if not self.autorise():
-            return self.erreur(403, "requête refusée (origine inconnue)")
+            return self.erreur(403, "request refused (unknown origin)")
         VIE["dernier_signe"] = time.time()
         chemin = urlparse(self.path).path
         try:
@@ -876,18 +877,18 @@ class Gestionnaire(BaseHTTPRequestHandler):
             if chemin == "/api/action":
                 d = self.lire_json()
                 if d.get("action") not in ACTIONS:
-                    return self.erreur(400, "action inconnue")
-                with VERROU:                     # vérifier et réserver d'un seul coup : deux clics simultanés
-                    occupe = TRAVAIL["etat"] == "en_cours"     # (deux fils HTTP) ne lancent qu'un seul calcul
+                    return self.erreur(400, "unknown action")
+                with VERROU:                     # check and book in one go: two simultaneous clicks
+                    occupe = TRAVAIL["etat"] == "en_cours"     # (two HTTP threads) start only one computation
                     if not occupe:
                         TRAVAIL.update(etat="en_cours", action=ACTIONS[d["action"]][0], journal=[], erreur=None)
                 if occupe:
-                    return self.erreur(409, "un calcul est déjà en cours")
+                    return self.erreur(409, "a computation is already running")
                 FILE.put(d)
                 return self.envoyer(200, {"ok": True})
             if chemin == "/api/choisir_dossier":
                 return self.envoyer(200, {"chemin": choisir_dossier()})
-            if chemin == "/api/montrer":                       # ouvre le dossier des résultats dans le Finder / l'Explorateur
+            if chemin == "/api/montrer":                       # opens the results folder in the Finder / Explorer
                 corps = self.lire_json()
                 serie = corps.get("serie")
                 if corps.get("dossier_guide"):
@@ -907,21 +908,21 @@ class Gestionnaire(BaseHTTPRequestHandler):
 
 
 def choisir_dossier():
-    """Fenêtre de choix de dossier du système (le serveur tourne sur l'ordinateur de l'utilisateur)."""
+    """Folder selection window of the system (the server runs on the computer of the user)."""
     if sys.platform == "darwin":
-        r = subprocess.run(["osascript", "-e", 'POSIX path of (choose folder with prompt "Dossier contenant les DICOM")'],
+        r = subprocess.run(["osascript", "-e", 'POSIX path of (choose folder with prompt "Folder containing the DICOM files")'],
                            capture_output=True, text=True, encoding="utf-8", errors="replace")
         return r.stdout.strip() or None
     if os.name == "nt":
-        # sortie en UTF-8 (chemins accentués : « Scanner été ») ; boîte posée sur une fenêtre invisible « au premier
-        # plan » : lancée par un serveur sans fenêtre, elle s'ouvrirait sinon derrière l'application
+        # output in UTF-8 (accented paths: “Scanner été”); dialog placed on an invisible “topmost” window:
+        # started by a server without a window, it would otherwise open behind the application
         script = ("[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; "
                   "$p = New-Object System.Windows.Forms.Form -Property @{TopMost = $true; ShowInTaskbar = $false}; "
-                  "$d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Dossier contenant les DICOM'; "
+                  "$d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Folder containing the DICOM files'; "
                   "if ($d.ShowDialog($p) -eq 'OK') { $d.SelectedPath }; $p.Dispose()")
         r = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", script], capture_output=True, text=True,
                            encoding="utf-8", errors="replace",
-                           creationflags=subprocess.CREATE_NO_WINDOW)   # serveur sans console : pas de fenêtre noire
+                           creationflags=subprocess.CREATE_NO_WINDOW)   # server without a console: no black window
         return r.stdout.strip() or None
     return None
 
@@ -930,7 +931,7 @@ def montrer(dossier):
     if sys.platform == "darwin":
         subprocess.Popen(["open", str(dossier)])
     elif os.name == "nt":
-        os.startfile(str(dossier))                       # noqa: S606 (dossier local de l'utilisateur)
+        os.startfile(str(dossier))                       # noqa: S606 (local folder of the user)
     else:
         subprocess.Popen(["xdg-open", str(dossier)])
 
@@ -939,9 +940,9 @@ SERVEUR = {}
 
 
 class Serveur(ThreadingHTTPServer):
-    """Serveur HTTP local, sans la résolution inverse du nom (socket.getfqdn) que HTTPServer fait au démarrage : sur
-    macOS, elle passe par mDNS ; pour une application que le système ne connaît pas encore (réseau local), elle reste
-    bloquée ≈ 30 s. Le nom ne sert à rien ici (127.0.0.1)."""
+    """Local HTTP server, without the reverse name resolution (socket.getfqdn) that HTTPServer does at start-up: on
+    macOS, it goes through mDNS; for an application the system does not know yet (local network), it stays
+    blocked for ≈ 30 s. The name is useless here (127.0.0.1)."""
     daemon_threads = True
 
     def server_bind(self):
@@ -957,8 +958,8 @@ def arreter():
 
 
 def veille():
-    """Arrêt automatique quand la fenêtre est fermée et qu'aucun calcul ne tourne. Fenêtre native : dès que son
-    processus se termine ; fenêtre de navigateur : plus aucun signe de vie (ping) depuis une minute."""
+    """Automatic stop when the window is closed and no computation is running. Native window: as soon as its
+    process ends; browser window: no sign of life (ping) for one minute."""
     while True:
         time.sleep(2)
         with VERROU:
@@ -970,8 +971,8 @@ def veille():
 
 
 def ouvrir_fenetre(url):
-    """Fenêtre native de l'application (fenetre.py, pywebview) ; si elle est impossible sur cet ordinateur
-    (code 3 : pywebview absente), fenêtre de navigateur comme avant."""
+    """Native window of the application (fenetre.py, pywebview); if it is impossible on this computer
+    (code 3: pywebview missing), browser window as before."""
     try:
         p = subprocess.Popen([sys.executable, str(ICI / "fenetre.py"), url])
     except OSError:
@@ -980,7 +981,7 @@ def ouvrir_fenetre(url):
 
     def suivre():
         if p.wait() == 3:
-            print("fenêtre native indisponible : ouverture dans le navigateur", flush=True)
+            print("native window not available: opening in the browser", flush=True)
             VIE["dernier_signe"] = time.time() + 120.0
             FENETRE["native"] = False
             ouvrir_navigateur(url)
@@ -991,8 +992,8 @@ def ouvrir_fenetre(url):
 
 
 def suivre_parent():
-    """Application autonome : la fenêtre est le processus parent ; elle garde ouverte l'entrée standard de ce serveur
-    (tube), qui se ferme quand elle se termine, quelle qu'en soit la cause. Arrêt après le calcul en cours (veille)."""
+    """Standalone application: the window is the parent process; it keeps the standard input of this server open
+    (pipe), which closes when it ends, whatever the cause. Stop after the current computation (watchdog)."""
     FENETRE["native"] = True
 
     def lire():
@@ -1007,7 +1008,7 @@ def suivre_parent():
 
 
 def ouvrir_navigateur(url):
-    """Secours : fenêtre d'application Chrome / Edge (sans barre d'adresse) ; sinon le navigateur par défaut."""
+    """Fallback: Chrome / Edge application window (without an address bar); otherwise the default browser."""
     taille = "--window-size=1680,1020"
     if sys.platform == "darwin":
         for nav in ("Google Chrome", "Microsoft Edge", "Brave Browser", "Chromium"):
@@ -1026,8 +1027,8 @@ def ouvrir_navigateur(url):
 
 
 def installer_exemples():
-    """Copie dans resultats/ les exemples livrés avec le projet (exemples/ : séries du lévrier, guides de l'os fictif)
-    qui n'y sont pas encore. L'application ne travaille que dans resultats/ : les exemples restent intacts."""
+    """Copies into resultats/ the examples supplied with the project (exemples/: greyhound series, guides of the synthetic
+    bone) that are not there yet. The application only works in resultats/: the examples stay intact."""
     if not P.EXEMPLES.is_dir():
         return
     P.RESULTATS.mkdir(parents=True, exist_ok=True)
@@ -1035,8 +1036,8 @@ def installer_exemples():
         cible = P.RESULTATS / d.name
         if not cible.exists():
             shutil.copytree(d, cible)
-            print(f"exemple copié dans resultats/ : {d.name}", flush=True)
-        elif d.name == "_os_fictif":                     # guides de démonstration de l'os fictif absents de la copie
+            print(f"example copied to {P.RESULTATS.name}/: {d.name}", flush=True)
+        elif d.name == "_os_fictif":                     # demonstration guides of the synthetic bone missing from the copy
             for g in d.iterdir():
                 if g.is_dir() and not (cible / g.name).exists():
                     shutil.copytree(g, cible / g.name)
@@ -1049,14 +1050,14 @@ def port_libre():
 
 
 def main(argv=None):
-    a = argparse.ArgumentParser(description="CT-CORA3D : segmentation CT et planification CORA, application locale")
+    a = argparse.ArgumentParser(description="CT-CORA3D: CT segmentation and CORA planning, local application")
     a.add_argument("--port", type=int, default=0)
-    a.add_argument("--sans-fenetre", action="store_true", help="ne pas ouvrir la fenêtre de l'application")
-    a.add_argument("--dossier", default=str(P.DOSSIER_DICOM), help="dossier DICOM fouillé au démarrage")
-    a.add_argument("--sans-veille", action="store_true", help="ne pas s'arrêter seul (essais, ligne de commande)")
-    a.add_argument("--resultats", help=f"dossier des résultats (défaut : {P.RESULTATS})")
+    a.add_argument("--sans-fenetre", action="store_true", help="do not open the application window")
+    a.add_argument("--dossier", default=str(P.DOSSIER_DICOM), help="DICOM folder searched at start-up")
+    a.add_argument("--sans-veille", action="store_true", help="do not stop by itself (tests, command line)")
+    a.add_argument("--resultats", help=f"results folder (default: {P.RESULTATS})")
     a.add_argument("--suivre-parent", action="store_true",
-                   help="application autonome : s'arrêter quand la fenêtre (processus parent) se termine")
+                   help="standalone application: stop when the window (parent process) ends")
     x = a.parse_args(argv)
     if x.resultats:
         P.RESULTATS = Path(x.resultats).expanduser().resolve()
@@ -1070,11 +1071,11 @@ def main(argv=None):
     if not x.sans_veille:
         threading.Thread(target=veille, daemon=True).start()
     url = f"http://127.0.0.1:{port}/"
-    print(f"CT-CORA3D : {url}  (fermer la fenêtre de l'application pour quitter)", flush=True)
+    print(f"CT-CORA3D: {url}  (close the application window to quit)", flush=True)
     FILE.put({"action": "inventaire", "chemin": x.dossier})
     if not x.sans_fenetre:
         ouvrir_fenetre(url)
-    boucle_calcul()                              # fil principal : les calculs
+    boucle_calcul()                              # main thread: the computations
     httpd.server_close()
 
 

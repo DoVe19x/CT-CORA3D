@@ -2,27 +2,27 @@
 """
 generate_bones.py
 -----------------
-Génération procédurale des os du membre pelvien canin (côté droit, chien type
-Labrador ~30 kg) par fonctions de distance signée (SDF) + marching cubes.
+Procedural generation of the bones of the canine pelvic limb (right side, Labrador-type
+dog ~30 kg) with signed distance functions (SDF) + marching cubes.
 
-Pourquoi des SDF ?
-  * on assemble des primitives (sphères, ellipsoïdes, cônes arrondis, tubes à
-    section elliptique...) par unions/soustractions LISSES -> formes organiques ;
-  * le maillage obtenu est étanche (watertight) par construction ;
-  * chaque repère anatomique est connu exactement (centre de la tête fémorale,
-    condyles, plateau tibial...) : idéal pour la validation par déformités
-    synthétiques (niveau 1 de la stratégie de validation du projet).
+Why SDFs?
+  * primitives (spheres, ellipsoids, rounded cones, tubes with an
+    elliptical section...) are assembled by SMOOTH unions/subtractions -> organic shapes;
+  * the mesh obtained is watertight by construction;
+  * each anatomical landmark is known exactly (centre of the femoral head,
+    condyles, tibial plateau...): ideal for the validation with synthetic
+    deformities (level 1 of the validation strategy of the project).
 
-Le modèle sain est calibré sur les valeurs de référence publiées :
-  fémur  : aLPFA 103°, aLDFA 97° (Tomlinson 2007, Labrador), antéversion ~31° (CT)
+The healthy model is calibrated on the published reference values:
+  femur  : aLPFA 103°, aLDFA 97° (Tomlinson 2007, Labrador), anteversion ~31° (CT)
   tibia  : mMPTA 93.4°, mMDTA 96.3° (Dismukes 2007), mCaPTA 63.8°, mCrDTA 81.7°
            (Dismukes 2008)
 
-Repère local de chaque os (côté droit) : X latéral, Y proximal, Z caudal (mm).
+Local frame of each bone (right side): X lateral, Y proximal, Z caudal (mm).
 
-Usage :
-  python generate_bones.py                 # génère build/bones_pack.*
-  python generate_bones.py --preview femur # rendu PNG de contrôle
+Usage:
+  python generate_bones.py                 # generates build/bones_pack.*
+  python generate_bones.py --preview femur # PNG rendering for checking
 """
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ BUILD = HERE / "build"
 
 
 # =============================================================================
-# 1. Primitives SDF vectorisées (p : tableau (..., 3))
+# 1. Vectorised SDF primitives (p: array (..., 3))
 # =============================================================================
 
 def _dot(a, b):
@@ -60,7 +60,7 @@ def normalize(v):
 
 
 def rot(axis, deg):
-    """Matrice de rotation (formule de Rodrigues)."""
+    """Rotation matrix (Rodrigues' formula)."""
     a = normalize(axis)
     t = math.radians(deg)
     c, s = math.cos(t), math.sin(t)
@@ -74,7 +74,7 @@ def sphere(c, r):
 
 
 def ellipsoid(c, radii, R=None):
-    """Distance approchée à un ellipsoïde (borne d'I. Quilez). R : colonnes = axes locaux."""
+    """Approximate distance to an ellipsoid (bound of I. Quilez). R: columns = local axes."""
     c = np.asarray(c, float)
     r = np.asarray(radii, float)
 
@@ -90,7 +90,7 @@ def ellipsoid(c, radii, R=None):
 
 
 def round_cone(a, b, ra, rb):
-    """Cône arrondi exact entre a (rayon ra) et b (rayon rb) — I. Quilez."""
+    """Exact rounded cone between a (radius ra) and b (radius rb), I. Quilez."""
     a = np.asarray(a, float)
     b = np.asarray(b, float)
     ba = b - a
@@ -120,7 +120,7 @@ def capsule(a, b, r):
 
 
 def chain(points, radii):
-    """Union de cônes arrondis le long d'une polyligne (rayons variables)."""
+    """Union of rounded cones along a polyline (variable radii)."""
     parts = [round_cone(points[i], points[i + 1], radii[i], radii[i + 1]) for i in range(len(points) - 1)]
 
     def f(p):
@@ -132,7 +132,7 @@ def chain(points, radii):
 
 
 def rbox(c, half, R=None, r=0.0):
-    """Boîte à arêtes arrondies (rayon r)."""
+    """Box with rounded edges (radius r)."""
     c = np.asarray(c, float)
     h = np.asarray(half, float) - r
 
@@ -146,7 +146,7 @@ def rbox(c, half, R=None, r=0.0):
 
 
 def wheel(c, radius, halfw, rb, R=None):
-    """Roue (cylindre arrondi) d'axe X local : condyles, trochlées."""
+    """Wheel (rounded cylinder) with local X axis: condyles, trochleas."""
     c = np.asarray(c, float)
 
     def f(p):
@@ -161,14 +161,14 @@ def wheel(c, radius, halfw, rb, R=None):
 
 
 def halfspace(point, normal):
-    """Demi-espace : négatif du côté opposé à la normale."""
+    """Half-space: negative on the side opposite to the normal."""
     point = np.asarray(point, float)
     n = normalize(normal)
     return lambda p: (p - point) @ n
 
 
 def smin(a, b, k):
-    """Union lisse (polynomiale)."""
+    """Smooth union (polynomial)."""
     if k <= 0:
         return np.minimum(a, b)
     h = np.maximum(k - np.abs(a - b), 0.0) / k
@@ -180,10 +180,10 @@ def smax(a, b, k):
 
 
 class Tube:
-    """Cylindre généralisé d'axe ~Y : centre (cx, cz)(y), demi-axes (ax, az)(y).
+    """Generalised cylinder of axis ~Y: centre (cx, cz)(y), half-axes (ax, az)(y).
 
-    Sert pour les diaphyses (section elliptique variable, courbure physiologique)
-    et pour le canal médullaire.
+    Used for the shafts (variable elliptical section, physiological curvature)
+    and for the medullary canal.
     """
 
     def __init__(self, ys, cx, cz, ax, az, y0, y1, end_k=0.0):
@@ -214,8 +214,8 @@ class Tube:
 
 
 class Noise:
-    """Bruit lisse (somme de sinusoïdes 3D) : irrégularités sub-millimétriques
-    de la surface osseuse, pour un rendu organique."""
+    """Smooth noise (sum of 3D sinusoids): sub-millimetre irregularities
+    of the bone surface, for an organic look."""
 
     def __init__(self, seed, n=40, lam=(9.0, 42.0), amp=0.13):
         rng = np.random.default_rng(seed)
@@ -231,24 +231,24 @@ class Noise:
 
 
 # =============================================================================
-# 2. Définition des os
+# 2. Definition of the bones
 # =============================================================================
-# Chaque os : dict(sdf, bbox, h (voxel), tris (cible), cart (masque cartilage),
-#                  canal (sdf du canal médullaire ou None), landmarks (fonction))
+# Each bone: dict(sdf, bbox, h (voxel), tris (target), cart (cartilage mask),
+#                 canal (sdf of the medullary canal or None), landmarks (function))
 
-# ---------------------------------------------------------------- FÉMUR -----
+# ---------------------------------------------------------------- FEMUR -----
 FEMUR = {}
 
 
 def build_femur():
-    # Tête fémorale : inclinaison projetée ~134°, antéversion ~31°
+    # Femoral head: projected inclination ~134°, anteversion ~31°
     H = np.array([-14.0, 191.0, -5.0])
     AA = math.radians(31.0)
     incl_rise = math.tan(math.radians(134.0 - 90.0))
     d_neck = normalize([-math.cos(AA), incl_rise * math.cos(AA), -math.sin(AA)])
-    N = H - 23.0 * d_neck                    # base du col
+    N = H - 23.0 * d_neck                    # base of the neck
 
-    bow = 3.0                                 # procurvatum physiologique (mm)
+    bow = 3.0                                 # physiological procurvatum (mm)
     ys = np.array([10, 18, 30, 45, 60, 80, 100, 125, 150, 165, 178, 188], float)
     cx = np.array([-3.5, -3.5, -3.4, -2.6, -1.5, -0.5, 0.0, 0.0, 0.0, 0.5, 1.5, 2.0])
     cz0 = np.array([3.0, 3.0, 2.6, 1.4, 0.6, 0.2, 0.0, 0.0, 0.0, 0.3, 1.0, 1.5])
@@ -270,8 +270,8 @@ def build_femur():
     f_dir = normalize([-0.7, 0.45, 0.55])
     fovea = sphere(H + 11.6 * f_dir, 2.2)
 
-    Cm = np.array([-14.5, 13.85, 6.5])       # condyle médial (plus haut)
-    Cl = np.array([7.5, 11.15, 6.5])         # condyle latéral (plus bas) -> aLDFA 97°
+    Cm = np.array([-14.5, 13.85, 6.5])       # medial condyle (higher)
+    Cl = np.array([7.5, 11.15, 6.5])         # lateral condyle (lower) -> aLDFA 97°
     cond_m = ellipsoid(Cm, [7.2, 12.5, 12.8])
     cond_l = ellipsoid(Cl, [7.2, 12.5, 12.8])
     ridge_m = round_cone([-11.0, 45.0, -4.6], [-11.2, 15.0, -9.6], 1.6, 4.6)
@@ -287,7 +287,7 @@ def build_femur():
 
     def outer(p):
         d = shaft(p)
-        # --- extrémité proximale
+        # --- proximal end
         d = smin(d, neck2(p), 5.0)
         d = smin(d, neck(p), 3.0)
         d = smin(d, head(p), 2.6)
@@ -297,7 +297,7 @@ def build_femur():
         d = smin(d, lt(p), 5.0)
         d = smin(d, t3(p), 3.0)
         d = smax(d, -fovea(p), 1.2)
-        # --- extrémité distale
+        # --- distal end
         d = smin(d, cond_m(p), 5.0)
         d = smin(d, cond_l(p), 5.0)
         d = smin(d, troch_fill(p), 5.0)
@@ -315,14 +315,14 @@ def build_femur():
         return np.maximum(outer(p), -canal(p))
 
     def cart(p):
-        # tête fémorale
+        # femoral head
         m_head = (_len(p - H) < 11.9) & (((p - H) @ d_neck) > -3.0) & (_len(p - (H + 11.0 * f_dir)) > 3.0)
-        # condyles : faces distale et caudale
+        # condyles: distal and caudal faces
         m_c = np.zeros(len(p), bool)
         for C in (Cm, Cl):
             dist = np.abs(ellipsoid(C, [7.2, 12.5, 12.8])(p))
             m_c |= (dist < 1.6) & ((p[:, 1] < C[1] + 3.0) | (p[:, 2] > C[2] + 2.0)) & (np.abs(p[:, 0] - C[0]) < 6.0)
-        # trochlée (face craniale)
+        # trochlea (cranial face)
         m_t = (p[:, 2] < -6.5) & ((((p[:, 0] + 3.4) / 10.8) ** 2 + ((p[:, 1] - 25.0) / 20.5) ** 2) < 1.0)
         return (m_head | m_c | m_t).astype(float)
 
@@ -340,7 +340,7 @@ def build_femur():
             sel = (np.abs(v[:, 0] - C[0]) < 4.0) & (v[:, 1] < 26.0)
             L[f"cond_{side}_caud"] = v[sel][np.argmax(v[sel][:, 2])]
             L[f"cond_{side}_center"] = C
-        sel = (v[:, 0] < -15.0) & (v[:, 1] < 30.0)       # épicondyle médial (et non la tête fémorale !)
+        sel = (v[:, 0] < -15.0) & (v[:, 1] < 30.0)       # medial epicondyle (and not the femoral head!)
         L["epi_med"] = v[sel][np.argmin(v[sel][:, 0])]
         sel = v[:, 0] > 10.0
         sel &= v[:, 1] < 30
@@ -365,12 +365,12 @@ FIB_MALL = ([15.6, 0.0, 0.6], [3.6, 7.5, 5.5])
 
 
 def build_tibia():
-    # plateau : pente caudale TPA 26.2° (mCaPTA 63.8°), inclinaison frontale 3.4° (mMPTA 93.4°)
+    # plateau: caudal slope TPA 26.2° (mCaPTA 63.8°), frontal inclination 3.4° (mMPTA 93.4°)
     Rp = rot([0, 0, 1], -1.8) @ rot([1, 0, 0], 26.2)
     Xp, Yp, Zp = Rp[:, 0], Rp[:, 1], Rp[:, 2]
     P0 = np.array([0.0, 199.0, -0.8])
-    cm_c = P0 - 10.0 * Xp + 2.5 * Zp           # centre de la facette médiale
-    cl_c = P0 + 10.0 * Xp + 3.5 * Zp           # centre de la facette latérale
+    cm_c = P0 - 10.0 * Xp + 2.5 * Zp           # centre of the medial facet
+    cl_c = P0 + 10.0 * Xp + 3.5 * Zp           # centre of the lateral facet
 
     ys = np.array([8, 12, 22, 35, 55, 80, 110, 140, 160, 175, 186, 194], float)
     cx = np.array([0.4, 0.4, 0.6, 0.6, 0.5, 0.2, 0.0, 0.0, 0.0, 0.2, 0.4, 0.5])
@@ -392,7 +392,7 @@ def build_tibia():
     ext_groove = capsule([12.6, 198.5, -10.2], [13.4, 188.0, -14.2], 2.4)
     popliteal = ellipsoid([0.0, 194.5, 16.5], [4.5, 7.0, 5.0])
 
-    # extrémité distale : cochlée inclinée (mMDTA 96.3°, mCrDTA 81.7°)
+    # distal end: inclined cochlea (mMDTA 96.3°, mCrDTA 81.7°)
     Rd = rot([0, 0, 1], 6.3) @ rot([1, 0, 0], 8.3)
     epi = ellipsoid(Rd @ np.array([0.4, 6.0, 0.4]), [11.2, 7.5, 9.2], R=Rd)
     g_m = wheel(Rd @ np.array([-4.7, -9.0, 0.0]), 10.6, 2.9, 2.6, R=Rd)
@@ -443,11 +443,11 @@ def build_tibia():
         for side, sx in (("med", -1.0), ("lat", 1.0)):
             sel = (np.abs(loc[:, 0] - sx * 2.6) < 1.2) & (np.abs(loc[:, 2] - 0.5) < 2.5)
             L[f"tub_{side}"] = v[sel][np.argmax(loc[sel][:, 1])]
-            # même niveau crânio-caudal pour les deux condyles : sinon la pente
-            # caudale du plateau (26°) se projette en fausse inclinaison frontale
+            # same craniocaudal level for both condyles: otherwise the caudal
+            # slope of the plateau (26°) projects as a false frontal inclination
             sel = (np.abs(loc[:, 0] - sx * 10.0) < 1.4) & (np.abs(loc[:, 2] - 3.0) < 1.0) & (loc[:, 1] > -4)
-            L[f"plat_{side}"] = v[sel][np.argmin(loc[sel][:, 1])]      # fond de la concavité
-        # ligne du plateau (sagittal, condyle médial) : bords crânial / caudal
+            L[f"plat_{side}"] = v[sel][np.argmin(loc[sel][:, 1])]      # bottom of the concavity
+        # line of the plateau (sagittal, medial condyle): cranial / caudal edges
         sel = (np.abs(loc[:, 0] + 10.0) < 1.5) & (loc[:, 1] > -3.0)
         L["plat_cran"] = v[sel][np.argmin(loc[sel][:, 2])]
         L["plat_caud"] = v[sel][np.argmax(loc[sel][:, 2])]
@@ -527,8 +527,8 @@ def build_fabellae():
                 h=0.25, tris=2400, cart=None, landmarks=lambda v: {})
 
 
-# ---------------------------------------------------------------- TARSE -----
-# Repère tarsien : origine au centre de la trochlée du talus (pivot du jarret)
+# ---------------------------------------------------------------- TARSUS ----
+# Tarsal frame: origin at the centre of the trochlea of the talus (pivot of the hock)
 
 def build_talus():
     r_m = wheel([-4.7, 0.0, 0.0], 9.9, 2.9, 2.6)
@@ -591,7 +591,7 @@ def build_calcaneus():
 
 def build_tarsals():
     parts = [
-        rbox([-4.0, -29.8, -3.5], [6.4, 3.2, 6.8], r=2.95),   # os tarsien central
+        rbox([-4.0, -29.8, -3.5], [6.4, 3.2, 6.8], r=2.95),   # central tarsal bone
         rbox([7.6, -38.0, 6.0], [4.8, 8.0, 6.8], r=4.3),      # T4
         rbox([-1.6, -38.0, -4.0], [3.9, 3.2, 6.0], r=2.95),   # T3
         rbox([-8.4, -37.8, -2.5], [2.7, 3.2, 4.6], r=2.5),    # T2
@@ -611,7 +611,7 @@ def build_tarsals():
                 h=0.3, tris=9000, cart=None, landmarks=lambda v: {})
 
 
-MT = [  # base, extrémité distale de la diaphyse, centre de tête, rayons (base, distal), rayon de tête
+MT = [  # base, distal end of the shaft, centre of the head, radii (base, distal), radius of the head
     ([-9.6, -44.4, -2.0], [-11.4, -107.5, -4.2], [-11.6, -110.6, -4.0], 2.9, 2.3, 3.8),
     ([-2.9, -44.6, -3.5], [-3.8, -114.5, -5.0], [-3.9, -118.0, -4.8], 3.2, 2.6, 4.2),
     ([3.8, -49.3, -2.5], [3.9, -115.0, -4.6], [4.0, -118.4, -4.4], 3.2, 2.6, 4.2),
@@ -676,7 +676,7 @@ def build_phalanges():
     noise = Noise(67, amp=0.06)
 
     def sdf(p):
-        # chaque phalange est une composante séparée ; les bulbes sont fusionnés à leur phalange
+        # each phalanx is a separate component; the pads are merged with their phalanx
         d = None
         for k in range(0, len(parts), 5):
             a = smin(parts[k](p), parts[k + 1](p), 2.0)
@@ -690,12 +690,12 @@ def build_phalanges():
                 h=0.3, tris=14000, cart=None, landmarks=lambda v: {})
 
 
-# --------------------------------------------------------------- BASSIN -----
-# Repère du bassin : origine au centre de l'acétabulum (= centre de la tête
-# fémorale), X latéral, Y crânial (corps), Z dorsal (position CT : décubitus
-# dorsal, membres en extension -> ce repère coïncide avec celui du fémur).
-PELVIS_MID = -45.0   # plan médian (symphyse), en x du repère bassin
-PELVIS_CROP = (-50.0, 40.0)   # champ CT : de l'acétabulum (et alentours) au métatarse
+# --------------------------------------------------------------- PELVIS -----
+# Frame of the pelvis: origin at the centre of the acetabulum (= centre of the femoral
+# head), X lateral, Y cranial (body), Z dorsal (CT position: dorsal
+# recumbency, limbs in extension -> this frame coincides with the one of the femur).
+PELVIS_MID = -45.0   # median plane (symphysis), in x of the pelvis frame
+PELVIS_CROP = (-50.0, 40.0)   # CT field: from the acetabulum (and surroundings) to the metatarsus
 
 
 def build_pelvis():
@@ -705,18 +705,18 @@ def build_pelvis():
     cup_out = ellipsoid([-2.0, 0.0, 1.5], [16.5, 18.0, 17.0])
     cup_in = sphere([0, 0, 0], 11.7)
     rim = halfspace(3.0 * a_ac, a_ac)
-    # ilium : corps + aile (ellipsoïde aplati, surface glutéale dorsolatérale concave)
+    # ilium: body + wing (flattened ellipsoid, concave dorsolateral gluteal surface)
     il_body = round_cone([-3.5, 13.0, 7.0], [-11.0, 44.0, 19.0], 9.5, 7.5)
     Rw = rot([0, 1, 0], 28.0) @ rot([1, 0, 0], -8.0)
     wing_c = np.array([-14.0, 70.0, 25.0])
     il_wing = ellipsoid(wing_c, [4.2, 33.0, 21.0], R=Rw)
     il_crest = capsule([-10.5, 100.0, 11.0], [-17.0, 98.0, 40.0], 4.0)
     gluteal = sphere(wing_c + Rw @ np.array([62.0, 0.0, 0.0]), 59.5)
-    # ischium : corps, table ischiatique, tubérosité
+    # ischium: body, ischial table, tuberosity
     is_body = round_cone([-2.0, -14.0, 5.0], [-7.5, -46.0, 9.0], 9.0, 7.0)
     is_tub = ellipsoid([-8.0, -61.0, 9.0], [8.0, 6.5, 6.5])
     is_table = ellipsoid([-25.0, -51.0, 6.0], [19.0, 11.0, 3.8])
-    # pubis, plancher pelvien, foramen obturé
+    # pubis, pelvic floor, obturator foramen
     pubis = chain([[-6.0, -6.0, -8.0], [-30.0, -12.0, -15.0], [-45.5, -15.0, -15.0]], [7.0, 5.0, 5.5])
     floor = ellipsoid([-38.0, -33.0, -10.0], [9.0, 21.0, 3.6], R=rot([1, 0, 0], -12))
     obturator = ellipsoid([-24.0, -30.0, -7.0], [10.5, 13.5, 10.0], R=rot([1, 0, 0], -15))
@@ -738,7 +738,7 @@ def build_pelvis():
         d = smin(d, floor(p), 6.0)
         d = smax(d, -obturator(p), 3.0)
         d = smax(d, -cup_in(p), 1.0)
-        d = smax(d, rim(p), 3.0)            # retire la matière au-delà du rebord
+        d = smax(d, rim(p), 3.0)            # removes the material beyond the rim
         d = d + noise(p)
         d = np.maximum(d, mid_cut(p))
         d = smax(d, crop_cr(p), 1.2)
@@ -760,7 +760,7 @@ def build_pelvis():
 
 
 # =============================================================================
-# 3. Maillage : grille -> marching cubes -> lissage -> décimation -> attributs
+# 3. Meshing: grid -> marching cubes -> smoothing -> decimation -> attributes
 # =============================================================================
 
 def eval_grid(sdf, bmin, bmax, h, chunk_pts=700_000):
@@ -781,7 +781,7 @@ def eval_grid(sdf, bmin, bmax, h, chunk_pts=700_000):
         P[..., 1] = Y[None, :, None]
         P[..., 2] = Z[:, None, :]
         vals[:, j0:j1, :] = sdf(P.reshape(-1, 3)).reshape(n[0], j1 - j0, n[2])
-    # bord de grille strictement "extérieur" -> surface fermée
+    # border of the grid strictly "outside" -> closed surface
     vals[0, :, :] = vals[-1, :, :] = 1.0
     vals[:, 0, :] = vals[:, -1, :] = 1.0
     vals[:, :, 0] = vals[:, :, -1] = 1.0
@@ -796,7 +796,7 @@ def mesh_bone(spec, verbose=True):
     surf = grid.contour([0.0], scalars="sdf", method="flying_edges")
     surf = surf.triangulate().clean()
     surf = surf.smooth_taubin(n_iter=25, pass_band=0.08)
-    surf = pv.PolyData(surf.points, surf.faces).triangulate().clean()   # triangles uniquement
+    surf = pv.PolyData(surf.points, surf.faces).triangulate().clean()   # triangles only
     surf = pv.PolyData(surf.points, surf.faces)
     if spec.get("largest"):
         surf = surf.connectivity(extraction_mode="largest").extract_surface()
@@ -809,13 +809,13 @@ def mesh_bone(spec, verbose=True):
     surf = pv.PolyData(surf.points, surf.faces)
     v = np.asarray(surf.points, float)
     f = np.asarray(surf.faces).reshape(-1, 4)[:, 1:].astype(np.int64)
-    # orientation : volume signé > 0 (normales sortantes)
+    # orientation: signed volume > 0 (outward normals)
     vol = np.sum(np.einsum("ij,ij->i", v[f[:, 0]], np.cross(v[f[:, 1]], v[f[:, 2]]))) / 6.0
     if vol < 0:
         f = f[:, [0, 2, 1]]
         vol = -vol
     if verbose:
-        print(f"  {spec['name']:12s} grille {tuple(n)}  -> {len(v):6d} sommets {len(f):6d} triangles "
+        print(f"  {spec['name']:12s} grid {tuple(n)}  -> {len(v):6d} vertices {len(f):6d} triangles "
               f"vol {vol / 1000:7.1f} cm3  ({time.time() - t0:4.1f}s)")
     return v, f
 
@@ -830,7 +830,7 @@ def vertex_normals(v, f):
 
 
 def smooth_attr(a, f, n_vert, iters=2):
-    """Lissage laplacien d'un attribut scalaire par sommet."""
+    """Laplacian smoothing of a scalar attribute per vertex."""
     a = a.astype(float)
     for _ in range(iters):
         acc = np.zeros(n_vert)
@@ -845,7 +845,7 @@ def smooth_attr(a, f, n_vert, iters=2):
 def bake_attributes(spec, v, f):
     vn = vertex_normals(v, f)
     sdf = spec.get("outer", spec["sdf"])
-    # occlusion ambiante "SDF" : on regarde si la matière se rapproche le long de la normale
+    # "SDF" ambient occlusion: checks whether material comes closer along the normal
     occ = np.zeros(len(v))
     w = 1.0
     for hstep in (0.8, 1.7, 3.5, 7.0, 13.0):
@@ -874,16 +874,16 @@ def bake_attributes(spec, v, f):
 
 
 # =============================================================================
-# 3 bis. Membre thoracique (patte avant droite) : humérus, radius, ulna
+# 3 bis. Thoracic limb (right front limb): humerus, radius, ulna
 # =============================================================================
-# Même principe que le membre pelvien : SDF + marching cubes, repère local de chaque os X latéral, Y proximal,
-# Z caudal (mm). L'ulna est construite dans le repère du radius (comme la fibula dans celui du tibia) : la déformité
-# imposée au radius la déforme aussi (déformité de l'avant-bras). Les repères portent les noms de l'étape 6
-# (etape6_reperes.reperes_radius : rad_*, uln_*) ; ceux de l'humérus (hum_*) sont nouveaux. Les lignes articulaires
-# sont construites pour que l'os sain ait les angles publiés :
-#   radius  : MPRA 75°, LDRA 87°, CrPRA 84,4°, CdDRA 75,6° (Kwon et al. 2022, Beagle), procurvatum ≈ 15° et valgus
-#             ≈ 4° (courbure normale : Duncan et al. 2022) ;
-#   humérus : mMPHA 84° (Shih-Tzu, 83,7 ± 4,0), mLDHA 86,9°, mCaPHA 43,3°, mCrDHA 71,9° (Wood et al. 2014).
+# Same principle as the pelvic limb: SDF + marching cubes, local frame of each bone X lateral, Y proximal,
+# Z caudal (mm). The ulna is built in the frame of the radius (like the fibula in the one of the tibia): the deformity
+# imposed on the radius deforms it too (deformity of the forearm). The landmarks have the names of step 6
+# (etape6_reperes.reperes_radius: rad_*, uln_*); those of the humerus (hum_*) are new. The joint lines
+# are built so that the healthy bone has the published angles:
+#   radius  : MPRA 75°, LDRA 87°, CrPRA 84.4°, CdDRA 75.6° (Kwon et al. 2022, Beagle), procurvatum ≈ 15° and valgus
+#             ≈ 4° (normal bowing: Duncan et al. 2022);
+#   humerus : mMPHA 84° (Shih-Tzu, 83.7 ± 4.0), mLDHA 86.9°, mCaPHA 43.3°, mCrDHA 71.9° (Wood et al. 2014).
 HUMERUS = {}
 RADIUS = {}
 CIBLES_RADIUS = {"MPRA": 75.0, "LDRA": 87.0, "CrPRA": 84.4, "CdDRA": 75.6}
@@ -897,8 +897,8 @@ def _rot2(a, deg):
 
 
 def _dir_angle(ref2, angle, comp, signe):
-    """Direction 2D unitaire qui fait l'angle (°, non signé) avec ref2 ; des deux solutions, celle dont la composante
-    `comp` a le signe `signe`."""
+    """2D unit direction that makes the angle (°, unsigned) with ref2; of the two solutions, the one whose component
+    `comp` has the sign `signe`."""
     r = np.asarray(ref2, float) / np.linalg.norm(ref2)
     c1, c2 = _rot2(r, angle), _rot2(r, -angle)
     return c1 if signe * c1[comp] > signe * c2[comp] else c2
@@ -913,18 +913,18 @@ def _ang(a, b):
     return math.degrees(math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]))
 
 
-# ---------------------------------------------------------------- HUMÉRUS ---
+# ---------------------------------------------------------------- HUMERUS ---
 def build_humerus():
-    # axe mécanique (centre de la tête -> centre du condyle) le long de Y, comme le tibia : une déformité imposée
-    # (rotation autour d'un axe ⊥ Y) n'y ajoute pas de fausse torsion
-    Hc = np.array([-1.5, 180.0, 8.5])          # centre de la tête (caudale, un peu médiale)
+    # mechanical axis (centre of the head -> centre of the condyle) along Y, like the tibia: an imposed deformity
+    # (rotation around an axis ⊥ Y) does not add a false torsion to it
+    Hc = np.array([-1.5, 180.0, 8.5])          # centre of the head (caudal, slightly medial)
     Rh = 13.5
-    Dc = np.array([-1.5, 13.0, 8.5])           # centre du condyle (trochlée + capitulum)
+    Dc = np.array([-1.5, 13.0, 8.5])           # centre of the condyle (trochlea + capitulum)
     Rc = 10.5
-    dm = normalize(Dc - Hc)                    # axe mécanique (vers distal)
-    dF, dS = dm[[0, 1]], dm[[2, 1]]            # projections de face (x, y) et de profil (z, y)
-    # face : ligne proximale (mMPHA, vecteur médial) et distale (mLDHA, vecteur latéral) ; profil : proximale (mCaPHA,
-    # vecteur caudal) et distale (mCrDHA, vecteur crânial), comme mesurer() du JavaScript
+    dm = normalize(Dc - Hc)                    # mechanical axis (towards distal)
+    dF, dS = dm[[0, 1]], dm[[2, 1]]            # front (x, y) and side (z, y) projections
+    # front: proximal (mMPHA, medial vector) and distal (mLDHA, lateral vector) lines; side: proximal (mCaPHA,
+    # caudal vector) and distal (mCrDHA, cranial vector), like mesurer() of the JavaScript
     m2 = _dir_angle(dF, CIBLES_HUMERUS["mMPHA"], 0, -1)
     l2 = _dir_angle(-dF, CIBLES_HUMERUS["mLDHA"], 0, +1)
     c2 = _dir_angle(dS, CIBLES_HUMERUS["mCaPHA"], 0, +1)
@@ -933,7 +933,7 @@ def build_humerus():
     l3 = normalize([l2[0], l2[1], 0.0])
     c3 = normalize([0.0, c2[1], c2[0]])
     k3 = normalize([0.0, k2[1], k2[0]])
-    # condyle : roue d'axe l3 (ligne articulaire distale de face)
+    # condyle: wheel of axis l3 (distal joint line, front view)
     Rcd = frame_from(l3, [0, 1, 0])
     ys = np.array([16, 24, 36, 55, 80, 110, 135, 155, 168, 178], float)
     cx = np.array([-1.5, -1.5, -1.2, -0.8, -0.3, 0.0, 0.0, -0.3, -0.8, -1.2])
@@ -976,13 +976,13 @@ def build_humerus():
     def cart(p):
         q = p - Hc
         r = _len(q)
-        n_art = normalize([0.0, 0.5, 0.85])                               # la tête regarde vers caudo-proximal
+        n_art = normalize([0.0, 0.5, 0.85])                               # the head faces caudoproximally
         tete = (np.abs(r - Rh) < 1.8) & ((q / np.maximum(r, 1e-9)[:, None]) @ n_art > 0.25)
         w = p - Dc
         s = w @ l3
         rad = w - np.outer(s, l3)
         rr = _len(rad)
-        haut = (rad[:, 1] / np.maximum(rr, 1e-9)) > 0.6                 # secteur proximal (fosses) : pas de cartilage
+        haut = (rad[:, 1] / np.maximum(rr, 1e-9)) > 0.6                 # proximal sector (fossae): no cartilage
         cond = (np.abs(s) < 13.5) & (np.abs(rr - Rc) < 2.0) & ~haut
         return (tete | cond).astype(float)
 
@@ -991,7 +991,7 @@ def build_humerus():
         b = 50.0
         L["hum_head_center"] = Hc.copy()
         L["hum_dist_center"] = Dc.copy()
-        nF = normalize([-m3[1], m3[0], 0.0])                              # ⊥ à la ligne, vers proximal
+        nF = normalize([-m3[1], m3[0], 0.0])                              # ⊥ to the line, towards proximal
         nF = nF if nF[1] > 0 else -nF
         L["hum_head_med"] = Hc + Rh * (math.cos(math.radians(b)) * nF + math.sin(math.radians(b)) * m3)
         L["hum_head_lat"] = Hc + Rh * (math.cos(math.radians(b)) * nF - math.sin(math.radians(b)) * m3)
@@ -999,7 +999,7 @@ def build_humerus():
         nS = nS if nS[1] > 0 else -nS
         L["hum_head_caud"] = Hc + Rh * (math.cos(math.radians(b)) * nS + math.sin(math.radians(b)) * c3)
         L["hum_head_cran"] = Hc + Rh * (math.cos(math.radians(b)) * nS - math.sin(math.radians(b)) * c3)
-        nd = normalize([l3[1], -l3[0], 0.0])                              # ⊥ à l'axe du condyle, vers distal
+        nd = normalize([l3[1], -l3[0], 0.0])                              # ⊥ to the axis of the condyle, towards distal
         nd = nd if nd[1] < 0 else -nd
         L["hum_dist_med"] = Dc + Rc * nd - 11.0 * l3
         L["hum_dist_lat"] = Dc + Rc * nd + 11.0 * l3
@@ -1015,7 +1015,7 @@ def build_humerus():
         L["hum_epi_lat"] = v[bas][np.argmax(v[bas][:, 0])]
         hautv = v[:, 1] > 165.0
         L["hum_gt_tip"] = v[hautv][np.argmax(v[hautv][:, 1])]
-        # axe transverse proximal (torsion) : tubercule mineur (médial) -> tubercule majeur (latéral)
+        # proximal transverse axis (torsion): lesser tubercle (medial) -> greater tubercle (lateral)
         L["hum_prox_ml_med"] = v[hautv][np.argmin(v[hautv][:, 0])]
         L["hum_prox_ml_lat"] = v[hautv][np.argmax(v[hautv][:, 0])]
         y_top, y_bot = float(v[:, 1].max()), float(v[:, 1].min())
@@ -1029,10 +1029,10 @@ def build_humerus():
 
 
 # ---------------------------------------------------------------- RADIUS ----
-# Axe central arqué : vers crânial (−Z) et un peu vers médial (−X) au milieu, nul aux deux bouts : le segment distal
-# s'écarte du proximal vers caudal (procurvatum normal) et vers latéral (valgus normal).
+# Bowed central axis: towards cranial (−Z) and slightly towards medial (−X) in the middle, zero at both ends: the distal
+# segment moves away from the proximal one towards caudal (normal procurvatum) and towards lateral (normal valgus).
 RAD_Y0, RAD_Y1 = 8.0, 180.0
-RAD_ARC = (3.3, 9.6)                            # flèches (mm) médiale et crâniale
+RAD_ARC = (3.3, 9.6)                            # medial and cranial bows (mm)
 
 
 def _rad_centre(y):
@@ -1050,8 +1050,8 @@ def _rad_tube(offset=0.0, y0=RAD_Y0 - 2, y1=RAD_Y1 + 2, end_k=8.0):
 
 
 def _radius_reperes_articulaires(Pp, Pd, y_top, y_bot):
-    """Lignes articulaires du radius sain, construites pour les angles cibles (mêmes définitions que mesurerRadius()
-    du JavaScript : vues propres à chaque articulation, axes anatomiques par les milieux de la diaphyse)."""
+    """Joint lines of the healthy radius, built for the target angles (same definitions as mesurerRadius()
+    of the JavaScript: own views of each joint, anatomical axes through the midpoints of the shaft)."""
     Lg = y_top - y_bot
     mil = {}
     for f in (20, 25, 40, 50, 60, 75, 80):
@@ -1075,11 +1075,11 @@ def _radius_reperes_articulaires(Pp, Pd, y_top, y_bot):
 
 
 def build_radius():
-    Pp = np.array([0.0, 189.0, 0.3])            # centre de la surface articulaire proximale (tête radiale)
-    Pd = np.array([0.4, 1.5, 0.8])              # centre de la surface carpienne
-    y_top, y_bot = 190.0, -4.0                  # extrémités approchées (affinées après le maillage)
+    Pp = np.array([0.0, 189.0, 0.3])            # centre of the proximal joint surface (radial head)
+    Pd = np.array([0.4, 1.5, 0.8])              # centre of the carpal surface
+    y_top, y_bot = 190.0, -4.0                  # approximate ends (refined after the meshing)
     J = _radius_reperes_articulaires(Pp, Pd, y_top, y_bot)
-    # repères des deux articulations : X le long de la ligne de face, Z le long de la ligne de profil
+    # frames of the two joints: X along the front line, Z along the side line
     Rp = frame_from(-J["med"], np.cross(-J["cran"], -J["med"]))
     Rd = frame_from(J["lat"], np.cross(J["caud"], J["lat"]))
     if Rp[:, 1] @ np.array([0, 1.0, 0]) < 0:
@@ -1124,11 +1124,11 @@ def build_radius():
         L["rad_head_cran"], L["rad_head_caud"] = Pp + 6.5 * J["cran"], Pp - 6.5 * J["cran"]
         L["rad_dist_med"], L["rad_dist_lat"] = Pd - 12.0 * J["lat"], Pd + 12.0 * J["lat"]
         L["rad_dist_cran"], L["rad_dist_caud"] = Pd - 7.5 * J["caud"], Pd + 7.5 * J["caud"]
-        # axes médio-latéraux des deux articulations (vues propres, torsion) : le long de X
+        # mediolateral axes of the two joints (own views, torsion): along X
         L["rad_prox_ml_med"], L["rad_prox_ml_lat"] = Pp - np.array([10.0, 0, 0]), Pp + np.array([10.0, 0, 0])
         L["rad_dist_ml_med"], L["rad_dist_ml_lat"] = Pd - np.array([12.0, 0, 0]), Pd + np.array([12.0, 0, 0])
         for f, c in J["mil"].items():
-            L[f"rad_shaft_{f}"] = c          # (recalculés par le JavaScript sur le maillage, comme après correction)
+            L[f"rad_shaft_{f}"] = c          # (computed again by the JavaScript on the mesh, as after the correction)
         bas = v[:, 1] < y_bot + 10.0
         med = bas & (v[:, 0] < 0)
         L["rad_styloid"] = v[med][np.argmin(v[med][:, 1])]
@@ -1153,7 +1153,7 @@ def build_ulna():
     tuber = ellipsoid([-1.0, 231.0, 22.0], [7.5, 6.0, 7.0])
     ancone = ellipsoid([-2.0, 208.0, 9.5], [5.0, 4.0, 4.0])
     coronoide = ellipsoid([-7.0, 189.0, 9.5], [3.5, 3.0, 4.0])
-    encoche = sphere([-2.0, 199.0, 2.5], 9.5)                      # incisure trochléaire (face crâniale)
+    encoche = sphere([-2.0, 199.0, 2.5], 9.5)                      # trochlear notch (cranial face)
     styl = ellipsoid([19.0, -1.0, 3.5], [3.2, 5.0, 3.5])
     noise = Noise(61, amp=0.1)
 
@@ -1163,7 +1163,7 @@ def build_ulna():
         d = smin(d, coronoide(p), 2.5)
         d = smax(d, -encoche(p), 1.5)
         d = smin(d, styl(p), 3.0)
-        d = smax(d, -(rad(p) - 0.8), 1.0)                          # jamais dans le radius (0,8 mm d'écart)
+        d = smax(d, -(rad(p) - 0.8), 1.0)                          # never inside the radius (0.8 mm gap)
         return d + noise(p)
 
     def cart(p):
@@ -1183,7 +1183,7 @@ def build_ulna():
 
 
 def calibration_avant(LM):
-    """Angles de l'os sain (patte avant), mesurés comme dans l'application (contrôle)."""
+    """Angles of the healthy bone (front limb), measured as in the application (check)."""
     out = {}
     H = LM["humerus"]
     dm = normalize(H["hum_dist_center"] - H["hum_head_center"])
@@ -1200,15 +1200,15 @@ def calibration_avant(LM):
 
 
 def ajouter_avant(preview=None):
-    """Construit humérus, radius et ulna et les AJOUTE au paquet existant (build/bones_pack.*) sans régénérer les os
-    du membre pelvien (leurs maillages restent identiques octet pour octet)."""
+    """Builds humerus, radius and ulna and ADDS them to the existing pack (build/bones_pack.*) without generating again
+    the bones of the pelvic limb (their meshes stay identical byte for byte)."""
     meta = json.loads((BUILD / "bones_pack.json").read_text(encoding="utf-8"))
     ancien = gzip.decompress((BUILD / "bones_pack.bin.gz").read_bytes())
     raw = bytearray()
-    for n in ("humerus", "radius", "ulna"):                     # version précédente de la patte avant : retirée
+    for n in ("humerus", "radius", "ulna"):                     # previous version of the front limb: removed
         meta["bones"].pop(n, None)
         meta["landmarks"].pop(n, None)
-    for n, info in meta["bones"].items():                       # os du membre pelvien : octets recopiés tels quels
+    for n, info in meta["bones"].items():                       # bones of the pelvic limb: bytes copied as they are
         for key in ("pos", "idx", "ao", "cart", "med"):
             off, size = info[key]
             while len(raw) % 4:
@@ -1247,7 +1247,7 @@ def ajouter_avant(preview=None):
         info["med"] = add(np.round(np.clip(m["med"], 0, 1) * 255).astype(np.uint8))
         meta["bones"][name] = info
         meta["landmarks"][name] = {k: [round(float(c), 4) for c in x] for k, x in LM[name].items()}
-    # axe central vrai (apex des déformités) et extrémités (niveaux en fraction de la longueur)
+    # true central axis (apex of the deformities) and ends (levels as a fraction of the length)
     vr, vh = meshes["radius"]["v"], meshes["humerus"]["v"]
     ys = np.arange(float(np.ceil(vr[:, 1].min())) + 2, float(vr[:, 1].max()) - 2, 2.0)
     cx, cz = _rad_centre(ys)
@@ -1259,21 +1259,21 @@ def ajouter_avant(preview=None):
     meta.setdefault("group", {}).update({"humerus": "humerus", "radius": "radius", "ulna": "radius"})
     rep = calibration_avant(LM)
     meta["calibration"].update(rep)
-    print("\nCalibration (patte avant) :")
+    print("\nCalibration (front leg):")
     for k, x in rep.items():
         print(f"  {k:20s} {x:8.2f}")
     gz = gzip.compress(bytes(raw), 9)
     (BUILD / "bones_pack.bin.gz").write_bytes(gz)
     (BUILD / "bones_pack.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
-    print(f"Paquet : brut {len(raw) / 1e6:.2f} Mo, gzip {len(gz) / 1e6:.2f} Mo")
+    print(f"Pack: raw {len(raw) / 1e6:.2f} MB, gzip {len(gz) / 1e6:.2f} MB")
 
 
 # =============================================================================
-# 4. Assemblage (position CT : membres en extension) et calibration
+# 4. Assembly (CT position: limbs in extension) and calibration
 # =============================================================================
 
 def proj_angle(a, b, n):
-    """Angle signé (deg) entre a et b projetés dans le plan de normale n (éq. 3)."""
+    """Signed angle (deg) between a and b projected in the plane of normal n (eq. 3)."""
     n = normalize(n)
     pa = a - (a @ n) * n
     pb = b - (b @ n) * n
@@ -1289,19 +1289,19 @@ def frame_from(x_axis, y_axis):
 
 
 def assemble(LM):
-    """Transformations (4x4) des repères locaux vers le repère monde (= fémur)."""
+    """Transformations (4x4) from the local frames to the world frame (= femur)."""
     T = {}
     I4 = np.eye(4)
     T["femur"] = I4.copy()
-    # Bassin : origine sur le centre de la tête fémorale
+    # Pelvis: origin on the centre of the femoral head
     Tp = np.eye(4)
     Tp[:3, 3] = FEMUR["H"]
     T["pelvis"] = Tp
-    # Genou : lignes articulaires parallèles (frontal), axes mécaniques alignés
-    # (sagittal), puis flexion de 10° autour de l'axe des condyles.
+    # Stifle: parallel joint lines (frontal), aligned mechanical axes
+    # (sagittal), then 10° of flexion around the axis of the condyles.
     f_m, f_l = LM["femur"]["cond_med_dist"], LM["femur"]["cond_lat_dist"]
     t_m, t_l = LM["tibia"]["plat_med"], LM["tibia"]["plat_lat"]
-    m_f = normalize(FEMUR["H"] - LM["femur"]["knee_center"])        # axe mécanique fémoral
+    m_f = normalize(FEMUR["H"] - LM["femur"]["knee_center"])        # femoral mechanical axis
     m_t = normalize(LM["tibia"]["eminence"] - LM["tibia"]["distal_center"])
     A_f = frame_from(f_l - f_m, m_f)
     A_t = frame_from(t_l - t_m, m_t)
@@ -1312,7 +1312,7 @@ def assemble(LM):
     Tk = np.eye(4)
     Tk[:3, :3] = R0
     Tk[:3, 3] = target - R0 @ src
-    # flexion (6°) autour de l'axe condylien (passant par les centres des condyles)
+    # flexion (6°) around the condylar axis (through the centres of the condyles)
     Cm, Cl = FEMUR["Cm"], FEMUR["Cl"]
     axis = normalize(Cl - Cm)
     piv = 0.5 * (Cm + Cl)
@@ -1321,7 +1321,7 @@ def assemble(LM):
     Tf[:3, :3] = Rf
     Tf[:3, 3] = piv - Rf @ piv
     T["tibia"] = Tf @ Tk
-    # Jarret : trochlée du talus dans la cochlée tibiale (quasi-extension)
+    # Hock: trochlea of the talus in the tibial cochlea (almost in extension)
     Rd = TIBIA["Rd"]
     T0 = Rd @ np.array([0.1, -9.0, 0.0])
     Th = np.eye(4)
@@ -1334,19 +1334,19 @@ def assemble(LM):
 
 
 def calibration_report(LM, T):
-    """Angles du modèle sain, mesurés comme dans l'application (contrôle)."""
+    """Angles of the healthy model, measured as in the application (check)."""
     F, Tb = LM["femur"], LM["tibia"]
     out = {}
-    # ---- fémur : axe anatomique = Y (par construction entre 1/3 et 1/2)
+    # ---- femur: anatomical axis = Y (by construction between 1/3 and 1/2)
     sh = FEMUR["shaft"]
     L = F["head_center"][1] - 0.5 * (F["cond_med_dist"][1] + F["cond_lat_dist"][1]) + 11.0
     top = F["head_center"][1] + 11.0
     c13 = sh.center(top - L / 3.0)
     c12 = sh.center(top - L / 2.0)
-    a_ax = normalize(c13 - c12)                 # axe anatomique (vers proximal)
-    ey = np.array([0, 0, 1.0])                  # normale du plan frontal (Z caudal)
+    a_ax = normalize(c13 - c12)                 # anatomical axis (towards proximal)
+    ey = np.array([0, 0, 1.0])                  # normal of the frontal plane (Z caudal)
     lat = normalize(F["cond_lat_dist"] - F["cond_med_dist"])
-    # aLDFA : angle latéral entre ligne articulaire distale (vers latéral) et axe (vers proximal)
+    # aLDFA: lateral angle between the distal joint line (towards lateral) and the axis (towards proximal)
     out["aLDFA"] = abs(proj_angle(lat, a_ax, ey))
     prox_line = normalize(F["gt_tip"] - F["head_center"])
     out["aLPFA"] = abs(proj_angle(prox_line, -a_ax, ey))
@@ -1358,7 +1358,7 @@ def calibration_report(LM, T):
     out["anteversion"] = proj_angle(-tc, neck, a_ax)
     out["inclination_proj"] = 180.0 - abs(proj_angle(neck, a_ax, ey))
     out["femur_length"] = L
-    # ---- tibia : axe mécanique
+    # ---- tibia: mechanical axis
     m_t = normalize(Tb["eminence"] - Tb["distal_center"])
     ex = np.array([0, 0, 1.0])
     med_line = normalize(Tb["plat_med"] - Tb["plat_lat"])
@@ -1372,7 +1372,7 @@ def calibration_report(LM, T):
     cran_line = normalize(Tb["dist_cran"] - Tb["dist_caud"])
     out["mCrDTA"] = abs(proj_angle(cran_line, m_t, sag_n))
     out["tibia_length"] = float(np.linalg.norm(Tb["eminence"] - Tb["distal_center"]))
-    # ---- membre : angle tibio-fémoral mécanique (frontal) dans le repère monde
+    # ---- limb: mechanical tibiofemoral angle (frontal) in the world frame
     Rt = T["tibia"][:3, :3]
     m_t_w = Rt @ m_t
     out["tibiofemoral_varus"] = abs(proj_angle(m_ax, m_t_w, ey))
@@ -1380,14 +1380,14 @@ def calibration_report(LM, T):
 
 
 # =============================================================================
-# 5. Pipeline complet + empaquetage
+# 5. Complete pipeline + packing
 # =============================================================================
 
 BUILDERS = [build_femur, build_tibia, build_fibula, build_patella, build_fabellae,
             build_talus, build_calcaneus, build_tarsals, build_metatarsals, build_phalanges,
             build_pelvis]
 
-GROUP = {  # os -> segment rigide auquel il est attaché dans la chaîne cinématique
+GROUP = {  # bone -> rigid segment it is attached to in the kinematic chain
     "pelvis": "pelvis",
     "femur": "femur", "patella": "femur", "fabellae": "femur",
     "tibia": "tibia", "fibula": "tibia",
@@ -1416,7 +1416,7 @@ def run(only=None, preview=None):
         return meshes, LM
     T = assemble(LM)
     rep = calibration_report(LM, T)
-    print("\nCalibration du modèle sain :")
+    print("\nCalibration of the healthy model:")
     for k, x in rep.items():
         print(f"  {k:20s} {x:8.2f}")
     pack(meshes, LM, T, rep)
@@ -1424,12 +1424,12 @@ def run(only=None, preview=None):
 
 
 def pack(meshes, LM, T, rep):
-    """Binaire compact : positions int16 quantifiées, indices uint16/uint32,
-    attributs uint8 ; puis gzip + base64 (embarqué dans le HTML)."""
+    """Compact binary: quantised int16 positions, uint16/uint32 indices,
+    uint8 attributes; then gzip + base64 (embedded in the HTML)."""
     chunks = []
     offset = 0
     meta = {"version": 1, "units": "mm", "side": "right",
-            "frame": "X latéral, Y proximal, Z caudal (repère local de chaque os)",
+            "frame": "X lateral, Y proximal, Z caudal (local frame of each bone)",
             "bones": {}, "landmarks": {}, "transforms": {}, "calibration": rep,
             "group": GROUP, "pelvis_mid_x": PELVIS_MID,
             "femur": {"head_center": FEMUR["H"].tolist(), "neck_dir": FEMUR["d_neck"].tolist(),
@@ -1462,7 +1462,7 @@ def pack(meshes, LM, T, rep):
         meta["bones"][name] = info
     for name, d in LM.items():
         meta["landmarks"][name] = {k: [round(float(c), 4) for c in x] for k, x in d.items()}
-    # axe diaphysaire "vrai" (centre du tube) : sert à placer l'apex des déformités synthétiques
+    # "true" axis of the shaft (centre of the tube): used to place the apex of the synthetic deformities
     meta["centerline"] = {}
     for name, sh in (("femur", FEMUR["shaft"]), ("tibia", TIBIA["shaft"])):
         ys = np.arange(4.0, 196.0, 2.0)
@@ -1481,15 +1481,15 @@ def pack(meshes, LM, T, rep):
     (BUILD / "bones_pack.bin.gz").write_bytes(gz)
     (BUILD / "bones_pack.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
     (BUILD / "bones_pack.b64").write_text(base64.b64encode(gz).decode("ascii"), encoding="ascii")
-    print(f"\nPaquet : brut {len(raw) / 1e6:.2f} Mo, gzip {len(gz) / 1e6:.2f} Mo, "
-          f"base64 {len(gz) * 4 / 3 / 1e6:.2f} Mo")
+    print(f"\nPack: raw {len(raw) / 1e6:.2f} MB, gzip {len(gz) / 1e6:.2f} MB, "
+          f"base64 {len(gz) * 4 / 3 / 1e6:.2f} MB")
 
 
 def render_preview(meshes, out_name):
     pv.OFF_SCREEN = True
     names = list(meshes.keys())
-    views = [("craniocaudale", (0, 0, -1), (0, 1, 0)), ("latérale", (1, 0, 0), (0, 1, 0)),
-             ("caudale", (0, 0, 1), (0, 1, 0)), ("médiale", (-1, 0, 0), (0, 1, 0)),
+    views = [("craniocaudal", (0, 0, -1), (0, 1, 0)), ("lateral", (1, 0, 0), (0, 1, 0)),
+             ("caudal", (0, 0, 1), (0, 1, 0)), ("medial", (-1, 0, 0), (0, 1, 0)),
              ("3/4", (0.8, 0.35, -0.7), (0, 1, 0))]
     p = pv.Plotter(off_screen=True, shape=(1, len(views)), window_size=(360 * len(views), 900))
     for i, (title, d, up) in enumerate(views):
@@ -1513,15 +1513,15 @@ def render_preview(meshes, out_name):
         p.camera.zoom(1.15)
     out = Path(out_name)
     p.screenshot(str(out))
-    print("aperçu :", out)
+    print("preview:", out)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", nargs="*", default=None, help="os à générer (aperçu rapide)")
-    ap.add_argument("--preview", default=None, help="chemin PNG de l'aperçu")
+    ap.add_argument("--only", nargs="*", default=None, help="bones to generate (quick preview)")
+    ap.add_argument("--preview", default=None, help="PNG path of the preview")
     ap.add_argument("--avant", action="store_true",
-                    help="patte avant : ajoute humérus, radius et ulna au paquet existant (sans toucher au membre pelvien)")
+                    help="front leg: adds humerus, radius and ulna to the existing pack (without touching the pelvic limb)")
     a = ap.parse_args()
     if a.avant:
         ajouter_avant(preview=a.preview)

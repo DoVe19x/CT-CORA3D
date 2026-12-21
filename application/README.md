@@ -1,130 +1,130 @@
-# application — CT-CORA3D (interface et serveur local)
+# application: CT-CORA3D (interface and local server)
 
-Interface graphique du programme. Elle **ne fait aucun calcul de segmentation elle-même** : elle appelle les étapes de
-`code_source/` (les mêmes que `lancer_tout.py`). La planification CORA, elle, tourne dans la page web de la fenêtre
-(`code_source/cora/`, assemblé dans `interface/cora/index.html`) ; les guides imprimables (étape 7) sont construits par
-le serveur à la demande de l'onglet CORA.
+Graphical interface of the program. It **does no segmentation computation itself**: it calls the steps of
+`code_source/` (the same as `lancer_tout.py`). The CORA planning runs in the web page of the window
+(`code_source/cora/`, assembled in `interface/cora/index.html`); the printable guides (step 7) are built by the server
+at the request of the CORA tab.
 
-## Principe
+## Principle
 
 ```
-fenêtre native (fenetre.py : pywebview — WebKit sur macOS, WebView2 sur Windows ; lanceur de développement : à défaut Chrome / Edge)
-  interface/index.html ── page à deux onglets ──┬── interface/ct/    onglet 1 : segmentation CT (coupes, os 3D, corrections)
-                                                └── interface/cora/  onglet 2 : planification CORA (os segmenté ou fictif)
-        │  requêtes HTTP locales (127.0.0.1 uniquement : rien ne sort de l'ordinateur)
+native window (fenetre.py: pywebview, WebKit on macOS, WebView2 on Windows; development launcher: Chrome / Edge as a fallback)
+  interface/index.html ── page with two tabs ──┬── interface/ct/    tab 1: CT segmentation (slices, 3D bones, corrections)
+                                               └── interface/cora/  tab 2: CORA planning (segmented or synthetic bone)
+        │  local HTTP requests (127.0.0.1 only: nothing leaves the computer)
         ▼
-serveur.py (Python) ──► code_source/etape1 … etape7 ──► CT-CORA3D/resultats/<série>/
+serveur.py (Python) ──► code_source/etape1 … etape7 ──► CT-CORA3D/resultats/<series>/
 ```
 
-* `serveur.py` démarre un petit serveur web **local**, choisit un port libre et lance `fenetre.py`, qui affiche
-  l'interface dans une fenêtre du système : nom « CT-CORA3D » et icône dans le Dock / la barre des tâches, menus en
-  français, boîtes « Enregistrer sous » pour les exports (STL, ZIP). Les liens `target=_blank` vers un fichier du serveur
-  (aperçus, rapports) ouvrent une petite fenêtre de l'application, ceux vers internet (DOI) le navigateur habituel.
-  Si la fenêtre native est impossible (`fenetre.py` sort avec le code 3 : pywebview absente ou inutilisable), le
-  serveur ouvre comme avant une fenêtre Chrome / Edge sans barre d'adresse (sinon le navigateur par défaut).
-* pywebview est installée par les lanceurs (`fenetre.py --installer`) dans un dossier propre à l'ordinateur et à la
-  version de Python, hors OneDrive (`~/Library/Application Support/CTCORA3D/fenetre-py3XX`,
-  `%LOCALAPPDATA%\CTCORA3D\fenetre-py3XX`) : l'environnement Python du projet n'est pas modifié. Elle n'est pas dans
-  `requirements.txt` exprès : un échec de son installation ne doit pas empêcher l'application de démarrer.
-* Les calculs de segmentation tournent dans le fil principal de Python (VTK l'exige sur macOS), un à la fois ;
-  l'interface suit leur progression (6 étapes, la dernière = repères pour CORA). Pendant un calcul, le serveur empêche
-  la mise en veille par inactivité (`sans_mise_en_veille` : `caffeinate -i` sur macOS, `SetThreadExecutionState` sur
-  Windows) : sans cela, un calcul lancé avant de s'éloigner de l'ordinateur restait figé jusqu'au réveil.
-* Les deux vues 3D (onglets CT et CORA) sont redessinées **à la demande** : seulement quand la caméra bouge (inertie
-  comprise), qu'une vue s'anime ou que la scène change, au lieu de 60 images par seconde en permanence (vérifié dans
-  Chrome : 0 image par seconde au repos) ; densité de pixels plafonnée à 2 (écrans 4K sous Windows).
-* Les deux onglets sont deux pages indépendantes (chacune dans son cadre) : la page d'accueil leur transmet le thème
-  (clair / sombre) et relie le bouton « CORA → » de l'onglet 1 à l'onglet 2 (messages `postMessage`).
-* Arrêt : bouton ⏻ (la fenêtre native se ferme alors d'elle-même), ou fermeture de la fenêtre : le serveur s'arrête
-  dès que le calcul en cours est fini. Fenêtre Chrome / Edge : une minute sans signe de vie (`/api/ping`).
+* `serveur.py` starts a small **local** web server, chooses a free port and launches `fenetre.py`, which shows the
+  interface in a window of the system: “CT-CORA3D” name and icon in the Dock / taskbar, menus in English, “Save as”
+  dialogs for the exports (STL, ZIP). The `target=_blank` links to a file of the server (previews, reports) open a small
+  window of the application, those to the internet (DOI) the usual browser. If the native window is impossible
+  (`fenetre.py` exits with code 3: pywebview missing or unusable), the server opens a Chrome / Edge window without an
+  address bar (otherwise the default browser).
+* pywebview is installed by the launchers (`fenetre.py --installer`) in a folder of the computer and of the Python
+  version, outside OneDrive (`~/Library/Application Support/CTCORA3D/fenetre-py3XX`,
+  `%LOCALAPPDATA%\CTCORA3D\fenetre-py3XX`): the Python environment of the project is not modified. It is left out of
+  `requirements.txt` on purpose: a failure of its installation must not prevent the application from starting.
+* The segmentation computations run in the main thread of Python (VTK requires it on macOS), one at a time; the
+  interface follows their progress (6 steps, the last one = landmarks for CORA). During a computation, the server
+  prevents the computer from going to sleep (`sans_mise_en_veille`: `caffeinate -i` on macOS,
+  `SetThreadExecutionState` on Windows): without this, a computation started before leaving the computer stayed frozen
+  until it woke up.
+* The two 3D views (CT and CORA tabs) are redrawn **on demand**: only when the camera moves (inertia included), when a
+  view is animated or when the scene changes, instead of 60 frames per second all the time (checked in Chrome: 0 frames
+  per second at rest); pixel density limited to 2 (4K screens under Windows).
+* The two tabs are two independent pages (each in its own frame): the home page sends them the theme (light / dark) and
+  links the “CORA →” button of tab 1 to tab 2 (`postMessage` messages).
+* Stop: ⏻ button (the native window then closes by itself), or closing the window: the server stops as soon as the
+  computation in progress is finished. Chrome / Edge window: one minute without a sign of life (`/api/ping`).
 
-## Application autonome (macOS et Windows)
+## Standalone application (macOS and Windows)
 
-`lanceurs/creer_app_autonome.sh` construit `~/Applications/CT-CORA3D.app` avec PyInstaller (recette
-`lanceurs/ct_cora3d.spec`) : Python, toutes les bibliothèques (y compris pywebview), le programme et ses données
-(interface, icône, calibration des repères) sont dans le paquet (≈ 500 Mo). Construction hors OneDrive, dans
-`~/Library/Caches/CTCORA3D/` (environnement de construction et fichiers intermédiaires) ; ≈ 3 min.
+`lanceurs/creer_app_autonome.sh` builds `~/Applications/CT-CORA3D.app` with PyInstaller (recipe
+`lanceurs/ct_cora3d.spec`): Python, all the libraries (pywebview included), the program and its data (interface, icon,
+calibration of the landmarks) are in the package (≈ 500 MB). Built outside OneDrive, in `~/Library/Caches/CTCORA3D/`
+(build environment and intermediate files); ≈ 3 min.
 
-Windows : `lanceurs\creer_app_windows.bat` (double-clic) construit, avec la même recette, le dossier
-`%LOCALAPPDATA%\Programs\CT-CORA3D` (CT-CORA3D.exe et ses bibliothèques) et crée les raccourcis du menu Démarrer et du
-Bureau ; construction dans `%LOCALAPPDATA%\CTCORA3D\construction-app`. La recette choisit le moteur de la fenêtre
-selon le système (WebKit / Cocoa sur macOS ; WebView2 via pythonnet et WinForms sur Windows), l'icône (`.icns` /
-`.ico`) et ne fait le paquet `.app` que sur macOS. Pas encore construite sur un PC Windows au 22/10/2026 (PyInstaller
-ne construit que pour le système sur lequel il tourne).
+Windows: `lanceurs\creer_app_windows.bat` (double-click) builds, with the same recipe, the folder
+`%LOCALAPPDATA%\Programs\CT-CORA3D` (CT-CORA3D.exe and its libraries) and creates the shortcuts of the Start menu and of
+the Desktop; built in `%LOCALAPPDATA%\CTCORA3D\construction-app`. The recipe chooses the window engine according to the
+system (WebKit / Cocoa on macOS; WebView2 through pythonnet and WinForms on Windows) and the icon (`.icns` / `.ico`),
+and makes the `.app` package only on macOS. Not built yet on a Windows PC (PyInstaller only builds for the system it runs
+on).
 
 ```
 CT-CORA3D.app/Contents/MacOS/CT-CORA3D            (ct_cora3d_app.py)
-  ├─ sans argument : processus FENÊTRE (fenetre.py) ── affiche « Démarrage des calculs… », puis l'interface dès que
-  │                  le serveur répond ; fermer la fenêtre arrête le serveur
-  └─ --serveur … : processus de CALCUL (serveur.py --sans-fenetre --suivre-parent), lancé par la fenêtre, sans icône
-                   dans le Dock (politique d'activation « Prohibited »), entrée standard reliée à la fenêtre par un tube
+  ├─ no argument: WINDOW process (fenetre.py) ── shows “Starting the computation engine…”, then the interface as soon as the server
+  │               answers; closing the window stops the server
+  └─ --serveur …: COMPUTATION process (serveur.py --sans-fenetre --suivre-parent), started by the window, without an icon
+                  in the Dock (“Prohibited” activation policy), standard input connected to the window by a pipe
 ```
 
-* Deux processus parce que la fenêtre (Cocoa) et les calculs (VTK) exigent chacun le fil principal sur macOS.
-* `--suivre-parent` : le serveur s'arrête (après le calcul en cours) quand le tube de son entrée standard se ferme,
-  c'est-à-dire quand la fenêtre se termine, quelle qu'en soit la cause. Le bouton ⏻ arrête le serveur, et la fenêtre
-  se ferme d'elle-même.
-* Le serveur HTTP (`Serveur`) ne fait pas la résolution inverse du nom de la machine (`socket.getfqdn`) que fait
-  `HTTPServer` : pour une application que macOS ne connaît pas encore, elle passe par mDNS et bloquait le démarrage
-  ≈ 30 s (démarrage mesuré ensuite : 5,8 s).
-* Dossiers : voir `code_source/parametres.py` (dossier du projet d'où l'application a été construite, noté dans
-  `construction.json` du paquet, sinon `~/Documents/CT-CORA3D`). Rien n'est écrit dans le paquet.
-* Essai sans construire : `python ct_cora3d_app.py` avec un Python qui a les bibliothèques et pywebview.
+* Two processes because the window (Cocoa) and the computations (VTK) each require the main thread on macOS.
+* `--suivre-parent`: the server stops (after the computation in progress) when the pipe of its standard input closes,
+  that is when the window ends, whatever the cause. The ⏻ button stops the server, and the window closes by itself.
+* The HTTP server (`Serveur`) does not do the reverse lookup of the name of the machine (`socket.getfqdn`) that
+  `HTTPServer` does: for an application that macOS does not know yet, it goes through mDNS and blocked the start for
+  ≈ 30 s (start measured afterwards: 5.8 s).
+* Folders: see `code_source/parametres.py` (project folder from which the application was built, noted in
+  `construction.json` of the package, otherwise `~/Documents/CT-CORA3D`). Nothing is written in the package.
+* Trial without building: `python ct_cora3d_app.py` with a Python that has the libraries and pywebview.
 
-## Lancer
+## Start
 
-| Système | Double-cliquer sur (dossier `CT-CORA3D/`) |
+| System | Double-click on (folder `CT-CORA3D/`) |
 |---|---|
-| macOS | `~/Applications/CT-CORA3D.app` (application autonome) ou `CT-CORA3D.app` (lanceur de développement) |
-| Windows | raccourci « CT-CORA3D » (application autonome, `creer_app_windows.bat`) ou `Lancer sur Windows.bat` (développement) |
-| Ligne de commande | `python serveur.py` (options `--port`, `--sans-fenetre`, `--dossier`, `--resultats`, `--sans-veille`, `--suivre-parent`) |
+| macOS | `~/Applications/CT-CORA3D.app` (standalone application) or `CT-CORA3D.app` (development launcher) |
+| Windows | “CT-CORA3D” shortcut (standalone application, `creer_app_windows.bat`) or `Run on Windows.bat` (development) |
+| Command line | `python serveur.py` (options `--port`, `--sans-fenetre` (no window), `--dossier` (DICOM folder), `--resultats` (results folder), `--sans-veille` (no automatic stop), `--suivre-parent` (follow the parent process)) |
 
-Windows : le serveur tourne avec `pythonw.exe` (pas de console) ; journal `%LOCALAPPDATA%\CTCORA3D\CTCORA3D.log`.
+Windows: the server runs with `pythonw.exe` (no console); log `%LOCALAPPDATA%\CTCORA3D\CTCORA3D.log`.
 
-**Python.** Le lanceur utilise d'abord l'environnement propre à l'ordinateur, hors OneDrive, s'il contient les
-bibliothèques ; sinon `PMD2/.venv` ; sinon, au premier lancement, il crée l'environnement propre à l'ordinateur et y
-installe `requirements.txt` (Python 3.10 ou plus récent et une connexion internet, une seule fois). Emplacements :
-macOS `~/Library/Application Support/CTCORA3D/venv` (journal `~/Library/Logs/CTCORA3D.log`), Windows
-`%LOCALAPPDATA%\CTCORA3D\venv`. Pourquoi cet ordre : OneDrive (« fichiers à la demande ») met une partie des fichiers
-de `PMD2/.venv` « en ligne uniquement » ; les importer les retélécharge, ce qui a bloqué un lancement plus de deux
-minutes (15/10/2026 : 1 435 fichiers sur 11 163 en ligne uniquement).
+**Python.** The launcher first uses the environment of the computer, outside OneDrive, if it holds the libraries;
+otherwise `PMD2/.venv`; otherwise, at the first start, it creates the environment of the computer and installs
+`requirements.txt` in it (Python 3.10 or newer and an internet connection, only once). Locations: macOS
+`~/Library/Application Support/CTCORA3D/venv` (log `~/Library/Logs/CTCORA3D.log`), Windows
+`%LOCALAPPDATA%\CTCORA3D\venv`. Why this order: OneDrive (“files on demand”) makes some of the files of `PMD2/.venv`
+“online only”; importing them downloads them again, which blocked a start for more than two minutes (15/10/2026: 1,435
+files out of 11,163 online only).
 
-## API du serveur (utilisée par les deux onglets)
+## API of the server (used by both tabs)
 
-| Requête | Rôle |
+| Request | Role |
 |---|---|
-| `GET /api/etat`, `/api/config`, `/api/serie`, `/api/coupe`, `/api/point`, `/api/maillage` | onglet 1 ; `/api/serie` donne aussi l'état CORA de chaque fémur / tibia |
-| `POST /api/action` | `inventaire`, `ouvrir`, `segmenter`, `nommer`, `separer`, `oublier` (calculs dans le fil principal) |
-| `POST /api/action` (`guide`) | onglet CORA, étape 12 : `{prescription, sommets, triangles, voisins?, articulaire?, serie?, nom_os?}` (os planifié en base64 : float32, uint32 ; `voisins` = `[{nom, sommets, triangles}]` fibula, rotule, fabelles tels que planifiés ; `articulaire` = 1 octet par sommet, ≥ 128 = cartilage) → `etape7_guide.py` dans le fil de calcul ; résultat dans `resultats/<série>/guide_<os>_<coin>/` (os fictif : `resultats/_os_fictif/…`), dossier renvoyé par `/api/etat` (`travail.resultat`) |
-| `GET /api/cora/cas` | l'os à planifier : os complet détecté dans la série ouverte dans l'onglet 1 (sinon la dernière segmentée), raison du choix, autres os et pourquoi ils sont ignorés (`cora_cas.json`) |
-| `GET /api/cora/guide?dossier=…` | `guide.json` d'un dossier de guides (contrôles, mode opératoire) et liste des fichiers |
-| `GET /api/cora/guide/fichier?dossier=…&f=…` | un fichier de ce dossier (`.stl`, `.bin`, `.json`, `.png` ; `&telecharger=1` pour l'enregistrer) |
-| `GET /api/cora/liste` | tous les fémurs et tibias segmentés de `resultats/` : prêt, incomplet (coupé), à analyser |
-| `GET /api/cora/os?serie=…&os=…` | `cora_<os>.json` (calculé à la demande, en ≈ 1,3 s, si absent ou plus ancien que le STL) |
-| `GET /api/cora/maillage?serie=…&quoi=…` | maillage dans le repère de l'os (`cora_<quoi>.bin`) |
-| `POST /api/montrer`, `/api/choisir_dossier`, `/api/quitter`, `/api/ping` | dossier des résultats (ou d'un guide : `{dossier_guide}`), choix du dossier DICOM, arrêt, signe de vie |
+| `GET /api/etat`, `/api/config`, `/api/serie`, `/api/coupe`, `/api/point`, `/api/maillage` | tab 1; `/api/serie` also gives the CORA state of each femur / tibia |
+| `POST /api/action` | `inventaire`, `ouvrir`, `segmenter`, `nommer`, `separer`, `oublier` (inventory, open, segment, name, separate, forget; computations in the main thread) |
+| `POST /api/action` (`guide`) | CORA tab, step 12: `{prescription, sommets, triangles, voisins?, articulaire?, serie?, nom_os?}` (planned bone in base64: float32, uint32; `voisins` = `[{nom, sommets, triangles}]`, fibula, patella, fabellae as planned; `articulaire` = 1 byte per vertex, ≥ 128 = cartilage) → `etape7_guide.py` in the computation thread; result in `resultats/<series>/guide_<bone>_<wedge>/` (synthetic bone: `resultats/_os_fictif/…`), folder returned by `/api/etat` (`travail.resultat`) |
+| `GET /api/cora/cas` | the bone to plan: complete bone detected in the series open in tab 1 (otherwise the last one segmented), reason for the choice, other bones and why they are ignored (`cora_cas.json`) |
+| `GET /api/cora/guide?dossier=…` | `guide.json` of a guide folder (checks, operating procedure) and list of the files |
+| `GET /api/cora/guide/fichier?dossier=…&f=…` | one file of this folder (`.stl`, `.bin`, `.json`, `.png`; `&telecharger=1` to save it) |
+| `GET /api/cora/liste` | all the segmented femurs and tibias of `resultats/`: ready, incomplete (cut), to analyse |
+| `GET /api/cora/os?serie=…&os=…` | `cora_<bone>.json` (computed on demand, in ≈ 1.3 s, if it is missing or older than the STL) |
+| `GET /api/cora/maillage?serie=…&quoi=…` | mesh in the frame of the bone (`cora_<what>.bin`) |
+| `POST /api/montrer`, `/api/choisir_dossier`, `/api/quitter`, `/api/ping` | show the results folder (or the folder of a guide: `{dossier_guide}`), choose the DICOM folder, quit, sign of life |
 
-Après une correction dans l'onglet 1 (renommer, séparer) qui touche le fémur, le tibia ou la fibula, l'étape 6 est
-refaite pour ces os.
+After a correction in tab 1 (rename, separate) that concerns the femur, the tibia or the fibula, step 6 is done again
+for these bones.
 
-## Contenu
+## Contents
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `serveur.py` | serveur local, calculs, API |
-| `ct_cora3d_app.py` | point d'entrée de l'application autonome : fenêtre, ou serveur de calcul avec `--serveur` |
-| `fenetre.py` | fenêtre native de l'application (pywebview) ; page d'attente quand le serveur démarre en même temps ; `--verifier`, `--installer` pour les lanceurs |
-| `interface/index.html` | page d'accueil à deux onglets (thème, quitter, liaison des onglets) |
-| `interface/ct/` | onglet 1 : `index.html`, `app.js`, `style.css`, icône |
-| `interface/cora/index.html` | onglet 2 : **fichier produit** par `code_source/cora/build_app.py` (ne pas modifier à la main) |
-| `interface/vendor/` | Three.js r170 (licence MIT) pour l'onglet 1 |
-| `lancer_mac.sh`, `lanceurs/` | lanceur macOS de développement (`creer_app_mac.sh` reconstruit `CT-CORA3D.app` du projet) ; application autonome (`creer_app_autonome.sh`, recette PyInstaller `ct_cora3d.spec`) |
-| `icone/` | icône (`creer_icone.py`) aux formats PNG, ICNS, ICO |
-| `requirements.txt` | bibliothèques Python (dont manifold3d pour l'étape 7, importée seulement quand on construit un guide) |
+| `serveur.py` | local server, computations, API |
+| `ct_cora3d_app.py` | entry point of the standalone application: window, or computation server with `--serveur` |
+| `fenetre.py` | native window of the application (pywebview); waiting page when the server starts at the same time; `--verifier` (check), `--installer` (install) for the launchers |
+| `interface/index.html` | home page with two tabs (theme, quit, link between the tabs) |
+| `interface/ct/` | tab 1: `index.html`, `app.js`, `style.css`, icon |
+| `interface/cora/index.html` | tab 2: **generated file**, by `code_source/cora/build_app.py` (do not edit by hand) |
+| `interface/vendor/` | Three.js r170 (MIT licence) for tab 1 |
+| `lancer_mac.sh`, `lanceurs/` | macOS development launcher (`creer_app_mac.sh` rebuilds the `CT-CORA3D.app` of the project); standalone application (`creer_app_autonome.sh`, `creer_app_windows.bat`, PyInstaller recipe `ct_cora3d.spec`) |
+| `icone/` | icon (`creer_icone.py`) in PNG, ICNS and ICO formats |
+| `requirements.txt` | Python libraries (including manifold3d for step 7, imported only when a guide is built) |
 
-## Essai sans fenêtre
+## Trial without a window
 
 ```bash
 python serveur.py --sans-fenetre --sans-veille --port 8765
-# puis http://127.0.0.1:8765/ dans un navigateur
+# then http://127.0.0.1:8765/ in a browser
 ```

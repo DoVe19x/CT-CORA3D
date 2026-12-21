@@ -1,22 +1,23 @@
 """
-campagne_guides.py — campagne de simulation des guides sur l'os fictif : construction et contrôles « de chirurgien ».
+campagne_guides.py: simulation campaign of the guides on the synthetic bone, construction and “surgeon” checks.
 
-Pour chaque cas écrit par campagne_export.mjs : construit les guides (etape7_guide.generer, en parallèle), puis contrôle,
-indépendamment de la construction :
-  planification  angle vrai retrouvé, angles après correction = os sain, angle et translation résiduels, torsion après
-                 dérotation = cible, broches parallèles après correction, ostéotomie possible ;
-  guide          alertes de l'étape 7, jeu et interpénétration avec l'os, deux moitiés, retrait, appui de CHAQUE moitié
-                 (surface et couverture angulaire autour de l'os) ;
-  voisins        guide et guide de réduction contre la fibula (tibia), la rotule et les fabelles (fémur) ;
-  articulations  guide posé sur le cartilage, broche dans le cartilage, trait de coupe dans le cartilage ;
-  broches        broche qui traverse un os voisin, broche non bicorticale, entrée très oblique sur la corticale ;
-  coupe          os voisin sur le trajet de la lame (côté guide : erreur ; derrière l'os d'une coupe complète : à protéger).
-Les fentes trop proches d'un petit coin de fermeture (l'application propose alors le coin d'ouverture) et la torsion
-laissée sous le seuil de dérotation (DEROTATION_MIN = 1°, en deçà de la précision de mesure) ne sont pas des erreurs.
-Écrit <cas>/../resultats_campagne.jsonl et un rapport (rapport_campagne.md).
+For each case written by campagne_export.mjs: builds the guides (etape7_guide.generer, in parallel), then checks,
+independently of the construction:
+  planning       true angle recovered, angles after correction = healthy bone, residual angle and translation, torsion
+                 after derotation = target, pins parallel after correction, osteotomy possible;
+  guide          warnings of step 7, clearance and interpenetration with the bone, two halves, removal, bearing of EACH
+                 half (surface and angular coverage around the bone);
+  neighbours     cutting guide and reduction guide against the fibula (tibia), the patella and the fabellae (femur);
+  joints         guide resting on the cartilage, pin in the cartilage, cut in the cartilage;
+  pins           pin going through a neighbouring bone, non-bicortical pin, very oblique entry on the cortex;
+  cut            neighbouring bone in the path of the blade (guide side: error; behind the bone for a complete cut: to be
+                 protected).
+The slots too close for a small closing wedge (the application then suggests the opening wedge) and the torsion
+left below the derotation threshold (DEROTATION_MIN = 1°, below the measurement accuracy) are not errors.
+Writes <cases>/../resultats_campagne.jsonl and a report (rapport_campagne.md).
 
-Usage (depuis code_source/) : ../../.venv/bin/python tests/campagne_guides.py <dossier des cas> [--processus 4] [--garder]
-                              ../../.venv/bin/python tests/campagne_guides.py <dossier des cas> --rapport   (rapport seul)
+Usage (from code_source/): ../../.venv/bin/python tests/campagne_guides.py <folder of the cases> [--processus 4] [--garder]
+                           ../../.venv/bin/python tests/campagne_guides.py <folder of the cases> --rapport   (report only)
 """
 import argparse
 import inspect
@@ -57,7 +58,7 @@ def normales_sommets(v, f):
 
 
 def corrige(E7, man, plans, T, coupe=True):
-    """Voisin après la correction : coupé par les plans comme l'os (fibula) ou déplacé en bloc s'il est distal (rotule)."""
+    """Neighbour after the correction: cut by the planes like the bone (fibula) or moved as a block if distal (patella)."""
     if coupe:
         return E7.os_corrige(man, plans, T)
     v, _ = E7.depuis_manifold(man)
@@ -66,9 +67,9 @@ def corrige(E7, man, plans, T, coupe=True):
 
 
 def cote_guide(E7, gv, spr, nom="guide"):
-    """Contrôle indépendant de la construction : près du trait, la matière du guide est-elle du côté OPPOSÉ à la
-    charnière ? (centre de la matière à moins de 8 mm du 1er plan de coupe, comparé à la direction centre de la section
-    -> charnière, dans le plan transverse). Renvoie (angle en degrés entre la matière et la charnière, message d'erreur)."""
+    """Check independent of the construction: close to the cut, is the material of the guide on the side OPPOSITE to the
+    hinge? (centre of the material less than 8 mm from the 1st cutting plane, compared with the direction centre of the
+    section -> hinge, in the transverse plane). Returns (angle in degrees between the material and the hinge, error message)."""
     p0, n0 = np.array(spr["plans_coupe"][0]["point"]), E7.unitaire(spr["plans_coupe"][0]["normale"])
     K, H = np.array(spr["guide"]["centre_section"]), np.array(spr["charniere"]["point"])
     u = E7.unitaire(spr["guide"]["axe_os"])
@@ -79,20 +80,20 @@ def cote_guide(E7, gv, spr, nom="guide"):
     g = pres.mean(0) - K
     g = g - (g @ u) * u
     ang = float(np.degrees(np.arccos(np.clip(E7.unitaire(g) @ E7.unitaire(hd), -1, 1))))
-    return ang, (f"côté : {nom} du côté de la charnière ({ang:.0f}° entre la matière du guide et la charnière)" if ang < 90 else None)
+    return ang, (f"side: {nom} on the hinge side ({ang:.0f}° between the material of the guide and the hinge)" if ang < 90 else None)
 
 
-# Coin forcé alors que la planification le déclare non réalisable par un abord usuel (elle recommande l'autre type de
-# coin) : un os voisin sur le trajet de la lame, et une tour de fente amputée par cet os voisin, en sont la conséquence
-# attendue (ils confirment l'avertissement), pas un défaut de construction du guide.
-ATTENDUS_ABORD_NON_USUEL = ("sur le trajet de la lame (côté de la face d'appui)", "détachée(s) du guide",
-                            "guide de coupe non construit")   # 22/10/2026 : refus motivé de l'étape 7
-# appui insuffisant : attendu seulement si l'os voisin est bien sur la face d'appui (il masque la coque), 21/10/2026
-ATTENDUS_SI_VOISIN_SUR_LA_FACE = ("sans appui sur l'os", "sans contact avec l'os", "posé sur")
+# Wedge forced although the planning declares it not possible through a usual approach (it recommends the other
+# wedge type): a neighbouring bone in the path of the blade, and a slot tower cut away by this neighbouring bone, are the
+# expected consequence (they confirm the warning), not a construction defect of the guide.
+ATTENDUS_ABORD_NON_USUEL = ("in the path of the blade (bearing face side)", "detached from the guide",
+                            "cutting guide not built")   # 22/10/2026: justified refusal of step 7
+# insufficient bearing: expected only if the neighbouring bone is really on the bearing face (it hides the shell), 21/10/2026
+ATTENDUS_SI_VOISIN_SUR_LA_FACE = ("without bearing on the bone", "without contact with the bone", "resting on")
 
 
 def classer_attendus(res, pr):
-    """Range dans res["attendus"] les erreurs attendues d'un coin en abord non usuel (pr : prescription du cas)."""
+    """Puts in res["attendus"] the expected errors of a wedge with an unusual approach (pr: prescription of the case)."""
     if not (pr.get("strategie") or {}).get("abord_non_usuel"):
         return res
     voisin_face = any(ATTENDUS_ABORD_NON_USUEL[0] in e for e in res["erreurs"] + res.get("attendus", []))
@@ -113,22 +114,22 @@ def controler(dossier, garder=False):
            "erreurs": [], "avertissements": [], "mesures": {}}
     E, A, M = res["erreurs"], res["avertissements"], res["mesures"]
 
-    # ---------------------------------------------------------------- planification
+    # ---------------------------------------------------------------- planning
     if not plan["osteoPossible"]:
-        E.append("planification : pas d'ostéotomie au CORA")
+        E.append("planning: no osteotomy at the CORA")
         return res
     o = plan["osteo"]
     M.update(theta=plan["theta"], ecart_theta=plan["ecartTheta"], post=o["postMax"], residuel=o["residuel"], decalage=o["decalage"],
              torsion_ecart=abs(o["torsionApres"] - o["torsionCible"]), derotation=o["derotation"], paralleles=o["brochesParalleles"],
              base=o["base"], dlongueur=o["dLongueur"])
-    for cle, val, txt in (("ecart_theta", abs(plan["ecartTheta"]), "angle vrai mal retrouvé"), ("post", o["postMax"], "angles après correction ≠ os sain"),
-                          ("residuel", o["residuel"], "angle résiduel"), ("decalage", o["decalage"], "translation résiduelle"),
-                          ("torsion", M["torsion_ecart"], "torsion après correction ≠ cible"), ("paralleles", o["brochesParalleles"], "broches non parallèles après correction")):
-        # radius : axes anatomiques (milieux de la diaphyse à 20-80 %) remesurés sur l'os corrigé, comme sur une
-        # radiographie postopératoire ; l'os raccourci ou allongé déplace ces niveaux : tolérance 1° (test_cas.mjs)
+    for cle, val, txt in (("ecart_theta", abs(plan["ecartTheta"]), "true angle badly recovered"), ("post", o["postMax"], "angles after correction ≠ healthy bone"),
+                          ("residuel", o["residuel"], "residual angle"), ("decalage", o["decalage"], "residual translation"),
+                          ("torsion", M["torsion_ecart"], "torsion after correction ≠ target"), ("paralleles", o["brochesParalleles"], "pins not parallel after correction")):
+        # radius: anatomical axes (midpoints of the shaft at 20-80 %) measured again on the corrected bone, as on a
+        # postoperative radiograph; the shortened or lengthened bone shifts these levels: tolerance 1° (test_cas.mjs)
         seuil = 1.0 if cle == "post" and plan["bone"] == "radius" else SEUILS[cle]
         if val is None or val > seuil:
-            E.append(f"planification : {txt} ({val})")
+            E.append(f"planning: {txt} ({val})")
 
     # ---------------------------------------------------------------- guides
     pr = json.loads((d / "prescription.json").read_text(encoding="utf-8"))
@@ -146,34 +147,34 @@ def controler(dossier, garder=False):
     try:
         info = E7.generer(pr, (v, f), sortie, journal=lambda *_: None, image=False, **kw)
     except Exception as exc:
-        if type(exc).__name__ == "GuideImpossible":     # refus motivé (os voisin sur la face du coin) : pas un plantage
-            E.append(f"étape 7 : {exc}")
+        if type(exc).__name__ == "GuideImpossible":     # justified refusal (neighbouring bone on the wedge face): not a crash
+            E.append(f"step 7: {exc}")
             shutil.rmtree(sortie, ignore_errors=True)
             return classer_attendus(res, pr)
-        E.append(f"guide : exception {type(exc).__name__} : {exc}")
+        E.append(f"guide: exception {type(exc).__name__}: {exc}")
         res["trace"] = traceback.format_exc()[-1500:]
         shutil.rmtree(sortie, ignore_errors=True)
         return res
     M["duree_s"] = round(time.time() - t0, 1)
     C, R = info["guide_coupe"], info["guide_reduction"]
-    # avertissements : limites de conception avec un repli valide (fentes très proches : coin d'ouverture conseillé) ;
-    # tout le reste est une erreur
-    LIMITES = ("fentes très proches",)
+    # warnings: design limits with a valid fallback (slots very close: opening wedge advised);
+    # everything else is an error
+    LIMITES = ("slots very close",)
     for a in info["alertes"]:
-        (A if a.startswith(LIMITES) else E).append(f"étape 7 : {a}")
+        (A if a.startswith(LIMITES) else E).append(f"step 7: {a}")
     for a in plan["osteo"].get("alertes") or []:
-        A.append(f"planification : {a.split(' (')[0].split(' : ')[0]}")
+        A.append(f"planning: {a.split(' (')[0].split(': ')[0]}")
     M.update(regle=plan["osteo"].get("regle"), complete=int(bool(pr["strategie"].get("osteotomie_complete"))))
     M.update(jeu=C["jeu_minimal_mesure_mm"], appui=C["surface_appui_mm2"], interpenetration=C["volume_interpenetration_mm3"],
              bras=len(C.get("bras_ajoutes") or []), repousses=C.get("sommets_repousses_au_jeu", 0))
     if C.get("ilots_coque_ecartes_mm3"):
-        A.append(f"guide : îlot(s) de coque isolé(s) par le cartilage ou un os voisin, écarté(s) ({', '.join(f'{x:.0f}' for x in C['ilots_coque_ecartes_mm3'])} mm³)")
+        A.append(f"guide: shell island(s) isolated by the cartilage or a neighbouring bone, discarded ({', '.join(f'{x:.0f}' for x in C['ilots_coque_ecartes_mm3'])} mm³)")
     if C["surface_appui_mm2"] < 300:
-        E.append(f"appui : guide entier posé sur {C['surface_appui_mm2']:.0f} mm² seulement")
+        E.append(f"bearing: whole guide resting on only {C['surface_appui_mm2']:.0f} mm²")
 
     gv, gf = E7.lire_maillage(sortie / "guide_coupe.bin")
     g_man = E7.vers_manifold(gv, gf)
-    # côté du guide (contrôle indépendant sur le maillage construit)
+    # side of the guide (independent check on the mesh built)
     ang_cote, err_cote = cote_guide(E7, gv, pr)
     if ang_cote is not None:
         M["cote_guide_deg"] = round(ang_cote, 1)
@@ -181,17 +182,17 @@ def controler(dossier, garder=False):
         E.append(err_cote)
     st_ = pr.get("strategie", {})
     if st_.get("abord_non_usuel"):
-        A.append("planification : coin non réalisable par un abord usuel (guide sur la face du coin)")
+        A.append("planning: wedge not possible through a usual approach (guide on the wedge face)")
     M["broches_n"] = len(C["broches"])
     J = P.GUIDE_JEU_MM
     dist_os = E7.DistanceSurface(v, f)
     face = E7.unitaire(pr["guide"]["face_appui"])
 
-    # appui de chaque moitié : surface au contact et couverture angulaire autour de l'os
+    # bearing of each half: surface in contact and angular coverage around the bone
     for nom in ("proximal", "distal"):
         fb = sortie / f"guide_coupe_{nom}.bin"
         if not fb.exists():
-            E.append(f"guide : moitié {nom} absente")
+            E.append(f"guide: {nom} half missing")
             continue
         hv, hf = lire_bin(fb)
         tri = hv[hf]
@@ -207,16 +208,16 @@ def controler(dossier, garder=False):
         couverture = float(np.percentile(ang, 98) - np.percentile(ang, 2)) if len(q) > 10 else 0.0
         M[f"appui_{nom}"] = round(aire, 1)
         M[f"couverture_{nom}"] = round(couverture, 1)
-        # après la coupe des ponts, chaque moitié est tenue par ses 2 broches parallèles : un faible appui propre n'est
-        # qu'un avertissement ; aucune surface au contact de l'os est une erreur
+        # after cutting the bridges, each half is held by its 2 parallel pins: a small bearing of its own is only
+        # a warning; no surface in contact with the bone is an error
         if aire < 30:
-            E.append(f"appui : moitié {nom} sans contact avec l'os ({aire:.0f} mm²)")
+            E.append(f"bearing: {nom} half without contact with the bone ({aire:.0f} mm²)")
         elif aire < SEUILS["appui_moitie_mm2"]:
-            A.append(f"appui : moitié {nom} posée sur {aire:.0f} mm² seulement")
+            A.append(f"bearing: {nom} half resting on only {aire:.0f} mm²")
         if couverture < SEUILS["couverture_deg"]:
-            A.append(f"appui : moitié {nom} n'embrasse que {couverture:.0f}° de l'os (rotation possible)")
+            A.append(f"bearing: {nom} half only surrounds {couverture:.0f}° of the bone (rotation possible)")
 
-    # voisins (fibula, rotule, fabelles) : guide de coupe
+    # neighbours (fibula, patella, fabellae): cutting guide
     plans = [(np.array(p_["point"]), E7.unitaire(p_["normale"])) for p_ in pr["plans_coupe"]]
     T = np.asarray(pr["correction"]["T_4x4"])
     for nom, (vv, ff) in voisins.items():
@@ -227,9 +228,9 @@ def controler(dossier, garder=False):
             vol = None
         M[f"guide_{nom}_mm"] = round(dmin, 2)
         if (vol or 0) > 0.01 or dmin < SEUILS["voisin_mm"]:
-            E.append(f"voisin : le guide de coupe {'traverse' if (vol or 0) > 0.01 else 'touche'} {nom} (jeu {dmin:.2f} mm, {vol or 0:.1f} mm³)")
+            E.append(f"neighbour: the cutting guide {'goes through' if (vol or 0) > 0.01 else 'touches'} the {nom} (clearance {dmin:.2f} mm, {vol or 0:.1f} mm³)")
 
-    # cartilage : guide posé sur le cartilage
+    # cartilage: guide resting on the cartilage
     for nom, c_ in cart.items():
         pts = (v if nom == plan["bone"] else voisins.get(nom, (np.zeros((0, 3)), None))[0])
         if pts is None or not len(pts):
@@ -240,9 +241,9 @@ def controler(dossier, garder=False):
         dc = float(E7.DistanceSurface(gv, gf, zone=(pc.min(0) - 6, pc.max(0) + 6))(pc).min())
         M[f"cartilage_{nom}_mm"] = round(dc, 2)
         if dc < SEUILS["cartilage_guide_mm"]:
-            E.append(f"articulation : le guide de coupe est à {dc:.2f} mm du cartilage de {nom}")
+            E.append(f"joint: the cutting guide is {dc:.2f} mm from the cartilage of the {nom}")
 
-    # broches
+    # pins
     rp = P.GUIDE_BROCHE_MM / 2
     cart_os = v[cart[plan["bone"]][:len(v)] >= 128] if plan["bone"] in cart else np.zeros((0, 3))
     nrm = normales_sommets(v, f)
@@ -251,33 +252,33 @@ def controler(dossier, garder=False):
     for b in C["broches"]:
         e_, s_, top = np.array(b["entree_os"]), np.array(b["sortie_os"]), np.array(b["haut_manchon"])
         dvec = E7.unitaire(s_ - e_)
-        bout = s_ + 5.0 * dvec                                     # la broche dépasse la corticale opposée de ≈ 5 mm
+        bout = s_ + 5.0 * dvec                                     # the pin goes beyond the opposite cortex by ≈ 5 mm
         ts = np.linspace(0, 1, 200)[:, None]
         trajet = top + ts * (bout - top)
         long_os = float(np.linalg.norm(s_ - e_))
         if long_os < SEUILS["bicortical_mm"]:
-            E.append(f"broche {b['nom']} : {long_os:.1f} mm d'os seulement (non bicorticale)")
+            E.append(f"pin {b['nom']}: only {long_os:.1f} mm of bone (not bicortical)")
         for nom, (vv, ff) in voisins.items():
             dv = float(E7.DistanceSurface(vv, ff, zone=(trajet.min(0) - 6, trajet.max(0) + 6))(trajet).min()) if len(ff) else 99
             M.setdefault("broche_voisin_mm", 99)
             M["broche_voisin_mm"] = round(min(M["broche_voisin_mm"], dv), 2)
             if dv < rp + SEUILS["broche_voisin_mm"]:
-                E.append(f"broche {b['nom']} : traverse ou frôle {nom} (axe à {dv:.2f} mm)")
+                E.append(f"pin {b['nom']}: goes through or grazes the {nom} (axis at {dv:.2f} mm)")
         if len(cart_os):
             dcb = float(cKDTree(cart_os).query(np.vstack([e_ + t_ * (bout - e_) for t_ in np.linspace(0, 1, 120)]))[0].min())
             M.setdefault("broche_cartilage_mm", 99)
             M["broche_cartilage_mm"] = round(min(M["broche_cartilage_mm"], dcb), 2)
             if dcb < SEUILS["broche_cartilage_mm"]:
-                E.append(f"broche {b['nom']} : à {dcb:.1f} mm du cartilage (dans l'articulation)")
+                E.append(f"pin {b['nom']}: {dcb:.1f} mm from the cartilage (inside the joint)")
         _, i_ = arbre_v.query(e_)
         angle_entree = float(np.degrees(np.arccos(np.clip(abs(nrm[i_] @ dvec), 0, 1))))
         M.setdefault("entree_max_deg", 0)
         M["entree_max_deg"] = round(max(M["entree_max_deg"], angle_entree), 1)
         if angle_entree > SEUILS["entree_deg"]:
-            A.append(f"broche {b['nom']} : entrée à {angle_entree:.0f}° de la normale à la corticale (la mèche peut glisser)")
+            A.append(f"pin {b['nom']}: entry at {angle_entree:.0f}° from the normal to the cortex (the drill bit may slip)")
 
-    # traits de coupe : cartilage et voisins sur le trajet de la lame (fente : de la face d'appui jusqu'à la charnière, ou
-    # jusqu'à 3 mm au-delà de la corticale opposée pour une coupe complète), sur la longueur de la fente
+    # saw cuts: cartilage and neighbours in the path of the blade (slot: from the bearing face to the hinge, or
+    # up to 3 mm beyond the opposite cortex for a complete cut), over the length of the slot
     K = np.array(pr["guide"]["centre_section"])
     larg = plan["section"]["largeur"] or 20
     H = np.array(pr["charniere"]["point"])
@@ -286,7 +287,7 @@ def controler(dossier, garder=False):
         if len(cart_os):
             pres = (np.abs((cart_os - p_) @ n_) < SEUILS["coupe_cartilage_mm"]) & (np.linalg.norm(cart_os - K, axis=1) < 1.5 * larg)
             if pres.any():
-                E.append(f"coupe {i + 1} : le trait passe dans le cartilage articulaire ({int(pres.sum())} sommets)")
+                E.append(f"cut {i + 1}: the cut goes through the joint cartilage ({int(pres.sum())} vertices)")
         hh = E7.perp(face, n_)
         ll = np.cross(n_, hh)
         sec = v[(np.abs((v - p_) @ n_) < 0.6) & (np.linalg.norm(v - K, axis=1) < 1.5 * larg)]
@@ -300,13 +301,13 @@ def controler(dossier, garder=False):
             l_, h_ = (vv[pres] - H) @ ll, (vv[pres] - H) @ hh
             dans_l = (l_ > l_os.min() - 1) & (l_ < l_os.max() + 1)
             if nom == "fibula":
-                A.append(f"coupe {i + 1} : la fibula croise le plan de coupe (ostéotomie de la fibula à prévoir)")
+                A.append(f"cut {i + 1}: the fibula crosses the cutting plane (osteotomy of the fibula to be planned)")
             if (dans_l & (h_ > 0) & (h_ < h_os.max() + 14)).any():
-                E.append(f"coupe {i + 1} : {nom} sur le trajet de la lame (côté de la face d'appui)")
+                E.append(f"cut {i + 1}: {nom} in the path of the blade (bearing face side)")
             elif complete and (dans_l & (h_ <= 0) & (h_ > h_os.min() - 3)).any():
-                A.append(f"coupe {i + 1} : {nom} derrière l'os sur le trajet d'une coupe complète (à protéger)")
+                A.append(f"cut {i + 1}: {nom} behind the bone in the path of a complete cut (to be protected)")
 
-    # guide de réduction contre les voisins après correction
+    # reduction guide against the neighbours after the correction
     if R and (sortie / "guide_reduction.bin").exists():
         rv, rf = lire_bin(sortie / "guide_reduction.bin")
         r_man = E7.vers_manifold(rv, rf)
@@ -320,7 +321,7 @@ def controler(dossier, garder=False):
                 continue
             M[f"reduction_{nom}_mm"] = round(dr, 2)
             if vol > 0.01 or dr < SEUILS["reduction_voisin_mm"]:
-                E.append(f"voisin : le guide de réduction {'traverse' if vol > 0.01 else 'touche'} {nom} (jeu {dr:.2f} mm)")
+                E.append(f"neighbour: the reduction guide {'goes through' if vol > 0.01 else 'touches'} the {nom} (clearance {dr:.2f} mm)")
 
     classer_attendus(res, pr)
     E = res["erreurs"]
@@ -337,12 +338,12 @@ def _travail(args):
     try:
         return controler(dossier, garder)
     except Exception as exc:
-        return {"id": Path(dossier).name, "cas": {}, "erreurs": [f"campagne : exception {type(exc).__name__} : {exc}"],
+        return {"id": Path(dossier).name, "cas": {}, "erreurs": [f"campaign: exception {type(exc).__name__}: {exc}"],
                 "avertissements": [], "mesures": {}, "trace": traceback.format_exc()[-1500:]}
 
 
 def planification(dossier):
-    """Section « planification » du rapport : stratégie retenue par le cœur pour chaque cas (planification.json)."""
+    """“Planning” section of the report: strategy chosen by the core for each case (planification.json)."""
     import re
     rows = [json.loads(p_.read_text(encoding="utf-8")) for p_ in sorted(Path(dossier).glob("*/planification.json"))]
     o = [r_.get("osteo") or {} for r_ in rows]
@@ -354,43 +355,43 @@ def planification(dossier):
     autres = Counter()
     for x in o:
         for a in x.get("alertes") or []:
-            if a.startswith("face du coin"):
+            if "wedge face (" in a and "guide placed" in a:
                 abords[a.split("(")[1].split(")")[0]] += 1
-            elif "décalées" in a:
-                autres["paire de broches décalée de la ligne centrale"] += 1
-            elif "côte à côte" in a:
-                autres["broches côte à côte (fragment court)"] += 1
-            elif "tournées" in a:
-                autres["broches tournées autour de l'os"] += 1
-            elif "raccourcis" in a:
-                autres["manchons distaux raccourcis"] += 1
-            elif "trop fin" in a:
-                autres["coin de fermeture trop fin pour deux fentes (ouverture conseillée)"] += 1
-            elif "contact osseux" in a:
-                autres["translation de la règle 2 > 50 % de la largeur"] += 1
-            elif "ne peuvent pas sortir" in a:
-                autres["retrait des moitiés non garanti"] += 1
+            elif "shifted by" in a:
+                autres["pair of pins shifted from the central line"] += 1
+            elif "side by side" in a:
+                autres["pins side by side (short fragment)"] += 1
+            elif "pins rotated by" in a:
+                autres["pins rotated around the bone"] += 1
+            elif "shortened" in a:
+                autres["distal sleeves shortened"] += 1
+            elif "too thin" in a:
+                autres["closing wedge too thin for two slots (opening advised)"] += 1
+            elif "bone contact" in a:
+                autres["translation of rule 2 > 50 % of the width"] += 1
+            elif "cannot come out" in a:
+                autres["removal of the halves not guaranteed"] += 1
     n = len(rows)
-    lignes = ["## Planification (cœur de calcul)", "",
-              f"{n} cas : fémur {sum(r_['bone'] == 'femur' for r_ in rows)}, tibia {sum(r_['bone'] == 'tibia' for r_ in rows)} ; "
-              f"F {min(r_['F'] for r_ in rows)}–{max(r_['F'] for r_ in rows)}°, S {min(r_['S'] for r_ in rows)}–{max(r_['S'] for r_ in rows)}°, "
-              + (f"torsion {min(tors)}–{max(tors)}°, " if tors else "")
-              + f"apex à {min(r_['niveau'] for r_ in rows):.2f}–{max(r_['niveau'] for r_ in rows):.2f} de la longueur.", "",
-              "| Contrôle | Résultat |", "|---|---|",
-              f"| Broches placées (toutes les règles respectées) | {sum(bool(x.get('ok')) for x in pb)} / {n} |",
-              f"| Retrait des deux moitiés garanti | {sum(bool(x.get('retraitLibre', True)) for x in pb)} / {n} |",
-              f"| Règle 2 de Paley (coupe hors du cartilage) | {sum(x.get('regle') == 2 for x in o)} |",
-              f"| Angle vrai retrouvé (écart max) | {max(abs(r_.get('ecartTheta') or 0) for r_ in rows):.4f}° |",
-              f"| Angles articulaires après correction (écart max à l'os sain) | {max(x.get('postMax') or 0 for x in o):.4f}° |",
-              f"| Angle résiduel entre les axes (max) | {max(x.get('residuel') or 0 for x in o):.6f}° |",
-              f"| Translation résiduelle entre les axes (max) | {max(x.get('decalage') or 0 for x in o):.3f} mm |",
-              f"| Broches parallèles après correction (écart max) | {max(x.get('brochesParalleles') or 0 for x in o):.6f}° |"]
+    lignes = ["## Planning (planning core)", "",
+              f"{n} cases: femur {sum(r_['bone'] == 'femur' for r_ in rows)}, tibia {sum(r_['bone'] == 'tibia' for r_ in rows)}; "
+              f"F {min(r_['F'] for r_ in rows)} to {max(r_['F'] for r_ in rows)}°, S {min(r_['S'] for r_ in rows)} to {max(r_['S'] for r_ in rows)}°, "
+              + (f"torsion {min(tors)} to {max(tors)}°, " if tors else "")
+              + f"apex at {min(r_['niveau'] for r_ in rows):.2f} to {max(r_['niveau'] for r_ in rows):.2f} of the length.", "",
+              "| Check | Result |", "|---|---|",
+              f"| Pins placed (all the rules respected) | {sum(bool(x.get('ok')) for x in pb)} / {n} |",
+              f"| Removal of the two halves guaranteed | {sum(bool(x.get('retraitLibre', True)) for x in pb)} / {n} |",
+              f"| Paley rule 2 (cut outside the cartilage) | {sum(x.get('regle') == 2 for x in o)} |",
+              f"| True angle recovered (max difference) | {max(abs(r_.get('ecartTheta') or 0) for r_ in rows):.4f}° |",
+              f"| Joint angles after correction (max difference with the healthy bone) | {max(x.get('postMax') or 0 for x in o):.4f}° |",
+              f"| Residual angle between the axes (max) | {max(x.get('residuel') or 0 for x in o):.6f}° |",
+              f"| Residual translation between the axes (max) | {max(x.get('decalage') or 0 for x in o):.3f} mm |",
+              f"| Pins parallel after correction (max difference) | {max(x.get('brochesParalleles') or 0 for x in o):.6f}° |"]
     if any(x.get("regle") == 2 for x in o):
-        lignes.append(f"| Translation à l'ostéotomie, règle 2 (max) | {max(x.get('translationOsteo') or 0 for x in o if x.get('regle') == 2):.1f} mm |")
-    lignes += ["", "Abord changé (guide par l'abord usuel, ostéotomie complète) :", ""]
-    lignes += [f"* {k} : {v}" for k, v in abords.most_common()] or ["* aucun"]
-    lignes += ["", "Adaptations du placement des broches et alertes de planification :", ""]
-    lignes += [f"* {k} : {v}" for k, v in autres.most_common()] or ["* aucune"]
+        lignes.append(f"| Translation at the osteotomy, rule 2 (max) | {max(x.get('translationOsteo') or 0 for x in o if x.get('regle') == 2):.1f} mm |")
+    lignes += ["", "Approach changed (guide through the usual approach, complete osteotomy):", ""]
+    lignes += [f"* {k} : {v}" for k, v in abords.most_common()] or ["* none"]
+    lignes += ["", "Adaptations of the pin placement and planning warnings:", ""]
+    lignes += [f"* {k} : {v}" for k, v in autres.most_common()] or ["* none"]
     return lignes + [""]
 
 
@@ -406,29 +407,29 @@ def rapport(resultats, chemin):
     n = len(resultats)
     ok = sum(1 for r in resultats if not r["erreurs"])
     n_att = sum(1 for r in resultats if r.get("attendus") and not r["erreurs"])
-    lignes = [f"# Campagne de simulation des guides — {time.strftime('%Y-%m-%d %H:%M')}", "",
-              f"{n} cas, **{ok} sans erreur** ({100 * ok / max(n, 1):.0f} %"
-              + (f", dont {n_att} coins forcés en abord non usuel : conséquences attendues, voir plus bas" if n_att else "")
-              + f"), {n - ok} avec au moins une erreur.", ""]
+    lignes = [f"# Simulation campaign of the guides, {time.strftime('%Y-%m-%d %H:%M')}", "",
+              f"{n} cases, **{ok} without error** ({100 * ok / max(n, 1):.0f} %"
+              + (f", including {n_att} wedges forced through an unusual approach: expected consequences, see below" if n_att else "")
+              + f"), {n - ok} with at least one error.", ""]
     lignes += planification(Path(chemin).parent)
-    lignes += ["## Erreurs par type", "", "| Type | Cas |", "|---|---|"]
+    lignes += ["## Errors by type", "", "| Type | Cases |", "|---|---|"]
     lignes += [f"| {k} | {v} |" for k, v in cat.most_common()]
     av = Counter()
     for r in resultats:
         for a in r["avertissements"]:
-            av[a.split(" : ")[0] + " : " + a.split(" : ")[1].split(" (")[0].split(" à ")[0]] += 1
-    lignes += ["", "## Avertissements", "", "| Type | Cas |", "|---|---|"] + [f"| {k} | {v} |" for k, v in av.most_common()]
+            av[a.split(" : ")[0] + " : " + a.split(" : ")[1].split(" (")[0].split(" to ")[0]] += 1
+    lignes += ["", "## Warnings", "", "| Type | Cases |", "|---|---|"] + [f"| {k} | {v} |" for k, v in av.most_common()]
     att = Counter()
     for r in resultats:
         for e in r.get("attendus", []):
             att[e.split(" : ")[0] + " : " + e.split(" : ")[1].split(" (")[0] if " : " in e else e] += 1
     if att:
-        lignes += ["", "## Conséquences attendues d'un abord non usuel", "",
-                   "Coins forcés alors que la planification les déclare non réalisables par un abord usuel (elle recommande "
-                   "l'autre type de coin) : l'os voisin sur le trajet de la lame confirme l'avertissement.", "",
-                   "| Type | Cas |", "|---|---|"] + [f"| {k} | {v} |" for k, v in att.most_common()]
+        lignes += ["", "## Expected consequences of an unusual approach", "",
+                   "Wedges forced although the planning declares them not possible through a usual approach (it recommends "
+                   "the other wedge type): the neighbouring bone in the path of the blade confirms the warning.", "",
+                   "| Type | Cases |", "|---|---|"] + [f"| {k} | {v} |" for k, v in att.most_common()]
         lignes += [""] + [f"* `{r['id']}` : " + " ; ".join(r["attendus"][:3]) for r in resultats if r.get("attendus")]
-    lignes += ["", "## Erreurs selon les paramètres", ""]
+    lignes += ["", "## Errors by parameter", ""]
     for k, c in par_param.items():
         lignes.append(f"* {k} : " + ", ".join(f"{a} {b}" for a, b in c.most_common()))
     mes = defaultdict(list)
@@ -436,9 +437,9 @@ def rapport(resultats, chemin):
         for k, x in r["mesures"].items():
             if isinstance(x, (int, float)):
                 mes[k].append(x)
-    lignes += ["", "## Mesures (min / médiane / max)", "", "| Mesure | min | médiane | max |", "|---|---|---|---|"]
+    lignes += ["", "## Measurements (min / median / max)", "", "| Measurement | min | median | max |", "|---|---|---|---|"]
     lignes += [f"| {k} | {min(x):.3g} | {np.median(x):.3g} | {max(x):.3g} |" for k, x in sorted(mes.items())]
-    lignes += ["", "## Exemples de cas en erreur", ""]
+    lignes += ["", "## Examples of cases with errors", ""]
     for r in [r for r in resultats if r["erreurs"]][:40]:
         lignes.append(f"* `{r['id']}` : " + " ; ".join(r["erreurs"][:4]))
     Path(chemin).write_text("\n".join(lignes) + "\n", encoding="utf-8")
@@ -451,8 +452,8 @@ def main():
     a.add_argument("--processus", type=int, default=5)
     a.add_argument("--garder", action="store_true")
     a.add_argument("--filtre", default="")
-    a.add_argument("--rapport", action="store_true", help="réécrire seulement le rapport à partir de resultats_campagne.jsonl")
-    a.add_argument("--reprendre", action="store_true", help="ne calculer que les cas absents de resultats_campagne.jsonl")
+    a.add_argument("--rapport", action="store_true", help="only rewrite the report from resultats_campagne.jsonl")
+    a.add_argument("--reprendre", action="store_true", help="only compute the cases missing from resultats_campagne.jsonl")
     x = a.parse_args()
     if x.rapport:
         res = [json.loads(l_) for l_ in open(Path(x.cas) / "resultats_campagne.jsonl", encoding="utf-8")]
@@ -461,27 +462,27 @@ def main():
             if f_.exists():
                 classer_attendus(r_, json.loads(f_.read_text(encoding="utf-8")))
         ok, n, _ = rapport(res, Path(x.cas) / "rapport_campagne.md")
-        print(f"{ok}/{n} cas sans erreur ; rapport : {Path(x.cas) / 'rapport_campagne.md'}")
+        print(f"{ok}/{n} cases without error; report: {Path(x.cas) / 'rapport_campagne.md'}")
         return
     dossiers = sorted(p for p in Path(x.cas).iterdir() if p.is_dir() and (p / "planification.json").exists() and x.filtre in p.name)
     t0 = time.time()
     sortie = Path(x.cas) / "resultats_campagne.jsonl"
     resultats = []
-    if x.reprendre and sortie.exists():                 # reprise après une interruption : cas déjà faits gardés
+    if x.reprendre and sortie.exists():                 # resuming after an interruption: cases already done are kept
         resultats = [json.loads(l_) for l_ in open(sortie, encoding="utf-8") if l_.strip()]
         faits = {r_["id"] for r_ in resultats}
         dossiers = [p_ for p_ in dossiers if p_.name not in faits]
-        print(f"reprise : {len(faits)} cas déjà faits, {len(dossiers)} à calculer", flush=True)
+        print(f"resuming: {len(faits)} cases already done, {len(dossiers)} to compute", flush=True)
     with mp.get_context("spawn").Pool(x.processus) as pool, open(sortie, "a" if x.reprendre else "w", encoding="utf-8") as fh:
         for i, r in enumerate(pool.imap_unordered(_travail, [(str(p), x.garder) for p in dossiers]), 1):
             resultats.append(r)
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
             fh.flush()
             if i % 10 == 0 or r["erreurs"]:
-                print(f"[{i}/{len(dossiers)} {time.time() - t0:.0f} s] {r['id']} : {len(r['erreurs'])} erreur(s)"
-                      + (f" — {r['erreurs'][0]}" if r["erreurs"] else ""), flush=True)
+                print(f"[{i}/{len(dossiers)} {time.time() - t0:.0f} s] {r['id']}: {len(r['erreurs'])} error(s)"
+                      + (f" ({r['erreurs'][0]})" if r["erreurs"] else ""), flush=True)
     ok, n, cat = rapport(resultats, Path(x.cas) / "rapport_campagne.md")
-    print(f"\n{ok}/{n} cas sans erreur en {time.time() - t0:.0f} s ; rapport : {Path(x.cas) / 'rapport_campagne.md'}")
+    print(f"\n{ok}/{n} cases without error in {time.time() - t0:.0f} s; report: {Path(x.cas) / 'rapport_campagne.md'}")
     for k, v in cat.most_common(25):
         print(f"  {v:4d}  {k}")
 
