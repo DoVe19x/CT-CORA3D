@@ -2,7 +2,7 @@
 title: "CT-CORA3D — Cahier des charges"
 subtitle: "Planifier la correction d'un fémur ou d'un tibia déformé chez le chien à partir d'un scanner, et produire des guides de coupe imprimables"
 author:
-  - "Dorian Verstappen et **[autres membres de l'équipe à compléter]**"
+  - "Dorian Verstappen, Imane Bikass, Mohamed-Amine Ahmidouch"
   - "Encadrement : **[à compléter]** — Référent clinique : Anas, chirurgien vétérinaire"
 date: "Projet PMD2 · ECAM Bruxelles · version du 19 octobre 2026"
 lang: fr-FR

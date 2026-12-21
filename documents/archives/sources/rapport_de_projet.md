@@ -2,7 +2,7 @@
 title: "CT-CORA3D — Rapport de projet"
 subtitle: "Du scanner au guide de coupe imprimable : planifier la correction d'un os déformé chez le chien"
 author:
-  - "Dorian Verstappen et **[autres membres de l'équipe à compléter]**"
+  - "Dorian Verstappen, Imane Bikass, Mohamed-Amine Ahmidouch"
   - "Encadrement : **[à compléter]** — Référent clinique : Anas, chirurgien vétérinaire"
 date: "Projet PMD2 · Master en ingénierie biomédicale · ECAM Bruxelles · 19 octobre 2026"
 lang: fr-FR

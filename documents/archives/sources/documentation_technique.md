@@ -2,7 +2,7 @@
 title: "CT-CORA3D — Documentation technique"
 subtitle: "Organisation, installation, utilisation, tests et données du logiciel (pour le service informatique)"
 author:
-  - "Dorian Verstappen et **[autres membres de l'équipe à compléter]**"
+  - "Dorian Verstappen, Imane Bikass, Mohamed-Amine Ahmidouch"
   - "Encadrement : **[à compléter]**"
 date: "Projet PMD2 · ECAM Bruxelles · version du 19 octobre 2026 (application 2026.10.19)"
 lang: fr-FR
