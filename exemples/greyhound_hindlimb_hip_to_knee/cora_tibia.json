@@ -4,13 +4,14 @@
  "serie": "greyhound_hindlimb_hip_to_knee",
  "fichier_stl": "tibia.stl",
  "systeme": "LPS",
- "date": "2026-11-04T17:39:36",
+ "programme": "CT-CORA3D 1.0",
+ "date": "2026-12-21T11:00:04",
  "longueur_mm": 115.6,
  "cote": "gauche",
  "raisons": {
-  "proximal": "extrémité la plus large (plateau tibial)",
-  "lateral": "côté de la fibula",
-  "caudal": "à l'opposé de la crête tibiale (crâniale)"
+  "proximal": "widest end (tibial plateau)",
+  "lateral": "fibula side",
+  "caudal": "opposite to the tibial crest (cranial)"
  },
  "tronque": {
   "proximal": false,
@@ -19,12 +20,12 @@
  "couvercles": {
   "haut": {
    "coupe": false,
-   "methode": "bords du volume (étape 4)",
+   "methode": "edges of the volume (step 4)",
    "bords": []
   },
   "bas": {
    "coupe": true,
-   "methode": "bords du volume (étape 4)",
+   "methode": "edges of the volume (step 4)",
    "bords": [
     "k bas"
    ]
@@ -33,7 +34,7 @@
  "avertissements": [],
  "cote_scanner": "gauche",
  "complet": false,
- "raison": "extrémité distale coupée par le champ du scanner : il faut les deux articulations pour la méthode CORA",
+ "raison": "distal end cut by the scan field: both joints are needed for the CORA method",
  "nom": "tibia",
  "stl_modifie": 1791962052.5969374
 }

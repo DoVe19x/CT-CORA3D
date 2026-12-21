@@ -1,56 +1,56 @@
-# Segmentation osseuse : greyhound_hindlimb_ankle_down
+# Bone segmentation: greyhound_hindlimb_ankle_down
 
-*Calcul du 2026-10-13 09:59:19 (durée 25.8 s).*
+*Computed on 2026-12-21 10:59:39 (duration 27.1 s).*
 
-## Série DICOM
+## DICOM series
 
-| Élément | Valeur |
+| Item | Value |
 |---|---|
-| Étude | 20130220 · PELVIS |
-| Scanner | GE MEDICAL SYSTEMS LightSpeed Ultra, noyau BONEPLUS, 120 kV |
-| Volume | 442 × 512 × 512 voxels (coupes × lignes × colonnes) |
+| Study | 20130220 · PELVIS |
+| Scanner | GE MEDICAL SYSTEMS LightSpeed Ultra, kernel BONEPLUS, 120 kV |
+| Volume | 442 × 512 × 512 voxels (slices × rows × columns) |
 | Voxel | 0.625 × 0.268 × 0.268 mm |
-| Système des STL | LPS (mm, coordonnées du scanner) |
+| STL system | LPS (mm, scanner coordinates) |
 
-## Os exportés
+## Exported bones
 
-| Fichier | Os | Volume (cm³) | Triangles | Étanche | Euler | Affinage (moy., mm) | Écart ±50 HU (moy. / P95, mm) |
+| File | Bone | Volume (cm³) | Triangles | Watertight | Euler | Refinement (mean, mm) | Deviation ±50 HU (mean / P95, mm) |
 |---|---|---|---|---|---|---|---|
-| `calcaneus.stl` | calcanéus | 13.934 | 115632 | oui | 2 | -0.27 | 0.12 / 0.50 ; 0.06 / 0.17 |
-| `metatarses.stl` | métatarses | 23.046 | 150000 | oui | 0 | -0.29 | n.d. |
-| `phalanges.stl` | phalanges | 10.884 | 150000 | oui | -4 | -0.23 | n.d. |
-| `talus.stl` | talus | 5.596 | 58964 | oui | 2 | -0.32 | 0.18 / 1.02 ; 0.04 / 0.15 |
-| `tarse.stl` | tarse (autres os) | 24.033 | 150000 | oui | 0 | -0.28 | 0.14 / 0.60 ; 0.06 / 0.20 |
-| `tibia.stl` | tibia | 21.944 | 143760 | oui | 2 | -0.24 | 0.08 / 0.22 ; 0.05 / 0.15 |
+| `calcaneus.stl` | calcaneus | 13.934 | 115632 | yes | 2 | -0.27 | 0.12 / 0.50; 0.06 / 0.17 |
+| `metatarses.stl` | metatarsals | 23.046 | 150000 | yes | 0 | -0.29 | n/a |
+| `phalanges.stl` | phalanges | 10.884 | 150000 | yes | -4 | -0.23 | n/a |
+| `talus.stl` | talus | 5.596 | 58964 | yes | 2 | -0.32 | 0.18 / 1.02; 0.04 / 0.15 |
+| `tarse.stl` | tarsus (other bones) | 24.033 | 150000 | yes | 0 | -0.28 | 0.14 / 0.60; 0.06 / 0.20 |
+| `tibia.stl` | tibia | 21.944 | 143760 | yes | 2 | -0.24 | 0.08 / 0.22; 0.05 / 0.15 |
 
-Euler = 2 pour un os d'un seul morceau sans trou (topologie d'une sphère) ; un groupe de n os sans trou donne 2n. Affinage : déplacement moyen des sommets vers le bord « demi-hauteur » (négatif = vers l'intérieur ; corrige le biais d'un seuil bas, voir code_source/README.md). Écart ± 50 HU : distance moyenne et 95e centile entre la surface au seuil de référence (226 HU) et la surface à 176 HU puis 276 HU (BP, hypothèse H2 : cible < 0.5 mm).
+Euler = 2 for a one-piece bone without hole (topology of a sphere); a group of n bones without hole gives 2n. Refinement: mean displacement of the vertices towards the “half-height” edge (negative = inwards; corrects the bias of a low threshold, see code_source/README.md). Deviation ± 50 HU: mean distance and 95th percentile between the surface at the reference threshold (226 HU) and the surface at 176 HU then 276 HU (BP, hypothesis H2: target < 0.5 mm).
 
 ## Identification
 
-| Segment | Nom | Volume (cm³) | Raison |
+| Segment | Name | Volume (cm³) | Reason |
 |---|---|---|---|
-| 1 | objet non osseux | 40.5 | intérieur homogène (1290 HU, 0% de voxels < 600 HU) et sans cavité (+0%) : fantôme ou objet, pas un os |
-| 2 | tibia | 19.39 | gros os au-dessus du tarse (le champ du scanner le coupe) |
-| 3 | calcanéus | 14.39 | os du tarse le plus long (78 mm : tubérosité calcanéenne) |
-| 4 | métatarses | 7.23 | os long fin, parallèle à 3 autres (rayons du pied) |
-| 5 | métatarses | 6.49 | os long fin, parallèle à 3 autres (rayons du pied) |
-| 6 | talus | 6.24 | os du tarse au plus grand contact avec le tibia (articulation tarso-crurale) |
-| 7 | métatarses | 4.29 | os long fin, parallèle à 3 autres (rayons du pied) |
-| 8 | métatarses | 4.24 | os long fin, parallèle à 3 autres (rayons du pied) |
-| 9 | tarse (autres os) | 4.24 | os compact du tarse (entre tibia et métatarses) |
-| 10 | phalanges | 3.07 | au-delà des métatarses (doigts) |
-| 11 | phalanges | 3.0 | au-delà des métatarses (doigts) |
-| 12 | phalanges | 2.89 | au-delà des métatarses (doigts) |
-| 13 | phalanges | 2.48 | au-delà des métatarses (doigts) |
+| 1 | non-bone object | 40.5 | homogeneous inside (1290 HU, 0% of voxels < 600 HU) and without cavity (+0%): phantom or object, not a bone |
+| 2 | tibia | 19.39 | large bone above the tarsus (cut by the scan field) |
+| 3 | calcaneus | 14.39 | longest tarsal bone (78 mm: calcaneal tuberosity) |
+| 4 | metatarsals | 7.23 | thin long bone, parallel to 3 others (rays of the foot) |
+| 5 | metatarsals | 6.49 | thin long bone, parallel to 3 others (rays of the foot) |
+| 6 | talus | 6.24 | tarsal bone with the largest contact with the tibia (tarsocrural joint) |
+| 7 | metatarsals | 4.29 | thin long bone, parallel to 3 others (rays of the foot) |
+| 8 | metatarsals | 4.24 | thin long bone, parallel to 3 others (rays of the foot) |
+| 9 | tarsus (other bones) | 4.24 | compact bone of the tarsus (between tibia and metatarsals) |
+| 10 | phalanges | 3.07 | beyond the metatarsals (digits) |
+| 11 | phalanges | 3.0 | beyond the metatarsals (digits) |
+| 12 | phalanges | 2.89 | beyond the metatarsals (digits) |
+| 13 | phalanges | 2.48 | beyond the metatarsals (digits) |
 
-## Fichiers
+## Files
 
-* `*.stl` : un maillage étanche par os (coordonnées du scanner, mm) ; `tarse.stl` = tous les os du tarse ;
-* `segmentation.seg.nrrd` : toutes les étiquettes avec leurs noms, à ouvrir dans 3D Slicer avec la série DICOM ;
-* `apercu_3d.png`, `apercu_coupes.png` : contrôle visuel ;
-* `graines.json` (s'il existe) : points nommés par l'utilisateur, réappliqués à chaque calcul ;
-* `rapport.json` : toutes les valeurs de ce rapport.
+* `*.stl`: one watertight mesh per bone (scanner coordinates, mm); `tarse.stl` = all the tarsal bones;
+* `segmentation.seg.nrrd`: all the labels with their names, to open in 3D Slicer with the DICOM series;
+* `apercu_3d.png`, `apercu_coupes.png`: visual check;
+* `graines.json` (if present): points named by the user, applied again at each computation;
+* `rapport.json`: all the values of this report.
 
-## Repères pour CORA 3D
+## Landmarks for CORA 3D
 
-* **tibia** : pas d'analyse CORA (extrémité distale coupée par le champ du scanner : il faut les deux articulations pour la méthode CORA)
+* **tibia**: no CORA analysis (distal end cut by the scan field: both joints are needed for the CORA method)

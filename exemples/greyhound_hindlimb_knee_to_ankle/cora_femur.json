@@ -4,13 +4,14 @@
  "serie": "greyhound_hindlimb_knee_to_ankle",
  "fichier_stl": "femur.stl",
  "systeme": "LPS",
- "date": "2026-11-11T16:14:19",
+ "programme": "CT-CORA3D 1.0",
+ "date": "2026-12-21T10:59:43",
  "longueur_mm": 99.0,
  "cote": "droit",
  "raisons": {
-  "proximal": "extrémité qui porte la meilleure sphère (tête fémorale)",
-  "lateral": "à l'opposé de la tête fémorale (la tête est médiale)",
-  "caudal": "côté de l'échancrure intercondylaire"
+  "proximal": "end that carries the best sphere (femoral head)",
+  "lateral": "opposite to the femoral head (the head is medial)",
+  "caudal": "side of the intercondylar notch"
  },
  "tronque": {
   "proximal": true,
@@ -19,21 +20,21 @@
  "couvercles": {
   "haut": {
    "coupe": true,
-   "methode": "bords du volume (étape 4)",
+   "methode": "edges of the volume (step 4)",
    "bords": [
     "k haut"
    ]
   },
   "bas": {
    "coupe": false,
-   "methode": "bords du volume (étape 4)",
+   "methode": "edges of the volume (step 4)",
    "bords": []
   }
  },
  "avertissements": [],
  "cote_scanner": "droit",
  "complet": false,
- "raison": "extrémité proximale coupée par le champ du scanner : il faut les deux articulations pour la méthode CORA",
+ "raison": "proximal end cut by the scan field: both joints are needed for the CORA method",
  "nom": "femur",
  "stl_modifie": 1794410048.646944
 }

@@ -1,6 +1,7 @@
 {
- "date": "2026-10-14 09:14:35",
- "duree_s": 120.3,
+ "programme": "CT-CORA3D 1.0",
+ "date": "2026-12-21 11:00:02",
+ "duree_s": 50.4,
  "serie": {
   "description": "PELVIS",
   "etude": "",
@@ -22,7 +23,7 @@
    512
   ],
   "nb_fichiers": 728,
-  "dossier": "/Users/dorian_verstappen/Library/CloudStorage/OneDrive-ECAM/MASTER 2/PMD2/CT-scan/greyhound hindlimb hip to knee",
+  "dossier": "../dicom/greyhound hindlimb hip to knee",
   "nom": "greyhound_hindlimb_hip_to_knee",
   "dimensions_kji": [
    728,
@@ -55,7 +56,19 @@
   "CORA_COUVERCLE_MIN_MM2": 80.0,
   "CORA_OS": [
    "femur",
-   "tibia"
+   "tibia",
+   "radius"
+  ],
+  "CORA_PLANIFIABLES": [
+   "femur",
+   "tibia",
+   "radius"
+  ],
+  "CORA_PLANIFIABLES_FICTIF": [
+   "femur",
+   "tibia",
+   "radius",
+   "humerus"
   ],
   "COUVERTURE_MIN_SPHERE": 0.4,
   "CSTAR_MAX_SESAMOIDE": 1.5,
@@ -70,6 +83,7 @@
   "FRACTION_SPONGIEUX_MAX_OBJET": 0.08,
   "GRILLE_MAX_NOEUDS": 12000000.0,
   "GUIDE_BROCHE_MM": 1.6,
+  "GUIDE_CHANFREIN_MM": 0.5,
   "GUIDE_CONGE_MM": 0.8,
   "GUIDE_DEPOUILLE_DEG": 5.0,
   "GUIDE_EPAISSEUR_MIN_MM": 1.2,
@@ -78,12 +92,15 @@
   "GUIDE_JEU_BROCHE_MM": 0.2,
   "GUIDE_JEU_FENTE_MM": 0.2,
   "GUIDE_JEU_MM": 0.3,
+  "GUIDE_JEU_VOISIN_MM": 1.0,
   "GUIDE_LAME_MM": 0.6,
+  "GUIDE_MARGE_CARTILAGE_MM": 1.0,
   "GUIDE_MARGE_MM": 8.0,
   "GUIDE_PAROI_MM": 2.0,
   "GUIDE_PAS_MM": 0.3,
   "GUIDE_PONT_MM": 5.0,
   "GUIDE_SECTEUR_DEG": 75.0,
+  "HU_EMAIL_DENTS": 2250,
   "HU_MIN_VALLEE": 150,
   "IMAGES_CONTROLE": true,
   "INLIERS_MIN_SPHERE": 150,
@@ -98,8 +115,10 @@
   "PROFIL_EXTERIEUR_MM": 2.0,
   "PROFIL_INTERIEUR_MM": 2.5,
   "PROFONDEUR_VALLEE_HU": 250,
+  "PROGRAMME": "CT-CORA3D 1.0",
   "RAPPORT_AIRE_FIBULA_MAX": 0.2,
   "RAPPORT_CONTACT_FUSION": 3.0,
+  "RAPPORT_TETE_FEMUR_MAX": 0.09,
   "RAYON_FERMETURE_MM": 1.0,
   "RAYON_GRAINE_MM": 2.5,
   "RAYON_RECHERCHE_TETE_MM": 35.0,
@@ -125,17 +144,19 @@
   "TOLERANCE_SPHERE_MM": 0.6,
   "TRIANGLES_MAX": 150000,
   "VARIATION_SEUIL_HU": 50,
+  "VERSION": "1.0",
   "VOLUME_MIN_GRAINE_MM3": 30.0,
   "VOLUME_MIN_MORCEAU_MM3": 300.0,
   "VOLUME_MIN_NOMME_MM3": 200.0,
   "VOLUME_MIN_SEGMENT_MM3": 50.0,
-  "VOLUME_PERSISTANCE_MM3": 50.0
+  "VOLUME_PERSISTANCE_MM3": 50.0,
+  "VOXELS_MIN_DENTS": 30
  },
  "durees_segmentation_s": {
-  "lissage": 7.0,
-  "graines": 10.5,
-  "croissance": 15.0,
-  "fusion": 5.0
+  "lissage": 2.9,
+  "graines": 5.5,
+  "croissance": 7.6,
+  "fusion": 1.6
  },
  "os": {
   "bassin": {
@@ -166,7 +187,7 @@
     9,
     16
    ],
-   "libelle": "bassin"
+   "libelle": "pelvis"
   },
   "fabelles": {
    "etanche": true,
@@ -189,7 +210,7 @@
    "etiquettes": [
     26
    ],
-   "libelle": "fabelles"
+   "libelle": "fabellae"
   },
   "femur": {
    "etanche": true,
@@ -212,7 +233,7 @@
    "etiquettes": [
     1
    ],
-   "libelle": "fémur",
+   "libelle": "femur",
    "sensibilite_seuil": {
     "moins": {
      "seuil_hu": 176,
@@ -391,61 +412,61 @@
    "etiquette": 1,
    "nom": "femur",
    "volume_cm3": 82.9,
-   "raison": "os long avec une tête sphérique (rayon 12.62 mm) au contact du bassin"
+   "raison": "long bone with a spherical head (radius 12.62 mm) in contact with the pelvis"
   },
   {
    "etiquette": 2,
    "nom": "bassin",
    "volume_cm3": 60.36,
-   "raison": "gros os au contact de la tête fémorale (acétabulum)"
+   "raison": "large bone in contact with the femoral head (acetabulum)"
   },
   {
    "etiquette": 3,
    "nom": "bassin",
    "volume_cm3": 57.1,
-   "raison": "relié au bassin par un large contact (os coxal, sacrum, vertèbre)"
+   "raison": "connected to the pelvis by a large contact (hip bone, sacrum, vertebra)"
   },
   {
    "etiquette": 4,
    "nom": "tibia",
    "volume_cm3": 42.57,
-   "raison": "os long longé par un os long fin et parallèle (fibula, segment 18)"
+   "raison": "long bone with a thin parallel long bone alongside (fibula, segment 18)"
   },
   {
    "etiquette": 5,
    "nom": "bassin",
    "volume_cm3": 23.01,
-   "raison": "relié au bassin par un large contact (os coxal, sacrum, vertèbre)"
+   "raison": "connected to the pelvis by a large contact (hip bone, sacrum, vertebra)"
   },
   {
    "etiquette": 6,
    "nom": "bassin",
    "volume_cm3": 22.86,
-   "raison": "relié au bassin par un large contact (os coxal, sacrum, vertèbre)"
+   "raison": "connected to the pelvis by a large contact (hip bone, sacrum, vertebra)"
   },
   {
    "etiquette": 7,
    "nom": "bassin",
    "volume_cm3": 19.48,
-   "raison": "relié au bassin par un large contact (os coxal, sacrum, vertèbre)"
+   "raison": "connected to the pelvis by a large contact (hip bone, sacrum, vertebra)"
   },
   {
    "etiquette": 8,
    "nom": "bassin",
    "volume_cm3": 6.47,
-   "raison": "relié au bassin par un large contact (os coxal, sacrum, vertèbre)"
+   "raison": "connected to the pelvis by a large contact (hip bone, sacrum, vertebra)"
   },
   {
    "etiquette": 9,
    "nom": "bassin",
    "volume_cm3": 6.18,
-   "raison": "relié au bassin par un large contact (os coxal, sacrum, vertèbre)"
+   "raison": "connected to the pelvis by a large contact (hip bone, sacrum, vertebra)"
   },
   {
    "etiquette": 10,
    "nom": "patella",
    "volume_cm3": 2.44,
-   "raison": "petit os compact au contact du fémur (le plus gros)"
+   "raison": "small compact bone in contact with the femur (the largest)"
   },
   {
    "etiquette": 11,
@@ -481,7 +502,7 @@
    "etiquette": 16,
    "nom": "bassin",
    "volume_cm3": 1.78,
-   "raison": "relié au bassin par un large contact (os coxal, sacrum, vertèbre)"
+   "raison": "connected to the pelvis by a large contact (hip bone, sacrum, vertebra)"
   },
   {
    "etiquette": 17,
@@ -493,7 +514,7 @@
    "etiquette": 18,
    "nom": "fibula",
    "volume_cm3": 1.5,
-   "raison": "os long fin parallèle au tibia (allongement 8.7)"
+   "raison": "thin long bone parallel to the tibia (elongation 8.7)"
   },
   {
    "etiquette": 19,
@@ -541,7 +562,7 @@
    "etiquette": 26,
    "nom": "fabelles",
    "volume_cm3": 0.52,
-   "raison": "petit os compact accolé au fémur (contact 33 mm², c* = 0.51) : sésamoïde du gastrocnémien"
+   "raison": "small compact bone against the femur (contact 33 mm², c* = 0.51): sesamoid of the gastrocnemius"
   }
  ],
  "reperes": {
@@ -574,7 +595,7 @@
   },
   "tibia": {
    "complet": false,
-   "raison": "extrémité distale coupée par le champ du scanner : il faut les deux articulations pour la méthode CORA",
+   "raison": "distal end cut by the scan field: both joints are needed for the CORA method",
    "cote": "gauche",
    "longueur_mm": 115.6,
    "angles": null,

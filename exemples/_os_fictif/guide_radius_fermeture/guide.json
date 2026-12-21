@@ -1,7 +1,7 @@
 {
-  "generateur": "CT-CORA3D étape 7 (etape7_guide.py)",
+  "generateur": "CT-CORA3D step 7 (etape7_guide.py)",
   "programme": "CT-CORA3D 1.0",
-  "date": "2026-12-09 17:03",
+  "date": "2026-12-21 11:20",
   "os": "radius",
   "type_coin": "fermeture",
   "prescription": {
@@ -9,7 +9,7 @@
     "theta_deg": 20.7536,
     "derotation_deg": 15.01
   },
-  "repere": "X latéral, Y proximal, Z caudal (repère du maillage)",
+  "repere": "X lateral, Y proximal, Z caudal (mesh frame)",
   "parametres": {
     "jeu_mm": 0.3,
     "epaisseur_coque_mm": 3.0,
@@ -60,7 +60,7 @@
   "strategie": {
     "type_coin": "fermeture",
     "regle_paley": 1,
-    "abord": "médial",
+    "abord": "medial",
     "osteotomie_complete": true,
     "translation_osteotomie_mm": 0,
     "charniere_profondeur_mm": 2,
@@ -178,15 +178,15 @@
     "moities_apres_coupe_des_ponts": 2,
     "pieces_attendues": 2,
     "ordre_retrait": [
-      "distale",
-      "proximale"
+      "distal",
+      "proximal"
     ],
     "vitesse_separation": {
-      "proximale": -0.1801,
-      "distale": 0.4843
+      "proximal": -0.1801,
+      "distal": 0.4843
     },
     "retrait": {
-      "proximale": {
+      "proximal": {
         "direction": [
           -0.5638,
           -0.1835,
@@ -197,7 +197,7 @@
         "heurte_autre_moitie_mm3": 0.0,
         "libre": true
       },
-      "distale": {
+      "distal": {
         "direction": [
           -0.2492,
           -0.4871,
@@ -210,11 +210,11 @@
       }
     },
     "appui_moities": {
-      "proximale": {
+      "proximal": {
         "surface_mm2": 510.4,
         "couverture_deg": 98.0
       },
-      "distale": {
+      "distal": {
         "surface_mm2": 731.9,
         "couverture_deg": 164.0
       }
@@ -222,13 +222,13 @@
     "fentes": [
       {
         "plan": 1,
-        "role": "séparation",
+        "role": "separation",
         "largeur_mm": 0.8,
         "longueur_mm": 15.66,
         "guidage_mm": 13.0,
         "inclinaison_max_lame_deg": 0.88,
         "profondeur": "complete",
-        "arret_lame": "corticale opposée (traversée)",
+        "arret_lame": "opposite cortex (cut through)",
         "profondeur_lame_mm": 28.4,
         "fente_parallele_charniere": true,
         "charniere_parallele_a_la_fente_deg": 0.0,
@@ -236,13 +236,13 @@
       },
       {
         "plan": 2,
-        "role": "coupe",
+        "role": "cut",
         "largeur_mm": 0.8,
         "longueur_mm": 15.45,
         "guidage_mm": 13.0,
         "inclinaison_max_lame_deg": 0.88,
         "profondeur": "charniere",
-        "arret_lame": "charnière",
+        "arret_lame": "hinge",
         "profondeur_lame_mm": 26.3,
         "fente_parallele_charniere": true,
         "charniere_parallele_a_la_fente_deg": 0.0,
@@ -430,7 +430,7 @@
     "sommets_repousses_au_jeu": 1,
     "pieces": [
       {
-        "piece": "guide de coupe",
+        "piece": "cutting guide",
         "volume_cm3": 8.036,
         "masse_g": 8.12,
         "dimensions_mm": [
@@ -516,7 +516,7 @@
     ],
     "pieces": [
       {
-        "piece": "guide de réduction",
+        "piece": "reduction guide",
         "volume_cm3": 3.079,
         "masse_g": 3.11,
         "dimensions_mm": [
@@ -531,24 +531,24 @@
   "plaque": null,
   "vis_plaque": null,
   "protocole": [
-    "Abord médial : exposer la face d'appui de l'os sur toute la longueur du guide de coupe.",
-    "Dégager les tissus mous (périoste compris) sur la zone d'appui : le guide est moulé sur l'os nu du scanner, au jeu de 0,3 mm près ; des tissus sous la coque l'empêcheraient de s'asseoir.",
-    "Poser le guide de coupe : il ne s'emboîte que dans une seule position. Appuyer sur chaque moitié : il ne doit ni basculer ni tourner autour de l'os.",
-    "Forer d’abord la broche proximale P1 (Ø 1,6 mm, au moteur, vitesse lente) à travers son manchon : la marquer à 28,2 mm de la pointe et l'enfoncer jusqu'à ce que la marque arrive au haut du manchon. Elle traverse 11,9 mm d'os et sa pointe dépasse la corticale opposée de 3 mm (au plus 30,2 mm depuis le haut du manchon). Le manchon la guide à ± 0,9° près.",
-    "Avant de forer la broche suivante, vérifier que le guide est toujours bien assis : avec une seule broche, il peut encore tourner autour d'elle.",
-    "Puis forer la broche proximale P2 (Ø 1,6 mm, au moteur, vitesse lente) à travers son manchon : la marquer à 28,1 mm de la pointe et l'enfoncer jusqu'à ce que la marque arrive au haut du manchon. Elle traverse 11,8 mm d'os et sa pointe dépasse la corticale opposée de 3 mm (au plus 30,1 mm depuis le haut du manchon). Le manchon la guide à ± 0,9° près.",
-    "Puis forer la broche distale D1 (Ø 1,6 mm, au moteur, vitesse lente) à travers son manchon : la marquer à 30,3 mm de la pointe et l'enfoncer jusqu'à ce que la marque arrive au haut du manchon. Elle traverse 14,0 mm d'os et sa pointe dépasse la corticale opposée de 3 mm (au plus 32,3 mm depuis le haut du manchon). Le manchon la guide à ± 0,9° près.",
-    "Puis forer la broche distale D2 (Ø 1,6 mm, au moteur, vitesse lente) à travers son manchon : la marquer à 32,6 mm de la pointe et l'enfoncer jusqu'à ce que la marque arrive au haut du manchon. Elle traverse 16,3 mm d'os et sa pointe dépasse la corticale opposée de 3 mm (au plus 34,6 mm depuis le haut du manchon). Le manchon la guide à ± 0,9° près.",
-    "Laisser au moins 23 mm de chaque broche hors de l'os (le guide de réduction s'y enfilera) ; couper l'excédent à la pince coupe-broche.",
-    "Couper par la fente 1 sur toute l'épaisseur de l'os (la lame traverse la corticale opposée à 28,4 mm du haut de la tour) ; protéger les tissus mous de l'autre côté de l'os (écarteur de Hohmann).",
-    "Couper par la fente 2 jusqu'au sommet du coin, à 26,3 mm du haut de la tour (repérer cette profondeur sur la lame) : la lame y rejoint le trait de la fente 1 et le coin osseux se détache.",
-    "Couper les 2 ponts (aux deux bouts de la fente 1) au ras des moitiés, à la pince coupe-broche.",
-    "Retirer la moitié distale en la faisant glisser le long de ses broches, puis la moitié proximale ; retirer le coin osseux.",
-    "Couper l'ulna avec son propre guide (2e os : onglet CORA, étape 14), par un court abord caudo-latéral, les broches du radius laissées en place ; sans ce guide, l'ostéotomiser au niveau de la coupe radiale. Intacte, elle empêcherait la correction.",
-    "Fermer le coin jusqu'au contact des surfaces coupées et faire tourner le fragment distal de 15,0° autour de son axe (dérotation), jusqu'à ce que les 4 broches soient parallèles.",
-    "Enfiler le guide de réduction sur les 4 broches jusqu'au contact de ses manchons avec l'os : il tient les fragments dans la position planifiée (angle, torsion et translation). Deux broches par fragment empêchent chaque fragment de tourner autour de ses broches ; seul le glissement le long des broches reste libre : garder le guide pressé contre les deux fragments jusqu'à la fixation.",
-    "Tenir la réduction pour poser la plaque : une ou deux broches provisoires (Ø 1,2 à 1,6 mm) croisées à travers le trait, à l'écart de la future plaque, ou une pince de réduction à pointes. Retirer alors le guide de réduction, qui gênerait la plaque.",
-    "Poser et visser la plaque ; retirer ensuite les broches provisoires et les broches P1, P2, D1 et D2."
+    "Medial approach: expose the bearing face of the bone over the whole length of the cutting guide.",
+    "Clear the soft tissues (periosteum included) over the bearing area: the guide is moulded on the bare bone of the CT scan, with a 0.3 mm clearance; tissue under the shell would prevent it from seating.",
+    "Fit the cutting guide: it fits in one position only. Press on each half: it must neither rock nor rotate around the bone.",
+    "First drill the proximal pin P1 (Ø 1.6 mm, power drill, low speed) through its sleeve: mark it at 28.2 mm from the tip and push it in until the mark reaches the top of the sleeve. It crosses 11.9 mm of bone and its tip goes 3 mm beyond the opposite cortex (at most 30.2 mm from the top of the sleeve). The sleeve guides it to within ± 0.9°.",
+    "Before drilling the next pin, check that the guide is still well seated: with a single pin, it can still rotate around it.",
+    "Then drill the proximal pin P2 (Ø 1.6 mm, power drill, low speed) through its sleeve: mark it at 28.1 mm from the tip and push it in until the mark reaches the top of the sleeve. It crosses 11.8 mm of bone and its tip goes 3 mm beyond the opposite cortex (at most 30.1 mm from the top of the sleeve). The sleeve guides it to within ± 0.9°.",
+    "Then drill the distal pin D1 (Ø 1.6 mm, power drill, low speed) through its sleeve: mark it at 30.3 mm from the tip and push it in until the mark reaches the top of the sleeve. It crosses 14.0 mm of bone and its tip goes 3 mm beyond the opposite cortex (at most 32.3 mm from the top of the sleeve). The sleeve guides it to within ± 0.9°.",
+    "Then drill the distal pin D2 (Ø 1.6 mm, power drill, low speed) through its sleeve: mark it at 32.6 mm from the tip and push it in until the mark reaches the top of the sleeve. It crosses 16.3 mm of bone and its tip goes 3 mm beyond the opposite cortex (at most 34.6 mm from the top of the sleeve). The sleeve guides it to within ± 0.9°.",
+    "Leave at least 23 mm of each pin outside the bone (the reduction guide will slide onto it); cut the excess with a pin cutter.",
+    "Cut through slot 1 over the whole thickness of the bone (the blade crosses the opposite cortex at 28.4 mm from the top of the tower); protect the soft tissues on the other side of the bone (Hohmann retractor).",
+    "Cut through slot 2 down to the apex of the wedge, at 26.3 mm from the top of the tower (mark this depth on the blade): the blade meets the cut of slot 1 there and the bone wedge comes loose.",
+    "Cut the 2 bridges (at both ends of slot 1) flush with the halves, with a pin cutter.",
+    "Remove the distal half by sliding it along its pins, then the proximal half; remove the bone wedge.",
+    "Cut the ulna with its own guide (2nd bone: CORA tab, step 14), through a short caudolateral approach, with the pins of the radius left in place; without this guide, osteotomise it at the level of the radial cut. Left intact, it would prevent the correction.",
+    "Close the wedge until the cut surfaces touch and rotate the distal fragment by 15.0° around its axis (derotation), until the 4 pins are parallel.",
+    "Slide the reduction guide onto the 4 pins until its sleeves touch the bone: it holds the fragments in the planned position (angle, torsion and translation). Two pins per fragment prevent each fragment from rotating around its pins; only the sliding along the pins remains free: keep the guide pressed against both fragments until the fixation.",
+    "Hold the reduction to apply the plate: one or two provisional pins (Ø 1.2 to 1.6 mm) crossed through the cut, away from the future plate, or pointed reduction forceps. Then remove the reduction guide, which would be in the way of the plate.",
+    "Apply and screw the plate; then remove the provisional pins and pins P1, P2, D1 and D2."
   ],
   "alertes": [],
   "fichiers": [
@@ -561,7 +561,7 @@
     "plan_guide.pdf",
     "plan_guide.png"
   ],
-  "duree_s": 14.5,
+  "duree_s": 16.7,
   "dimensions": {
     "parametres": {
       "jeu_mm": 0.3,
@@ -588,26 +588,26 @@
     "fentes": [
       {
         "fente": 1,
-        "role": "séparation",
+        "role": "separation",
         "largeur_mm": 0.8,
         "longueur_mm": 15.7,
         "largeur_os_mm": 13.7,
         "hauteur_tour_mm": 16.9,
         "guidage_mm": 13.0,
         "epaisseur_tour_mm": 4.8,
-        "arret_lame": "corticale opposée",
+        "arret_lame": "opposite cortex",
         "profondeur_lame_mm": 28.4
       },
       {
         "fente": 2,
-        "role": "coupe",
+        "role": "cut",
         "largeur_mm": 0.8,
         "longueur_mm": 15.5,
         "largeur_os_mm": 13.5,
         "hauteur_tour_mm": 17.0,
         "guidage_mm": 13.0,
         "epaisseur_tour_mm": 4.8,
-        "arret_lame": "charnière",
+        "arret_lame": "hinge",
         "profondeur_lame_mm": 26.3
       }
     ],
@@ -663,13 +663,13 @@
       "hauteur_mm": 28.7
     },
     "formules": {
-      "longueur de fente": "largeur de l'os dans le plan de coupe + 2 mm",
-      "haut de tour": "os + j + e + g (au point le plus haut de l'os dans la fente)",
-      "profondeur de lame": "du haut de la tour à la charnière, ou à la corticale opposée (coupe complète)",
-      "épaisseur de tour": "s + js + 2 p",
-      "diamètre du manchon": "Øb + jb + 2 p",
-      "longueur de coque": "de la broche la plus proximale − m à la plus distale + m (≥ 10 mm des extrémités articulaires)",
-      "ponts": "p × hp, en haut des parois d'extrémité de la 1re fente"
+      "slot length": "bone width in the cut plane + 2 mm",
+      "top of the tower": "bone + j + e + g (at the highest point of the bone in the slot)",
+      "blade depth": "from the top of the tower to the hinge, or to the opposite cortex (complete cut)",
+      "tower thickness": "s + js + 2 p",
+      "sleeve diameter": "Øb + jb + 2 p",
+      "shell length": "from the most proximal pin − m to the most distal pin + m (≥ 10 mm from the joint ends)",
+      "bridges": "p × hp, at the top of the end walls of the 1st slot"
     },
     "guide_reduction": {
       "longueur_axe_os_mm": 64.5,

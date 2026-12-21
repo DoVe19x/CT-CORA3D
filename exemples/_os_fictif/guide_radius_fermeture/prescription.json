@@ -1,11 +1,11 @@
 {
   "schema_version": "v2.2",
-  "generateur": "CORA 3D (PMD2, ECAM), modèle synthétique",
+  "generateur": "CORA 3D (PMD2, ECAM), synthetic model",
   "os": "radius",
   "cote": "droit",
   "unites": "mm",
   "fichier_maillage": "radius_deforme.stl",
-  "repere": "X latéral, Y proximal, Z caudal (repère du maillage)",
+  "repere": "X lateral, Y proximal, Z caudal (mesh frame)",
   "deformite": {
     "theta_deg": 20.7536,
     "frontal_deg": -15.0093,
@@ -20,18 +20,18 @@
     ]
   },
   "reference": {
-    "type": "os sain du modèle (membre controlatéral)"
+    "type": "healthy bone of the model (opposite limb)"
   },
   "strategie": {
     "type_coin": "fermeture",
     "regle_paley": 1,
-    "torsion": "corrigée : dérotation de 15°",
+    "torsion": "corrected: derotation of 15°",
     "decalage_coupe_mm": 0,
     "decalage_coupe_signe_mm": 0,
     "translation_osteotomie_mm": 0,
     "translation_barksfield_mm": 0,
     "t_max_mm": 0,
-    "abord": "médial",
+    "abord": "medial",
     "face_du_coin": [
       -0.6951,
       -0.1835,
@@ -294,7 +294,7 @@
       10,
       10
     ],
-    "entraxe_mode": "automatique",
+    "entraxe_mode": "automatic",
     "entraxe_impose_mm": null,
     "entraxe_impose_impossible": false,
     "degagement_vis_mm": null,
@@ -359,7 +359,7 @@
   },
   "plaque": null,
   "torsion": {
-    "definition": "tête radiale → surface carpienne (scanner ; normale : Kroner 2017)",
+    "definition": "radial head → carpal surface (CT; normal: Kroner 2017)",
     "avant_deg": 14.38,
     "apres_correction_angulaire_deg": 15.01,
     "cible_deg": 0,
@@ -371,9 +371,9 @@
         -9.200000000000001,
         16.400000000000002
       ],
-      "source": "Kroner et al. 2017 (CT, chiens moyens à grands sains : 3,6 ± 6,4°) ; Shih-Tzu 20,9 ± 3,0° (Jeong et al. 2020)"
+      "source": "Kroner et al. 2017 (CT, healthy medium to large dogs: 3.6 ± 6.4°); Shih Tzu 20.9 ± 3.0° (Jeong et al. 2020)"
     },
-    "convention": "− = interne, + = externe (Longo 2022)"
+    "convention": "− = internal, + = external (Longo 2022)"
   },
   "guide": {
     "face_appui": [
@@ -401,17 +401,17 @@
     {
       "niveau": "ok",
       "id": "cartilage",
-      "texte": "cartilage articulaire à 46,4 mm du trait (≥ 5 mm)"
+      "texte": "joint cartilage 46.4 mm from the cut (≥ 5 mm)"
     },
     {
       "niveau": "info",
       "id": "consolidation",
-      "texte": "diaphyse : os cortical, consolidation plus lente (contact osseux et stabilité de la fixation importants)"
+      "texte": "diaphysis: cortical bone, slower healing (bone contact and stability of the fixation are important)"
     },
     {
       "niveau": "info",
       "id": "abord",
-      "texte": "abord médial : veine céphalique et nerf radial superficiel (crânio-médiaux) ; artère, veine et nerf médians derrière l'os, sous le fléchisseur radial du carpe (protéger la corticale opposée avec un écarteur de Hohmann)"
+      "texte": "medial approach: cephalic vein and superficial radial nerve (craniomedial); median artery, vein and nerve behind the bone, under the flexor carpi radialis (protect the opposite cortex with a Hohmann retractor)"
     }
   ],
   "prevision": {
@@ -419,9 +419,9 @@
     "translation_residuelle_mm": 0.068455
   },
   "alertes": [
-    "broches tournées de 10° autour de l'os (cartilage, os voisin évités)",
-    "broches du fragment proximal décalées de 2 mm de la ligne centrale de l'os (cartilage ou os voisin évités)",
-    "ulna intacte dans ce plan (obstacle pour la lame, le guide et les broches) : la couper avec son propre guide (2e os, étape 14) avant la correction, sinon elle l'empêche"
+    "pins rotated by 10° around the bone (cartilage, neighbouring bone avoided)",
+    "pins of the proximal fragment shifted by 2 mm from the central line of the bone (cartilage or neighbouring bone avoided)",
+    "ulna intact in this plan (obstacle for the blade, the guide and the pins): cut it with its own guide (2nd bone, step 14) before the correction, otherwise it prevents it"
   ],
   "verite_terrain": {
     "synthetique": true,

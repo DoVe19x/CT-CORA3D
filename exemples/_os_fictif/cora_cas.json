@@ -3,5 +3,5 @@
  "cible": null,
  "controlateral": null,
  "candidats": [],
- "raison": "aucun fémur ni tibia segmenté dans ce scanner"
+ "raison": "no segmented femur or tibia in this CT scan"
 }

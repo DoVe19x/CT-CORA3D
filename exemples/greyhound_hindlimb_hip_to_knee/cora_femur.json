@@ -4,13 +4,14 @@
  "serie": "greyhound_hindlimb_hip_to_knee",
  "fichier_stl": "femur.stl",
  "systeme": "LPS",
- "date": "2026-11-04T17:39:34",
+ "programme": "CT-CORA3D 1.0",
+ "date": "2026-12-21T11:00:03",
  "longueur_mm": 236.4,
  "cote": "gauche",
  "raisons": {
-  "proximal": "côté de la tête fémorale trouvée par la segmentation",
-  "lateral": "à l'opposé de la tête fémorale (la tête est médiale)",
-  "caudal": "côté de l'échancrure intercondylaire"
+  "proximal": "side of the femoral head found by the segmentation",
+  "lateral": "opposite to the femoral head (the head is medial)",
+  "caudal": "side of the intercondylar notch"
  },
  "tronque": {
   "proximal": false,
@@ -19,17 +20,17 @@
  "couvercles": {
   "haut": {
    "coupe": false,
-   "methode": "bords du volume (étape 4)",
+   "methode": "edges of the volume (step 4)",
    "bords": []
   },
   "bas": {
    "coupe": false,
-   "methode": "bords du volume (étape 4)",
+   "methode": "edges of the volume (step 4)",
    "bords": []
   }
  },
  "avertissements": [
-  "côté anatomique (gauche) différent du côté lu dans le repère du scanner (droit) : vérifier la position déclarée du patient"
+  "anatomical side (left) different from the side read in the scanner frame (right): check the declared position of the patient"
  ],
  "cote_scanner": "droit",
  "qualite": {
@@ -49,7 +50,7 @@
  "raison": "",
  "miroir": true,
  "repere": {
-  "description": "X latéral, Y proximal, Z caudal (mm) ; membre gauche ramené à un droit par symétrie",
+  "description": "X lateral, Y proximal, Z caudal (mm); left limb turned into a right one by symmetry",
   "scanner_vers_os": [
    [
     -0.356294,
@@ -167,23 +168,23 @@
   ]
  },
  "noms": {
-  "head_center": "centre de la tête fémorale",
-  "gt_tip": "sommet du grand trochanter",
-  "cond_med_center": "centre du condyle médial",
-  "cond_lat_center": "centre du condyle latéral",
-  "cond_med_dist": "point distal du condyle médial",
-  "cond_lat_dist": "point distal du condyle latéral",
-  "cond_med_caud": "point caudal du condyle médial",
-  "cond_lat_caud": "point caudal du condyle latéral",
-  "epi_med": "épicondyle médial",
-  "epi_lat": "épicondyle latéral",
-  "troch_dist": "fond de la trochlée (distal)",
-  "troch_prox": "fond de la trochlée (proximal)",
-  "neck_base": "centre du col",
-  "lt_tip": "petit trochanter",
-  "neck_base_lt": "base du col (niveau du petit trochanter)",
-  "fem_axe_13": "axe anatomique (milieu à 1/3)",
-  "fem_axe_12": "axe anatomique (milieu à 1/2)"
+  "head_center": "centre of the femoral head",
+  "gt_tip": "tip of the greater trochanter",
+  "cond_med_center": "centre of the medial condyle",
+  "cond_lat_center": "centre of the lateral condyle",
+  "cond_med_dist": "distal point of the medial condyle",
+  "cond_lat_dist": "distal point of the lateral condyle",
+  "cond_med_caud": "caudal point of the medial condyle",
+  "cond_lat_caud": "caudal point of the lateral condyle",
+  "epi_med": "medial epicondyle",
+  "epi_lat": "lateral epicondyle",
+  "troch_dist": "bottom of the trochlear groove (distal)",
+  "troch_prox": "bottom of the trochlear groove (proximal)",
+  "neck_base": "centre of the neck",
+  "lt_tip": "lesser trochanter",
+  "neck_base_lt": "base of the neck (level of the lesser trochanter)",
+  "fem_axe_13": "anatomical axis (middle at 1/3)",
+  "fem_axe_12": "anatomical axis (middle at 1/2)"
  },
  "ligne_centrale": [
   [
@@ -778,8 +779,8 @@
  "torsion": {
   "valeur_deg": 25.13,
   "statut": "normale",
-  "nom": "antéversion fémorale",
-  "definition": "axe de la diaphyse ; axe du col = centre de la tête → base du col au niveau du petit trochanter ; ligne condylaire caudale ; + = col dirigé vers crânial",
+  "nom": "femoral anteversion",
+  "definition": "shaft axis; neck axis = centre of the head → base of the neck at the level of the lesser trochanter; caudal condylar line; + = neck pointing cranially",
   "normale": {
    "m": 31.0,
    "sd": 5.0,
@@ -787,7 +788,7 @@
     20.0,
     35.0
    ],
-   "source": "Al Aiyan et al. 2021 (CT, 58 chiens) ; seuils < 20° (rétroversion = torsion externe) et > 35° (antéversion excessive = torsion interne) : Longo et al. 2022"
+   "source": "Al Aiyan et al. 2021 (CT, 58 dogs); thresholds < 20° (retroversion = external torsion) and > 35° (excessive anteversion = internal torsion): Longo et al. 2022"
   },
   "definition_cora3d_deg": 15.21
  },
@@ -802,7 +803,7 @@
   "aLDFA": {
    "publiee": 94.0,
    "sd": 3.3,
-   "source": "Vezzoni L et al. 2022 (= Tomlinson 2007, berger allemand)",
+   "source": "Vezzoni L et al. 2022 (= Tomlinson 2007, German Shepherd)",
    "ecart_definition": 0.01,
    "valeur": 94.01
   },
@@ -816,10 +817,10 @@
   "aCdDFA": {
    "publiee": 90.5,
    "sd": 6.3,
-   "source": "Kara et al. 2018 (définition voisine)",
+   "source": "Kara et al. 2018 (similar definition)",
    "ecart_definition": -8.25,
    "valeur": 88.12,
-   "note": "pas de valeur publiée de même définition : os sain du modèle mesuré par le programme"
+   "note": "no published value with the same definition: healthy bone of the model measured by the program"
   }
  },
  "reperes_scanner": {

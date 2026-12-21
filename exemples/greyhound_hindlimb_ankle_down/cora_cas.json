@@ -7,11 +7,12 @@
    "nom": "tibia",
    "os": "tibia",
    "complet": false,
-   "raison": "extrémité distale coupée par le champ du scanner : il faut les deux articulations pour la méthode CORA",
+   "raison": "distal end cut by the scan field: both joints are needed for the CORA method",
    "cote": "droit",
    "longueur_mm": 80.6,
-   "ecart_normes": null
+   "ecart_normes": null,
+   "planifiable": true
   }
  ],
- "raison": "aucun fémur ni tibia complet dans ce scanner : tibia : extrémité distale coupée par le champ du scanner : il faut les deux articulations pour la méthode CORA"
+ "raison": "no complete femur, tibia or radius in this scan: tibia: distal end cut by the scan field: both joints are needed for the CORA method"
 }

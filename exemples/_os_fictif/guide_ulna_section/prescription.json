@@ -1,11 +1,11 @@
 {
   "schema_version": "v2.2",
-  "generateur": "CT-CORA3D (PMD2, ECAM), os segmenté sur CT : 2e os (ulna), suit la correction du radius",
+  "generateur": "CT-CORA3D (PMD2, ECAM), bone segmented on CT: 2nd bone (ulna), follows the correction of the radius",
   "os": "ulna",
   "cote": "droit",
   "unites": "mm",
   "fichier_maillage": "ulna_deforme.stl",
-  "repere": "X latéral, Y proximal, Z caudal (repère du maillage)",
+  "repere": "X lateral, Y proximal, Z caudal (mesh frame)",
   "deformite": {
     "theta_deg": 20.7536,
     "suit": "radius"
@@ -13,7 +13,7 @@
   "strategie": {
     "type_coin": "section",
     "regle_paley": null,
-    "abord": "caudo-latéral",
+    "abord": "caudolateral",
     "abord_non_usuel": false,
     "faisable_abord_usuel": true,
     "voisin_sur_lame": null,
@@ -89,7 +89,7 @@
         1
       ]
     ],
-    "suit": "fragment distal du radius"
+    "suit": "distal fragment of the radius"
   },
   "broches": [
     {
@@ -303,6 +303,6 @@
     "ecart_bouts_ulna_mm": 7.7
   },
   "alertes": [
-    "broches de l'ulna tournées de 40° autour de l'os (radius ou ses broches évités)"
+    "pins of the ulna rotated by 40° around the bone (radius or its pins avoided)"
   ]
 }

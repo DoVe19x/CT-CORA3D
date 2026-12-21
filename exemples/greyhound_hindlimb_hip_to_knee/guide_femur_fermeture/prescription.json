@@ -1,11 +1,11 @@
 {
   "schema_version": "v2.2",
-  "generateur": "CT-CORA3D (PMD2, ECAM), os segmenté sur CT, déformité de test simulée",
+  "generateur": "CT-CORA3D (PMD2, ECAM), bone segmented on CT, simulated test deformity",
   "os": "femur",
   "cote": "droit",
   "unites": "mm",
   "fichier_maillage": "femur_deforme_test.stl",
-  "repere": "X latéral, Y proximal, Z caudal (repère du maillage ; membre gauche mis en miroir)",
+  "repere": "X lateral, Y proximal, Z caudal (mesh frame; left limb mirrored)",
   "deformite": {
     "theta_deg": 17.7842,
     "frontal_deg": 15,
@@ -20,18 +20,18 @@
     ]
   },
   "reference": {
-    "type": "os avant la déformité de test (membre controlatéral idéal)"
+    "type": "bone before the test deformity (ideal opposite limb)"
   },
   "strategie": {
     "type_coin": "fermeture",
     "regle_paley": 1,
-    "torsion": "corrigée : dérotation de 15°",
+    "torsion": "corrected: derotation of 15°",
     "decalage_coupe_mm": 0,
     "decalage_coupe_signe_mm": 0,
     "translation_osteotomie_mm": 0,
     "translation_barksfield_mm": 0,
     "t_max_mm": 0,
-    "abord": "latéral",
+    "abord": "lateral",
     "face_du_coin": [
       0.8253,
       -0.1546,
@@ -294,7 +294,7 @@
       6.5,
       6.5
     ],
-    "entraxe_mode": "automatique",
+    "entraxe_mode": "automatic",
     "entraxe_impose_mm": null,
     "entraxe_impose_impossible": false,
     "degagement_vis_mm": null,
@@ -359,7 +359,7 @@
   },
   "plaque": null,
   "torsion": {
-    "definition": "publiée (Al Aiyan 2021 / Brühschwein 2023)",
+    "definition": "published (Al Aiyan 2021 / Brühschwein 2023)",
     "avant_deg": 7.7,
     "apres_correction_angulaire_deg": 10.13,
     "cible_deg": 25.13,
@@ -371,9 +371,9 @@
         20,
         35
       ],
-      "source": "Al Aiyan et al. 2021 (CT) ; seuils de Longo et al. 2022"
+      "source": "Al Aiyan et al. 2021 (CT); thresholds of Longo et al. 2022"
     },
-    "convention": "antéversion : + = col vers crânial"
+    "convention": "anteversion: + = neck pointing cranially"
   },
   "guide": {
     "face_appui": [
@@ -401,17 +401,17 @@
     {
       "niveau": "ok",
       "id": "cartilage",
-      "texte": "cartilage articulaire à 9,6 mm du trait (≥ 5 mm)"
+      "texte": "joint cartilage 9.6 mm from the cut (≥ 5 mm)"
     },
     {
       "niveau": "info",
       "id": "consolidation",
-      "texte": "diaphyse : os cortical, consolidation plus lente (contact osseux et stabilité de la fixation importants)"
+      "texte": "diaphysis: cortical bone, slower healing (bone contact and stability of the fixation are important)"
     },
     {
       "niveau": "info",
       "id": "abord",
-      "texte": "abord latéral : nerf sciatique en arrière du fémur (protéger la corticale caudale) ; vaste latéral et biceps fémoral à écarter"
+      "texte": "lateral approach: sciatic nerve behind the femur (protect the caudal cortex); vastus lateralis and biceps femoris to retract"
     }
   ],
   "prevision": {
@@ -419,8 +419,8 @@
     "translation_residuelle_mm": 0
   },
   "alertes": [
-    "broches tournées de 35° autour de l'os (cartilage, os voisin évités)",
-    "fragment distal court : ses 2 broches sont côte à côte (écart 6.5 mm)"
+    "pins rotated by 35° around the bone (cartilage, neighbouring bone avoided)",
+    "short distal fragment: its 2 pins are side by side (spacing 6.5 mm)"
   ],
   "os_segmente": {
     "serie": "greyhound_hindlimb_hip_to_knee",
@@ -428,7 +428,7 @@
     "systeme_scanner": "LPS",
     "cote_anatomique": "gauche",
     "miroir": true,
-    "reperes_detectes": "etape6_reperes.py (repères automatiques)",
+    "reperes_detectes": "etape6_reperes.py (automatic landmarks)",
     "repere_scanner": {
       "os_vers_scanner": [
         [

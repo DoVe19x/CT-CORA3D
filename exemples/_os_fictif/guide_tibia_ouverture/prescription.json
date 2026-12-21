@@ -1,11 +1,11 @@
 {
   "schema_version": "v2.2",
-  "generateur": "CORA 3D (PMD2, ECAM), modèle synthétique",
+  "generateur": "CORA 3D (PMD2, ECAM), synthetic model",
   "os": "tibia",
   "cote": "droit",
   "unites": "mm",
   "fichier_maillage": "tibia_deforme.stl",
-  "repere": "X latéral, Y proximal, Z caudal (repère du maillage)",
+  "repere": "X lateral, Y proximal, Z caudal (mesh frame)",
   "deformite": {
     "theta_deg": 17.7841,
     "frontal_deg": 14.9943,
@@ -20,18 +20,18 @@
     ]
   },
   "reference": {
-    "type": "os sain du modèle (membre controlatéral)"
+    "type": "healthy bone of the model (opposite limb)"
   },
   "strategie": {
     "type_coin": "ouverture",
     "regle_paley": 1,
-    "torsion": "non corrigée",
+    "torsion": "not corrected",
     "decalage_coupe_mm": 0,
     "decalage_coupe_signe_mm": 0,
     "translation_osteotomie_mm": 0,
     "translation_barksfield_mm": 0,
     "t_max_mm": 0,
-    "abord": "médial",
+    "abord": "medial",
     "face_du_coin": [
       -0.8256,
       0.1526,
@@ -281,7 +281,7 @@
       10,
       10
     ],
-    "entraxe_mode": "automatique",
+    "entraxe_mode": "automatic",
     "entraxe_impose_mm": null,
     "entraxe_impose_impossible": false,
     "degagement_vis_mm": null,
@@ -346,7 +346,7 @@
   },
   "plaque": null,
   "torsion": {
-    "definition": "CORA 3D (modèle synthétique)",
+    "definition": "CORA 3D (synthetic model)",
     "avant_deg": 0.02,
     "apres_correction_angulaire_deg": -0.61,
     "cible_deg": -0.69,
@@ -358,9 +358,9 @@
         -10,
         2
       ],
-      "source": "Brühschwein et al. 2023 (3D-CT) ; seuils de Longo et al. 2022 (Méthodes)"
+      "source": "Brühschwein et al. 2023 (3D-CT); thresholds of Longo et al. 2022 (Methods)"
     },
-    "convention": "− = interne, + = externe (Longo 2022)"
+    "convention": "− = internal, + = external (Longo 2022)"
   },
   "guide": {
     "face_appui": [
@@ -388,17 +388,17 @@
     {
       "niveau": "ok",
       "id": "cartilage",
-      "texte": "cartilage articulaire à 77,7 mm du trait (≥ 5 mm)"
+      "texte": "joint cartilage 77.7 mm from the cut (≥ 5 mm)"
     },
     {
       "niveau": "info",
       "id": "consolidation",
-      "texte": "diaphyse : os cortical, consolidation plus lente (contact osseux et stabilité de la fixation importants)"
+      "texte": "diaphysis: cortical bone, slower healing (bone contact and stability of the fixation are important)"
     },
     {
       "niveau": "info",
       "id": "abord",
-      "texte": "abord médial : veine et artère saphènes médiales et nerf saphène, qui croisent la face médiale ; derrière l'os, artères poplitée puis tibiale crâniale (protéger la corticale opposée avec un écarteur de Hohmann)"
+      "texte": "medial approach: medial saphenous vein and artery and saphenous nerve, which cross the medial face; behind the bone, popliteal then cranial tibial arteries (protect the opposite cortex with a Hohmann retractor)"
     }
   ],
   "prevision": {

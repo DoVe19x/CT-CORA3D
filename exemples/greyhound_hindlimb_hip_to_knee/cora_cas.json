@@ -10,17 +10,19 @@
    "raison": "",
    "cote": "gauche",
    "longueur_mm": 236.4,
-   "ecart_normes": 3.87
+   "ecart_normes": 3.87,
+   "planifiable": true
   },
   {
    "nom": "tibia",
    "os": "tibia",
    "complet": false,
-   "raison": "extrémité distale coupée par le champ du scanner : il faut les deux articulations pour la méthode CORA",
+   "raison": "distal end cut by the scan field: both joints are needed for the CORA method",
    "cote": "gauche",
    "longueur_mm": 115.6,
-   "ecart_normes": null
+   "ecart_normes": null,
+   "planifiable": true
   }
  ],
- "raison": "seul os complet du scanner (femur)"
+ "raison": "only complete bone of the scan (femur)"
 }

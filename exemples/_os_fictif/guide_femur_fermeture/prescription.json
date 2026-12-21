@@ -1,11 +1,11 @@
 {
   "schema_version": "v2.2",
-  "generateur": "CORA 3D (PMD2, ECAM), modèle synthétique",
+  "generateur": "CORA 3D (PMD2, ECAM), synthetic model",
   "os": "femur",
   "cote": "droit",
   "unites": "mm",
   "fichier_maillage": "femur_deforme.stl",
-  "repere": "X latéral, Y proximal, Z caudal (repère du maillage)",
+  "repere": "X lateral, Y proximal, Z caudal (mesh frame)",
   "deformite": {
     "theta_deg": 21.4242,
     "frontal_deg": 15.9684,
@@ -20,18 +20,18 @@
     ]
   },
   "reference": {
-    "type": "os sain du modèle (membre controlatéral)"
+    "type": "healthy bone of the model (opposite limb)"
   },
   "strategie": {
     "type_coin": "fermeture",
     "regle_paley": 2,
-    "torsion": "non corrigée",
+    "torsion": "not corrected",
     "decalage_coupe_mm": 3,
     "decalage_coupe_signe_mm": -3,
     "translation_osteotomie_mm": 1.1,
     "translation_barksfield_mm": 1.14,
     "t_max_mm": 0,
-    "abord": "latéral",
+    "abord": "lateral",
     "face_du_coin": [
       0.7191,
       -0.177,
@@ -294,7 +294,7 @@
       10,
       10
     ],
-    "entraxe_mode": "automatique",
+    "entraxe_mode": "automatic",
     "entraxe_impose_mm": null,
     "entraxe_impose_impossible": false,
     "degagement_vis_mm": null,
@@ -359,7 +359,7 @@
   },
   "plaque": null,
   "torsion": {
-    "definition": "CORA 3D (modèle synthétique)",
+    "definition": "CORA 3D (synthetic model)",
     "avant_deg": 23.56,
     "apres_correction_angulaire_deg": 29.29,
     "cible_deg": 29.71,
@@ -371,9 +371,9 @@
         20,
         35
       ],
-      "source": "Al Aiyan et al. 2021 (CT) ; seuils de Longo et al. 2022"
+      "source": "Al Aiyan et al. 2021 (CT); thresholds of Longo et al. 2022"
     },
-    "convention": "antéversion : + = col vers crânial"
+    "convention": "anteversion: + = neck pointing cranially"
   },
   "guide": {
     "face_appui": [
@@ -401,22 +401,22 @@
     {
       "niveau": "ok",
       "id": "cartilage",
-      "texte": "cartilage articulaire à 5,7 mm du trait (≥ 5 mm)"
+      "texte": "joint cartilage 5.7 mm from the cut (≥ 5 mm)"
     },
     {
       "niveau": "info",
       "id": "consolidation",
-      "texte": "diaphyse : os cortical, consolidation plus lente (contact osseux et stabilité de la fixation importants)"
+      "texte": "diaphysis: cortical bone, slower healing (bone contact and stability of the fixation are important)"
     },
     {
       "niveau": "info",
       "id": "translation",
-      "texte": "translation de 1,1 mm à l'ostéotomie (6 % de la largeur de l'os)"
+      "texte": "translation of 1.1 mm at the osteotomy (6 % of the bone width)"
     },
     {
       "niveau": "info",
       "id": "abord",
-      "texte": "abord latéral : nerf sciatique en arrière du fémur (protéger la corticale caudale) ; vaste latéral et biceps fémoral à écarter"
+      "texte": "lateral approach: sciatic nerve behind the femur (protect the caudal cortex); vastus lateralis and biceps femoris to retract"
     }
   ],
   "prevision": {
@@ -424,9 +424,9 @@
     "translation_residuelle_mm": 0.026807
   },
   "alertes": [
-    "broches tournées de 10° autour de l'os (cartilage, os voisin évités)",
-    "face du coin crânio-latérale (la rotule est sur le trajet de la lame) : guide posé par l'abord latéral, face crânio-latérale à 15° de la face du coin, ostéotomie complète (charnière non conservée)",
-    "règle 2 de Paley : coupe à 3 mm au-dessus du CORA (hors du cartilage), translation de 1.1 mm à l'ostéotomie"
+    "pins rotated by 10° around the bone (cartilage, neighbouring bone avoided)",
+    "craniolateral wedge face (the patella is in the path of the blade): guide placed through the lateral approach, craniolateral face at 15° from the wedge face, complete osteotomy (hinge not kept)",
+    "Paley rule 2: cut 3 mm above the CORA (outside the cartilage), translation of 1.1 mm at the osteotomy"
   ],
   "verite_terrain": {
     "synthetique": true,

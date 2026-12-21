@@ -7,7 +7,7 @@
    "nom": "femur",
    "os": "femur",
    "complet": false,
-   "raison": "extrémité proximale coupée par le champ du scanner : il faut les deux articulations pour la méthode CORA",
+   "raison": "proximal end cut by the scan field: both joints are needed for the CORA method",
    "cote": "droit",
    "longueur_mm": 99.0,
    "ecart_normes": null,
@@ -24,5 +24,5 @@
    "planifiable": true
   }
  ],
- "raison": "seul os complet du scanner (tibia)"
+ "raison": "only complete bone of the scan (tibia)"
 }

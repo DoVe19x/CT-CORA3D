@@ -4,13 +4,14 @@
  "serie": "greyhound_hindlimb_knee_to_ankle",
  "fichier_stl": "tibia.stl",
  "systeme": "LPS",
- "date": "2026-11-11T16:14:20",
+ "programme": "CT-CORA3D 1.0",
+ "date": "2026-12-21T10:59:43",
  "longueur_mm": 246.6,
  "cote": "gauche",
  "raisons": {
-  "proximal": "extrémité la plus large (plateau tibial)",
-  "lateral": "côté de la fibula",
-  "caudal": "à l'opposé de la crête tibiale (crâniale)"
+  "proximal": "widest end (tibial plateau)",
+  "lateral": "fibula side",
+  "caudal": "opposite to the tibial crest (cranial)"
  },
  "tronque": {
   "proximal": false,
@@ -19,17 +20,17 @@
  "couvercles": {
   "haut": {
    "coupe": false,
-   "methode": "bords du volume (étape 4)",
+   "methode": "edges of the volume (step 4)",
    "bords": []
   },
   "bas": {
    "coupe": false,
-   "methode": "bords du volume (étape 4)",
+   "methode": "edges of the volume (step 4)",
    "bords": []
   }
  },
  "avertissements": [
-  "côté anatomique (gauche) différent du côté lu dans le repère du scanner (droit) : vérifier la position déclarée du patient"
+  "anatomical side (left) different from the side read in the scanner frame (right): check the declared position of the patient"
  ],
  "cote_scanner": "droit",
  "qualite": {
@@ -42,7 +43,7 @@
  "raison": "",
  "miroir": true,
  "repere": {
-  "description": "X latéral, Y proximal, Z caudal (mm) ; membre gauche ramené à un droit par symétrie",
+  "description": "X lateral, Y proximal, Z caudal (mm); left limb turned into a right one by symmetry",
   "scanner_vers_os": [
    [
     -0.368589,
@@ -175,26 +176,26 @@
   ]
  },
  "noms": {
-  "eminence": "éminence intercondylaire",
-  "plat_med": "centre du plateau médial",
-  "plat_cran": "bord crânial du plateau médial",
-  "plat_caud": "bord caudal du plateau médial",
-  "plat_lat": "centre du plateau latéral",
-  "caud_med": "point caudal du condyle tibial médial",
-  "caud_lat": "point caudal du condyle tibial latéral",
-  "tuberosity": "tubérosité tibiale",
-  "groove_med": "sillon médial de la cochlée",
-  "groove_lat": "sillon latéral de la cochlée",
-  "dist_cran": "bord crânial de la surface distale",
-  "dist_caud": "bord caudal de la surface distale",
-  "distal_center": "crête intermédiaire (centre distal)",
-  "ant_med": "saillie crâniale distale médiale (axe antécochléaire)",
-  "ant_lat": "saillie crâniale distale latérale (axe antécochléaire)",
-  "tib_shaft_prox": "centre de la diaphyse (proximal)",
-  "tib_shaft_dist": "centre de la diaphyse (distal)",
-  "mall_med": "malléole médiale",
-  "mall_lat": "malléole latérale",
-  "fib_head": "tête de la fibula"
+  "eminence": "intercondylar eminence",
+  "plat_med": "centre of the medial plateau",
+  "plat_cran": "cranial edge of the medial plateau",
+  "plat_caud": "caudal edge of the medial plateau",
+  "plat_lat": "centre of the lateral plateau",
+  "caud_med": "caudal point of the medial tibial condyle",
+  "caud_lat": "caudal point of the lateral tibial condyle",
+  "tuberosity": "tibial tuberosity",
+  "groove_med": "medial groove of the cochlea",
+  "groove_lat": "lateral groove of the cochlea",
+  "dist_cran": "cranial edge of the distal surface",
+  "dist_caud": "caudal edge of the distal surface",
+  "distal_center": "intermediate ridge (distal centre)",
+  "ant_med": "medial distal cranial prominence (antecochlear axis)",
+  "ant_lat": "lateral distal cranial prominence (antecochlear axis)",
+  "tib_shaft_prox": "centre of the shaft (proximal)",
+  "tib_shaft_dist": "centre of the shaft (distal)",
+  "mall_med": "medial malleolus",
+  "mall_lat": "lateral malleolus",
+  "fib_head": "head of the fibula"
  },
  "ligne_centrale": [
   [
@@ -825,8 +826,8 @@
  "torsion": {
   "valeur_deg": -7.9,
   "statut": "normale",
-  "nom": "torsion tibiale",
-  "definition": "axe long = centres de la diaphyse ; ligne condylaire caudale (proximale) ; axe antécochléaire (distal) ; − = interne, + = externe",
+  "nom": "tibial torsion",
+  "definition": "long axis = centres of the shaft; caudal condylar line (proximal); antecochlear axis (distal); − = internal, + = external",
   "normale": {
    "m": -4.0,
    "sd": null,
@@ -834,7 +835,7 @@
     -10.0,
     2.0
    ],
-   "source": "Brühschwein et al. 2023 (3D-CT, tibias normaux ≈ 176°, soit 4° de torsion interne) ; physiologique −3 à −6°, anormal < −10° (interne) ou > +2° (externe) : Longo et al. 2022"
+   "source": "Brühschwein et al. 2023 (3D-CT, normal tibiae ≈ 176°, i.e. 4° of internal torsion); physiological −3 to −6°, abnormal < −10° (internal) or > +2° (external): Longo et al. 2022"
   },
   "definition_cora3d_deg": 6.02
  },
@@ -863,7 +864,7 @@
   "mCaPTA": {
    "publiee": 63.7,
    "sd": 2.6,
-   "source": "Guénégo, Vezzoni et Vezzoni 2021 (Labradors sains : TPA 26,3°, 20,4 à 30,8°)",
+   "source": "Guénégo, Vezzoni and Vezzoni 2021 (healthy Labradors: TPA 26.3°, 20.4 to 30.8°)",
    "ecart_definition": 9.48,
    "valeur": 73.18
   },

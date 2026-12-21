@@ -1,11 +1,11 @@
 {
   "schema_version": "v2.2",
-  "generateur": "CORA 3D (PMD2, ECAM), modèle synthétique",
+  "generateur": "CORA 3D (PMD2, ECAM), synthetic model",
   "os": "humerus",
   "cote": "droit",
   "unites": "mm",
   "fichier_maillage": "humerus_deforme.stl",
-  "repere": "X latéral, Y proximal, Z caudal (repère du maillage)",
+  "repere": "X lateral, Y proximal, Z caudal (mesh frame)",
   "deformite": {
     "theta_deg": 15.4387,
     "frontal_deg": 12,
@@ -20,18 +20,18 @@
     ]
   },
   "reference": {
-    "type": "os sain du modèle (membre controlatéral)"
+    "type": "healthy bone of the model (opposite limb)"
   },
   "strategie": {
     "type_coin": "fermeture",
     "regle_paley": 1,
-    "torsion": "non corrigée",
+    "torsion": "not corrected",
     "decalage_coupe_mm": 0,
     "decalage_coupe_signe_mm": 0,
     "translation_osteotomie_mm": 0,
     "translation_barksfield_mm": 0,
     "t_max_mm": 0,
-    "abord": "latéral",
+    "abord": "lateral",
     "face_du_coin": [
       0.7627,
       -0.1343,
@@ -294,7 +294,7 @@
       10,
       10
     ],
-    "entraxe_mode": "automatique",
+    "entraxe_mode": "automatic",
     "entraxe_impose_mm": null,
     "entraxe_impose_impossible": false,
     "degagement_vis_mm": null,
@@ -359,7 +359,7 @@
   },
   "plaque": null,
   "torsion": {
-    "definition": "publiée (Al Aiyan 2021 / Brühschwein 2023)",
+    "definition": "published (Al Aiyan 2021 / Brühschwein 2023)",
     "avant_deg": 21.38,
     "apres_correction_angulaire_deg": 22.15,
     "cible_deg": 22.15,
@@ -371,9 +371,9 @@
         10.2,
         34.2
       ],
-      "source": "pas de valeur publiée retenue : humérus sain du modèle fictif, ± 12°"
+      "source": "no published value retained: healthy humerus of the synthetic model, ± 12°"
     },
-    "convention": "− = interne, + = externe (Longo 2022)"
+    "convention": "− = internal, + = external (Longo 2022)"
   },
   "guide": {
     "face_appui": [
@@ -401,17 +401,17 @@
     {
       "niveau": "ok",
       "id": "cartilage",
-      "texte": "cartilage articulaire à 68,1 mm du trait (≥ 5 mm)"
+      "texte": "joint cartilage 68.1 mm from the cut (≥ 5 mm)"
     },
     {
       "niveau": "info",
       "id": "consolidation",
-      "texte": "diaphyse : os cortical, consolidation plus lente (contact osseux et stabilité de la fixation importants)"
+      "texte": "diaphysis: cortical bone, slower healing (bone contact and stability of the fixation are important)"
     },
     {
       "niveau": "info",
       "id": "abord",
-      "texte": "abord latéral : nerf radial, qui croise la face latérale du tiers distal sous le muscle brachial (le repérer et le protéger) ; veine céphalique"
+      "texte": "lateral approach: radial nerve, which crosses the lateral face of the distal third under the brachialis muscle (locate and protect it); cephalic vein"
     }
   ],
   "prevision": {

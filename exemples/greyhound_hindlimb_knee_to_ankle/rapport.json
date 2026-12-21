@@ -1,6 +1,7 @@
 {
- "date": "2026-11-11 16:14:19",
- "duree_s": 25.7,
+ "programme": "CT-CORA3D 1.0",
+ "date": "2026-12-21 10:59:43",
+ "duree_s": 31.0,
  "serie": {
   "description": "PELVIS",
   "etude": "",
@@ -22,7 +23,7 @@
    512
   ],
   "nb_fichiers": 748,
-  "dossier": "/Users/dorian_verstappen/Library/CloudStorage/OneDrive-ECAM/MASTER 2/PMD2/CT-CORA3D/dicom/Greyhound hindlimb knee to ankle",
+  "dossier": "../dicom/Greyhound hindlimb knee to ankle",
   "nom": "greyhound_hindlimb_knee_to_ankle",
   "dimensions_kji": [
    748,
@@ -62,6 +63,12 @@
    "femur",
    "tibia",
    "radius"
+  ],
+  "CORA_PLANIFIABLES_FICTIF": [
+   "femur",
+   "tibia",
+   "radius",
+   "humerus"
   ],
   "COUVERTURE_MIN_SPHERE": 0.4,
   "CSTAR_MAX_SESAMOIDE": 1.5,
@@ -108,6 +115,7 @@
   "PROFIL_EXTERIEUR_MM": 2.0,
   "PROFIL_INTERIEUR_MM": 2.5,
   "PROFONDEUR_VALLEE_HU": 250,
+  "PROGRAMME": "CT-CORA3D 1.0",
   "RAPPORT_AIRE_FIBULA_MAX": 0.2,
   "RAPPORT_CONTACT_FUSION": 3.0,
   "RAPPORT_TETE_FEMUR_MAX": 0.09,
@@ -136,6 +144,7 @@
   "TOLERANCE_SPHERE_MM": 0.6,
   "TRIANGLES_MAX": 150000,
   "VARIATION_SEUIL_HU": 50,
+  "VERSION": "1.0",
   "VOLUME_MIN_GRAINE_MM3": 30.0,
   "VOLUME_MIN_MORCEAU_MM3": 300.0,
   "VOLUME_MIN_NOMME_MM3": 200.0,
@@ -144,10 +153,10 @@
   "VOXELS_MIN_DENTS": 30
  },
  "durees_segmentation_s": {
-  "lissage": 0.8,
-  "graines": 2.4,
-  "croissance": 3.4,
-  "fusion": 0.7
+  "lissage": 1.1,
+  "graines": 4.0,
+  "croissance": 4.1,
+  "fusion": 0.9
  },
  "os": {
   "calcaneus": {
@@ -171,7 +180,7 @@
    "etiquettes": [
     5
    ],
-   "libelle": "calcanéus",
+   "libelle": "calcaneus",
    "sensibilite_seuil": {
     "moins": {
      "seuil_hu": 176,
@@ -212,7 +221,7 @@
    "etiquettes": [
     27
    ],
-   "libelle": "fabelles"
+   "libelle": "fabellae"
   },
   "femur": {
    "etanche": true,
@@ -250,7 +259,7 @@
    "etiquettes": [
     3
    ],
-   "libelle": "fémur",
+   "libelle": "femur",
    "sensibilite_seuil": {
     "moins": {
      "seuil_hu": 176,
@@ -349,7 +358,7 @@
     6,
     7
    ],
-   "libelle": "métatarses"
+   "libelle": "metatarsals"
   },
   "patella": {
    "etanche": true,
@@ -496,7 +505,7 @@
     25,
     26
    ],
-   "libelle": "tarse (autres os)",
+   "libelle": "tarsus (other bones)",
    "sensibilite_seuil": {
     "moins": {
      "seuil_hu": 176,
@@ -563,55 +572,55 @@
    "etiquette": 1,
    "nom": "tibia",
    "volume_cm3": 71.92,
-   "raison": "os long dont on a séparé la fibula (petite tache parallèle sur les coupes)"
+   "raison": "long bone from which the fibula was separated (small parallel spot on the slices)"
   },
   {
    "etiquette": 2,
    "nom": "objet",
    "volume_cm3": 44.54,
-   "raison": "intérieur homogène (1286 HU, 0% de voxels < 600 HU) et sans cavité (+0%) : fantôme ou objet, pas un os"
+   "raison": "homogeneous inside (1286 HU, 0% of voxels < 600 HU) and without cavity (+0%): phantom or object, not a bone"
   },
   {
    "etiquette": 3,
    "nom": "femur",
    "volume_cm3": 43.63,
-   "raison": "gros os au contact du plateau tibial (genou, segment 1)"
+   "raison": "large bone in contact with the tibial plateau (stifle, segment 1)"
   },
   {
    "etiquette": 4,
    "nom": "metatarses",
    "volume_cm3": 7.65,
-   "raison": "os long fin, parallèle à 2 autres (rayons du pied)"
+   "raison": "thin long bone, parallel to 2 others (rays of the foot)"
   },
   {
    "etiquette": 5,
    "nom": "calcaneus",
    "volume_cm3": 14.49,
-   "raison": "os du tarse le plus long (78 mm : tubérosité calcanéenne)"
+   "raison": "longest tarsal bone (78 mm: calcaneal tuberosity)"
   },
   {
    "etiquette": 6,
    "nom": "metatarses",
    "volume_cm3": 11.96,
-   "raison": "os long fin, parallèle à 2 autres (rayons du pied)"
+   "raison": "thin long bone, parallel to 2 others (rays of the foot)"
   },
   {
    "etiquette": 7,
    "nom": "metatarses",
    "volume_cm3": 4.43,
-   "raison": "os long fin, parallèle à 2 autres (rayons du pied)"
+   "raison": "thin long bone, parallel to 2 others (rays of the foot)"
   },
   {
    "etiquette": 8,
    "nom": "patella",
    "volume_cm3": 2.46,
-   "raison": "petit os compact au contact du fémur (le plus gros)"
+   "raison": "small compact bone in contact with the femur (the largest)"
   },
   {
    "etiquette": 9,
    "nom": "phalanges",
    "volume_cm3": 2.37,
-   "raison": "au-delà des métatarses (doigts)"
+   "raison": "beyond the metatarsals (digits)"
   },
   {
    "etiquette": 10,
@@ -629,7 +638,7 @@
    "etiquette": 12,
    "nom": "phalanges",
    "volume_cm3": 1.44,
-   "raison": "au-delà des métatarses (doigts)"
+   "raison": "beyond the metatarsals (digits)"
   },
   {
    "etiquette": 13,
@@ -641,7 +650,7 @@
    "etiquette": 14,
    "nom": "phalanges",
    "volume_cm3": 0.92,
-   "raison": "au-delà des métatarses (doigts)"
+   "raison": "beyond the metatarsals (digits)"
   },
   {
    "etiquette": 15,
@@ -701,25 +710,25 @@
    "etiquette": 24,
    "nom": "fibula",
    "volume_cm3": 4.88,
-   "raison": "petite tache parallèle au tibia sur les coupes, prolongée par croissance de région"
+   "raison": "small spot parallel to the tibia on the slices, extended by region growing"
   },
   {
    "etiquette": 25,
    "nom": "talus",
    "volume_cm3": 6.28,
-   "raison": "os du tarse au plus grand contact avec le tibia (articulation tarso-crurale)"
+   "raison": "tarsal bone with the largest contact with the tibia (tarsocrural joint)"
   },
   {
    "etiquette": 26,
    "nom": "tarse",
    "volume_cm3": 4.12,
-   "raison": "os compact du tarse (entre tibia et métatarses)"
+   "raison": "compact bone of the tarsus (between tibia and metatarsals)"
   },
   {
    "etiquette": 27,
    "nom": "fabelles",
    "volume_cm3": 0.52,
-   "raison": "petit os compact accolé au fémur (contact 30 mm², c* = 0.47) : sésamoïde du gastrocnémien"
+   "raison": "small compact bone against the femur (contact 30 mm², c* = 0.47): sesamoid of the gastrocnemius"
   }
  ],
  "reperes": {},
@@ -727,7 +736,7 @@
  "cora": {
   "femur": {
    "complet": false,
-   "raison": "extrémité proximale coupée par le champ du scanner : il faut les deux articulations pour la méthode CORA",
+   "raison": "proximal end cut by the scan field: both joints are needed for the CORA method",
    "cote": "droit",
    "longueur_mm": 99.0,
    "angles": null,

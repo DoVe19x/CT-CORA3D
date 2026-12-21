@@ -1,6 +1,7 @@
 {
- "date": "2026-10-13 09:59:19",
- "duree_s": 25.8,
+ "programme": "CT-CORA3D 1.0",
+ "date": "2026-12-21 10:59:39",
+ "duree_s": 27.1,
  "serie": {
   "description": "PELVIS",
   "etude": "",
@@ -22,7 +23,7 @@
    512
   ],
   "nb_fichiers": 442,
-  "dossier": "/Users/dorian_verstappen/Library/CloudStorage/OneDrive-ECAM/MASTER 2/PMD2/CT-scan/Greyhound hindlimb ankle down",
+  "dossier": "../dicom/Greyhound hindlimb ankle down",
   "nom": "greyhound_hindlimb_ankle_down",
   "dimensions_kji": [
    442,
@@ -55,17 +56,51 @@
   "CORA_COUVERCLE_MIN_MM2": 80.0,
   "CORA_OS": [
    "femur",
-   "tibia"
+   "tibia",
+   "radius"
+  ],
+  "CORA_PLANIFIABLES": [
+   "femur",
+   "tibia",
+   "radius"
+  ],
+  "CORA_PLANIFIABLES_FICTIF": [
+   "femur",
+   "tibia",
+   "radius",
+   "humerus"
   ],
   "COUVERTURE_MIN_SPHERE": 0.4,
   "CSTAR_MAX_SESAMOIDE": 1.5,
   "CV_MAX_OBJET": 0.2,
+  "DENSITE_IMPRESSION_G_CM3": 1.01,
   "DEPLACEMENT_MAX_MM": 1.5,
+  "DISTANCE_MIN_ARTICULATION_MM": 10.0,
   "ECART_SURFACE_CIBLE_MM": 0.5,
   "EPAISSEUR_MAX_MM": 1.0,
   "EXPORTER_AUTRES": false,
   "FRACTION_MAX_SESAMOIDE": 0.05,
   "FRACTION_SPONGIEUX_MAX_OBJET": 0.08,
+  "GRILLE_MAX_NOEUDS": 12000000.0,
+  "GUIDE_BROCHE_MM": 1.6,
+  "GUIDE_CHANFREIN_MM": 0.5,
+  "GUIDE_CONGE_MM": 0.8,
+  "GUIDE_DEPOUILLE_DEG": 5.0,
+  "GUIDE_EPAISSEUR_MIN_MM": 1.2,
+  "GUIDE_EPAISSEUR_MM": 3.0,
+  "GUIDE_GUIDAGE_MM": 10.0,
+  "GUIDE_JEU_BROCHE_MM": 0.2,
+  "GUIDE_JEU_FENTE_MM": 0.2,
+  "GUIDE_JEU_MM": 0.3,
+  "GUIDE_JEU_VOISIN_MM": 1.0,
+  "GUIDE_LAME_MM": 0.6,
+  "GUIDE_MARGE_CARTILAGE_MM": 1.0,
+  "GUIDE_MARGE_MM": 8.0,
+  "GUIDE_PAROI_MM": 2.0,
+  "GUIDE_PAS_MM": 0.3,
+  "GUIDE_PONT_MM": 5.0,
+  "GUIDE_SECTEUR_DEG": 75.0,
+  "HU_EMAIL_DENTS": 2250,
   "HU_MIN_VALLEE": 150,
   "IMAGES_CONTROLE": true,
   "INLIERS_MIN_SPHERE": 150,
@@ -80,8 +115,10 @@
   "PROFIL_EXTERIEUR_MM": 2.0,
   "PROFIL_INTERIEUR_MM": 2.5,
   "PROFONDEUR_VALLEE_HU": 250,
+  "PROGRAMME": "CT-CORA3D 1.0",
   "RAPPORT_AIRE_FIBULA_MAX": 0.2,
   "RAPPORT_CONTACT_FUSION": 3.0,
+  "RAPPORT_TETE_FEMUR_MAX": 0.09,
   "RAYON_FERMETURE_MM": 1.0,
   "RAYON_GRAINE_MM": 2.5,
   "RAYON_RECHERCHE_TETE_MM": 35.0,
@@ -90,6 +127,9 @@
    20.0
   ],
   "RAYON_VALLEE_MM": 1.0,
+  "REDUCTION_BARRE_MM": 6.0,
+  "REDUCTION_ECART_MM": 4.0,
+  "REDUCTION_MANCHON_MM": 12.0,
   "REDUCTION_MAX": 0.75,
   "SAUT_MAX_FIBULA_MM": 3.0,
   "SERIE_MIN_FIBULA": 0.15,
@@ -104,16 +144,18 @@
   "TOLERANCE_SPHERE_MM": 0.6,
   "TRIANGLES_MAX": 150000,
   "VARIATION_SEUIL_HU": 50,
+  "VERSION": "1.0",
   "VOLUME_MIN_GRAINE_MM3": 30.0,
   "VOLUME_MIN_MORCEAU_MM3": 300.0,
   "VOLUME_MIN_NOMME_MM3": 200.0,
   "VOLUME_MIN_SEGMENT_MM3": 50.0,
-  "VOLUME_PERSISTANCE_MM3": 50.0
+  "VOLUME_PERSISTANCE_MM3": 50.0,
+  "VOXELS_MIN_DENTS": 30
  },
  "durees_segmentation_s": {
-  "lissage": 0.8,
-  "graines": 2.5,
-  "croissance": 3.7,
+  "lissage": 1.5,
+  "graines": 3.3,
+  "croissance": 4.6,
   "fusion": 0.8
  },
  "os": {
@@ -138,7 +180,7 @@
    "etiquettes": [
     3
    ],
-   "libelle": "calcanéus",
+   "libelle": "calcaneus",
    "sensibilite_seuil": {
     "moins": {
      "seuil_hu": 176,
@@ -182,7 +224,7 @@
     7,
     8
    ],
-   "libelle": "métatarses"
+   "libelle": "metatarsals"
   },
   "phalanges": {
    "etanche": true,
@@ -274,7 +316,7 @@
     6,
     9
    ],
-   "libelle": "tarse (autres os)",
+   "libelle": "tarsus (other bones)",
    "sensibilite_seuil": {
     "moins": {
      "seuil_hu": 176,
@@ -356,79 +398,79 @@
    "etiquette": 1,
    "nom": "objet",
    "volume_cm3": 40.5,
-   "raison": "intérieur homogène (1290 HU, 0% de voxels < 600 HU) et sans cavité (+0%) : fantôme ou objet, pas un os"
+   "raison": "homogeneous inside (1290 HU, 0% of voxels < 600 HU) and without cavity (+0%): phantom or object, not a bone"
   },
   {
    "etiquette": 2,
    "nom": "tibia",
    "volume_cm3": 19.39,
-   "raison": "gros os au-dessus du tarse (le champ du scanner le coupe)"
+   "raison": "large bone above the tarsus (cut by the scan field)"
   },
   {
    "etiquette": 3,
    "nom": "calcaneus",
    "volume_cm3": 14.39,
-   "raison": "os du tarse le plus long (78 mm : tubérosité calcanéenne)"
+   "raison": "longest tarsal bone (78 mm: calcaneal tuberosity)"
   },
   {
    "etiquette": 4,
    "nom": "metatarses",
    "volume_cm3": 7.23,
-   "raison": "os long fin, parallèle à 3 autres (rayons du pied)"
+   "raison": "thin long bone, parallel to 3 others (rays of the foot)"
   },
   {
    "etiquette": 5,
    "nom": "metatarses",
    "volume_cm3": 6.49,
-   "raison": "os long fin, parallèle à 3 autres (rayons du pied)"
+   "raison": "thin long bone, parallel to 3 others (rays of the foot)"
   },
   {
    "etiquette": 6,
    "nom": "talus",
    "volume_cm3": 6.24,
-   "raison": "os du tarse au plus grand contact avec le tibia (articulation tarso-crurale)"
+   "raison": "tarsal bone with the largest contact with the tibia (tarsocrural joint)"
   },
   {
    "etiquette": 7,
    "nom": "metatarses",
    "volume_cm3": 4.29,
-   "raison": "os long fin, parallèle à 3 autres (rayons du pied)"
+   "raison": "thin long bone, parallel to 3 others (rays of the foot)"
   },
   {
    "etiquette": 8,
    "nom": "metatarses",
    "volume_cm3": 4.24,
-   "raison": "os long fin, parallèle à 3 autres (rayons du pied)"
+   "raison": "thin long bone, parallel to 3 others (rays of the foot)"
   },
   {
    "etiquette": 9,
    "nom": "tarse",
    "volume_cm3": 4.24,
-   "raison": "os compact du tarse (entre tibia et métatarses)"
+   "raison": "compact bone of the tarsus (between tibia and metatarsals)"
   },
   {
    "etiquette": 10,
    "nom": "phalanges",
    "volume_cm3": 3.07,
-   "raison": "au-delà des métatarses (doigts)"
+   "raison": "beyond the metatarsals (digits)"
   },
   {
    "etiquette": 11,
    "nom": "phalanges",
    "volume_cm3": 3.0,
-   "raison": "au-delà des métatarses (doigts)"
+   "raison": "beyond the metatarsals (digits)"
   },
   {
    "etiquette": 12,
    "nom": "phalanges",
    "volume_cm3": 2.89,
-   "raison": "au-delà des métatarses (doigts)"
+   "raison": "beyond the metatarsals (digits)"
   },
   {
    "etiquette": 13,
    "nom": "phalanges",
    "volume_cm3": 2.48,
-   "raison": "au-delà des métatarses (doigts)"
+   "raison": "beyond the metatarsals (digits)"
   }
  ],
  "reperes": {},
@@ -436,7 +478,7 @@
  "cora": {
   "tibia": {
    "complet": false,
-   "raison": "extrémité distale coupée par le champ du scanner : il faut les deux articulations pour la méthode CORA",
+   "raison": "distal end cut by the scan field: both joints are needed for the CORA method",
    "cote": "droit",
    "longueur_mm": 80.6,
    "angles": null,
