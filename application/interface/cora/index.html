@@ -6093,8 +6093,7 @@ function contraintesCoupe(x) {
 //   3. règle 1 (coupe au CORA) plutôt que règle 2 (translation à l'ostéotomie) ;
 //   4. coin de fermeture assez épais pour deux fentes de scie (≥ 1,5 mm de matière entre elles) ;
 //   5. ouverture raisonnable (≤ OUVERTURE_MAX_FRAC de la largeur) : au-delà, greffe et consolidation plus longue ;
-//   6. longueur : si le membre opéré est plus court (ou plus long) que le membre opposé, le coin qui compense le mieux ;
-//   7. à défaut : fermeture (surfaces d'os en contact, stabilité primaire, pas de greffe).
+//   6. à défaut : fermeture (surfaces d'os en contact, stabilité primaire, pas de greffe).
 const OUVERTURE_MAX_FRAC = 0.40;    // choix raisonné du projet (à valider avec un chirurgien) : 40 % de la largeur,
                                            // soit ≈ 6 mm pour un tibia de 15 mm (les coins d'ouverture du pes varus approchent 30 %)
 function recommanderCoin(osteo, opts = {}) {
@@ -6103,19 +6102,12 @@ function recommanderCoin(osteo, opts = {}) {
   if (!F || !O) return { kind: F ? 'fermeture' : 'ouverture', decisif: 'seul', criteres: [] };
   const pref = (bF, bO) => (bF === bO ? null : bF ? 'fermeture' : 'ouverture');
   const fente = INSTRUMENT.lame + INSTRUMENT.jeuFente;
-  const ineg = Number.isFinite(opts.inegaliteLongueur) ? opts.inegaliteLongueur : 0;   // mm, + = membre opéré plus court
-  let prefL = null;
-  if (Math.abs(ineg) >= 3) {
-    const eF = Math.abs(F.deltaOperation - ineg), eO = Math.abs(O.deltaOperation - ineg);
-    if (Math.abs(eF - eO) >= 1) prefL = eF < eO ? 'fermeture' : 'ouverture';
-  }
   const criteres = [
     { id: 'abord', nom: 'Accès : la lame entre par un abord usuel, du côté opposé à la charnière', fermeture: F.faisable, ouverture: O.faisable, prefere: pref(F.faisable, O.faisable) },
     { id: 'charniere', nom: 'Charnière corticale conservée (stabilité, pas de translation)', fermeture: F.charniereConservee, ouverture: O.charniereConservee, prefere: pref(F.charniereConservee, O.charniereConservee) },
     { id: 'regle', nom: 'Règle 1 : coupe au CORA, sans translation', fermeture: F.regle === 1, ouverture: O.regle === 1, prefere: pref(F.regle === 1, O.regle === 1) },
     { id: 'coinFin', nom: 'Coin de fermeture assez épais pour deux fentes (≥ 1,5 mm de matière)', fermeture: F.base - fente >= 1.5, ouverture: true, prefere: F.base - fente < 1.5 ? 'ouverture' : null },
     { id: 'ouverture', nom: `Ouverture ≤ ${Math.round(OUVERTURE_MAX_FRAC * 100)} % de la largeur de l'os (sinon greffe, consolidation longue)`, fermeture: true, ouverture: O.base <= OUVERTURE_MAX_FRAC * O.sectionCoupe.largeur, prefere: O.base > OUVERTURE_MAX_FRAC * O.sectionCoupe.largeur ? 'fermeture' : null },
-    { id: 'longueur', nom: Math.abs(ineg) >= 3 ? `Longueur : membre opéré ${ineg > 0 ? 'plus court' : 'plus long'} de ${Math.abs(ineg)} mm` : 'Longueur : pas d\'inégalité de longueur indiquée', fermeture: F.deltaOperation, ouverture: O.deltaOperation, prefere: prefL },
     { id: 'stabilite', nom: 'À défaut : surfaces en contact, stabilité primaire, pas de greffe', fermeture: true, ouverture: false, prefere: 'fermeture' },
   ];
   const d = criteres.find((x) => x.prefere);
@@ -6735,7 +6727,7 @@ function planifierBase(model, cas, opts = {}) {
     cora: C, coraC: Cc, cc, coraDansOs, theta, Fm, Sm, typeF, typeS, theta2D, phi, psi,
     bis: { b, c, ccv: V.neg(c), n: nACA },
     osteo, osteoPossible, validation, recommandation,
-    optionsStrategie: { decalageCoupe: zImpose, tMaxPct: opts.tMaxPct ?? null, charniere: opts.charniere ?? null, croissance: !!opts.croissance, inegaliteLongueur: opts.inegaliteLongueur ?? null },
+    optionsStrategie: { decalageCoupe: zImpose, tMaxPct: opts.tMaxPct ?? null, charniere: opts.charniere ?? null, croissance: !!opts.croissance },
     voisins: voisinsPos, articulaire: masque, alertesPlanif: alertes,
   };
 }
@@ -8866,7 +8858,6 @@ function boiteRecommandation(P, ctx) {
   if (!R || !R.criteres?.length) return null;
   const val = (c, k) => {
     const x = c[k];
-    if (c.id === 'longueur') return `${x >= 0 ? '+' : '−'}${fr(Math.abs(x), 1)} mm`;
     return x === true ? 'oui' : x === false ? 'non' : String(x);
   };
   const cls = (c, k) => (typeof c[k] === 'boolean' ? (c[k] ? 'oui' : 'non') : '');
@@ -8878,7 +8869,7 @@ function boiteRecommandation(P, ctx) {
     para(`Les critères sont examinés dans l'ordre ; le <b>premier qui départage</b> décide (ligne surlignée) : <b>coin ${nomR} recommandé</b>${R.kind === ctx.kind ? '' : ` ; vous regardez l'autre coin (choix manuel, panneau de gauche « Auto » pour revenir à la recommandation)`}.`),
     h('table', { class: 't compact crit' }, h('thead', {}, h('tr', {}, h('th', {}, 'Critère'), h('th', {}, 'Ferm.'), h('th', {}, 'Ouv.'), h('th', {}, 'Préfère'))), h('tbody', {}, lignes)),
     para('Règle de base : <b>la lame entre toujours du côté opposé à la charnière</b>. Coin de fermeture : elle entre par la corticale <b>convexe</b>, où le coin est retiré ; coin d\'ouverture : par la corticale <b>concave</b>, qui s\'ouvre. Le guide se pose sur cette face d\'entrée. C\'est donc l\'abord chirurgical qui décide quel coin garde sa charnière : au tibia, abordé par sa face médiale sous-cutanée, un <b>varus</b> se corrige par un coin d\'<b>ouverture</b> médial (charnière latérale), un <b>valgus</b> par un coin de <b>fermeture</b> médial (charnière latérale). Au fémur, abordé par la face latérale ou médiale, les deux coins sont possibles : les critères suivants départagent.'),
-    h('p', { class: 'src' }, `Seuils (choix raisonnés du projet, à valider avec un chirurgien) : face d'entrée à ≤ ${ANGLE_ENTREE_COIN_MAX}° de la face du coin ; coin de fermeture ≥ 1,5 mm de matière entre les deux fentes ; ouverture ≤ ${Math.round(OUVERTURE_MAX_FRAC * 100)} % de la largeur de l'os ; inégalité de longueur prise en compte à partir de 3 mm (panneau de gauche).`));
+    h('p', { class: 'src' }, `Seuils (choix raisonnés du projet, à valider avec un chirurgien) : face d'entrée à ≤ ${ANGLE_ENTREE_COIN_MAX}° de la face du coin ; coin de fermeture ≥ 1,5 mm de matière entre les deux fentes ; ouverture ≤ ${Math.round(OUVERTURE_MAX_FRAC * 100)} % de la largeur de l'os.`));
 }
 // La charnière : position par défaut, profondeur réglée, meilleur endroit
 function boiteCharniere(P, O, kind) {
@@ -9477,9 +9468,8 @@ const S = {
     etat: 'aucun', cle: null, dossier: null, info: null, journal: [], erreur: null },
   // stratégie chirurgicale (panneau « 2 · Stratégie et guide ») : type de coin (auto = recommandation), niveau du trait
   // (z, mm du CORA le long de l'os, + vers distal ; null = règle 1, ou règle 2 automatique si le CORA touche le cartilage),
-  // profondeur de la charnière (y, mm de la corticale de la charnière, par type de coin), broches, chien en croissance,
-  // inégalité de longueur (mm, + = membre opéré plus court que le membre opposé)
-  strat: { auto: true, decalage: null, charniere: { fermeture: CHARNIERE_RETRAIT, ouverture: CHARNIERE_RETRAIT }, tMax: 0, croissance: false, inegalite: 0 },
+  // profondeur de la charnière (y, mm de la corticale de la charnière, par type de coin)
+  strat: { auto: true, decalage: null, charniere: { fermeture: CHARNIERE_RETRAIT, ouverture: CHARNIERE_RETRAIT }, tMax: 0 },
   guideParams: {},            // dimensions du guide générique changées pour ce cas (clé -> valeur) ; vide = valeurs par défaut
   preset: '',                 // préréglage clinique choisi
 };
@@ -9522,7 +9512,7 @@ const INTEGRE = window.parent !== window;
 // ------------------------------------------------------------ mise à jour --
 // cas et options de planification de la source courante
 const optsStrategie = () => ({ decalageCoupe: S.strat.decalage, tMaxPct: S.strat.tMax, charniere: { ...S.strat.charniere },
-  croissance: S.strat.croissance, inegaliteLongueur: S.strat.inegalite, parametresGuide: { ...S.guideParams } });
+  parametresGuide: { ...S.guideParams } });
 function casEtOptions() {
   if (S.source === 'fictif') { const c = casCourant(); return { cas: c, opts: { ...S.reglages[c.bone], ...optsStrategie() } }; }
   const R = S.reel, bone = R.json.os, T = R.test;
@@ -10109,7 +10099,6 @@ const RAISON_RECO = {
   regle: 'il permet de couper au CORA (règle 1, sans translation)',
   coinFin: 'le coin de fermeture serait trop fin pour deux fentes',
   ouverture: 'l\'ouverture serait trop grande (greffe, consolidation longue)',
-  longueur: 'il compense le mieux l\'inégalité de longueur indiquée',
   stabilite: 'par défaut : surfaces d\'os en contact, stabilité primaire, pas de greffe',
   seul: 'seul type de coin possible',
 };
@@ -10174,14 +10163,7 @@ function renderStrategie() {
     : `Coin d'ouverture : la charnière reste au plus à ${CHARNIERE_OUVERTURE_MAX} mm de la corticale convexe (au-delà, la partie convexe devrait se chevaucher). Actuellement : ${O.charniereConservee ? 'charnière conservée' : 'ostéotomie complète'}, longueur +${fr(Math.abs(O.deltaOperation), 1)} mm.`);
   const broches = h('div', { class: 'case-group' }, h('span', { class: 'case-lbl' }, 'Broches de réduction'),
     h('p', { class: 'strat-note' }, `${NOM_BROCHES}${O.placementBroches.ok ? '' : ' : placement incomplet, voir les alertes (étape 14)'}.`));
-  const ineg = curseurStrat('s-ineg', 'Membre opéré plus court (+) ou plus long (−)', -20, 20, 1, Sg.inegalite,
-    (x) => (x === 0 ? 'égal' : `${x > 0 ? '+' : '−'}${fr(Math.abs(x), 0)} mm`), (x) => { Sg.inegalite = x; replanStrat(); }, 'plus long', 'plus court');
-  const croissance = h('label', { class: 'bascule' }, h('input', { type: 'checkbox', checked: Sg.croissance, onchange: (e) => { Sg.croissance = e.target.checked; replanStrat(); } }),
-    h('span', {}, 'Chien en croissance (physes ouvertes : zones à ne pas couper)'));
-  // inégalité de longueur : ne sert qu'au critère « longueur » du choix du coin (la fermeture raccourcit, l'ouverture allonge)
-  const lg = (x) => (x ? `${x.deltaOperation >= 0 ? '+' : '−'}${fr(Math.abs(x.deltaOperation), 1)} mm` : '—');
-  const noteL = h('p', { class: 'strat-note' }, `Écart de longueur avec le membre opposé, mesuré à l'examen ou sur une radiographie des deux membres. Il sert seulement à départager les deux coins (critère « longueur », à partir de 3 mm) : ici, fermeture ${lg(PLAN.osteo.fermeture)}, ouverture ${lg(PLAN.osteo.ouverture)}${rec?.decisif === 'longueur' ? ' ; c\'est ce critère qui décide' : ''}.`);
-  el.replaceChildren(...[coin, niveau, niveauBtns, tmax, noteZ, prof, noteH, broches, ineg, noteL, croissance].filter(Boolean));
+  el.replaceChildren(...[coin, niveau, niveauBtns, tmax, noteZ, prof, noteH, broches].filter(Boolean));
 }
 
 // ------------------------------------------------------------ guide générique : dimensions --
@@ -10517,7 +10499,7 @@ function renderHelp() {
       li('<b>Où se pose le guide</b> : la lame entre toujours du côté opposé à la charnière (face convexe en fermeture, concave en ouverture) ; le guide se pose sur cette face, dans un abord usuel. Si c\'est impossible à moins de 60°, ce coin est déclaré non réalisable par un abord usuel et l\'autre est recommandé.'),
       li('<b>Ouverture ou fermeture</b> : « Auto » suit la recommandation (★), décidée par le premier critère qui départage : accès, charnière conservée, règle 1, coin assez épais, ouverture ≤ 40 % de la largeur, longueur, puis stabilité.'),
       li('<b>Niveau du trait (z)</b> : règle 1 de Paley par défaut (coupe au CORA) ; le curseur translate le plan de coupe le long de l\'os (règle 2 : translation chiffrée). <b>Profondeur de la charnière (y)</b> : 2 mm dans la corticale par défaut (pont d\'os qui plie) ; plus profond, ostéotomie complète.'),
-      li('<b>Contraintes biologiques</b> au niveau du trait : cartilage, tubérosité tibiale, épicondyles, physes (chien en croissance), place pour la fixation, consolidation, structures de l\'abord.'),
+      li('<b>Contraintes biologiques</b> au niveau du trait : cartilage, tubérosité tibiale, épicondyles, place pour la fixation, consolidation, structures de l\'abord.'),
       li('<b>Guide générique</b> : 21 dimensions de conception modifiables (panneau « Guide générique : dimensions ») ; les autres découlent de l\'os. Étape 14 : guide 3D et <b>plans 2D</b> (générique et coté).')),
     h('h3', {}, 'Os segmenté : repères et références'),
     h('ul', {},

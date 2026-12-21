@@ -937,7 +937,6 @@ function boiteRecommandation(P, ctx) {
   if (!R || !R.criteres?.length) return null;
   const val = (c, k) => {
     const x = c[k];
-    if (c.id === 'longueur') return `${x >= 0 ? '+' : '−'}${fr(Math.abs(x), 1)} mm`;
     return x === true ? 'oui' : x === false ? 'non' : String(x);
   };
   const cls = (c, k) => (typeof c[k] === 'boolean' ? (c[k] ? 'oui' : 'non') : '');
@@ -949,7 +948,7 @@ function boiteRecommandation(P, ctx) {
     para(`Les critères sont examinés dans l'ordre ; le <b>premier qui départage</b> décide (ligne surlignée) : <b>coin ${nomR} recommandé</b>${R.kind === ctx.kind ? '' : ` ; vous regardez l'autre coin (choix manuel, panneau de gauche « Auto » pour revenir à la recommandation)`}.`),
     h('table', { class: 't compact crit' }, h('thead', {}, h('tr', {}, h('th', {}, 'Critère'), h('th', {}, 'Ferm.'), h('th', {}, 'Ouv.'), h('th', {}, 'Préfère'))), h('tbody', {}, lignes)),
     para('Règle de base : <b>la lame entre toujours du côté opposé à la charnière</b>. Coin de fermeture : elle entre par la corticale <b>convexe</b>, où le coin est retiré ; coin d\'ouverture : par la corticale <b>concave</b>, qui s\'ouvre. Le guide se pose sur cette face d\'entrée. C\'est donc l\'abord chirurgical qui décide quel coin garde sa charnière : au tibia, abordé par sa face médiale sous-cutanée, un <b>varus</b> se corrige par un coin d\'<b>ouverture</b> médial (charnière latérale), un <b>valgus</b> par un coin de <b>fermeture</b> médial (charnière latérale). Au fémur, abordé par la face latérale ou médiale, les deux coins sont possibles : les critères suivants départagent.'),
-    h('p', { class: 'src' }, `Seuils (choix raisonnés du projet, à valider avec un chirurgien) : face d'entrée à ≤ ${ANGLE_ENTREE_COIN_MAX}° de la face du coin ; coin de fermeture ≥ 1,5 mm de matière entre les deux fentes ; ouverture ≤ ${Math.round(OUVERTURE_MAX_FRAC * 100)} % de la largeur de l'os ; inégalité de longueur prise en compte à partir de 3 mm (panneau de gauche).`));
+    h('p', { class: 'src' }, `Seuils (choix raisonnés du projet, à valider avec un chirurgien) : face d'entrée à ≤ ${ANGLE_ENTREE_COIN_MAX}° de la face du coin ; coin de fermeture ≥ 1,5 mm de matière entre les deux fentes ; ouverture ≤ ${Math.round(OUVERTURE_MAX_FRAC * 100)} % de la largeur de l'os.`));
 }
 // La charnière : position par défaut, profondeur réglée, meilleur endroit
 function boiteCharniere(P, O, kind) {

@@ -1478,8 +1478,7 @@ export function contraintesCoupe(x) {
 //   3. règle 1 (coupe au CORA) plutôt que règle 2 (translation à l'ostéotomie) ;
 //   4. coin de fermeture assez épais pour deux fentes de scie (≥ 1,5 mm de matière entre elles) ;
 //   5. ouverture raisonnable (≤ OUVERTURE_MAX_FRAC de la largeur) : au-delà, greffe et consolidation plus longue ;
-//   6. longueur : si le membre opéré est plus court (ou plus long) que le membre opposé, le coin qui compense le mieux ;
-//   7. à défaut : fermeture (surfaces d'os en contact, stabilité primaire, pas de greffe).
+//   6. à défaut : fermeture (surfaces d'os en contact, stabilité primaire, pas de greffe).
 export const OUVERTURE_MAX_FRAC = 0.40;    // choix raisonné du projet (à valider avec un chirurgien) : 40 % de la largeur,
                                            // soit ≈ 6 mm pour un tibia de 15 mm (les coins d'ouverture du pes varus approchent 30 %)
 export function recommanderCoin(osteo, opts = {}) {
@@ -1488,19 +1487,12 @@ export function recommanderCoin(osteo, opts = {}) {
   if (!F || !O) return { kind: F ? 'fermeture' : 'ouverture', decisif: 'seul', criteres: [] };
   const pref = (bF, bO) => (bF === bO ? null : bF ? 'fermeture' : 'ouverture');
   const fente = INSTRUMENT.lame + INSTRUMENT.jeuFente;
-  const ineg = Number.isFinite(opts.inegaliteLongueur) ? opts.inegaliteLongueur : 0;   // mm, + = membre opéré plus court
-  let prefL = null;
-  if (Math.abs(ineg) >= 3) {
-    const eF = Math.abs(F.deltaOperation - ineg), eO = Math.abs(O.deltaOperation - ineg);
-    if (Math.abs(eF - eO) >= 1) prefL = eF < eO ? 'fermeture' : 'ouverture';
-  }
   const criteres = [
     { id: 'abord', nom: 'Accès : la lame entre par un abord usuel, du côté opposé à la charnière', fermeture: F.faisable, ouverture: O.faisable, prefere: pref(F.faisable, O.faisable) },
     { id: 'charniere', nom: 'Charnière corticale conservée (stabilité, pas de translation)', fermeture: F.charniereConservee, ouverture: O.charniereConservee, prefere: pref(F.charniereConservee, O.charniereConservee) },
     { id: 'regle', nom: 'Règle 1 : coupe au CORA, sans translation', fermeture: F.regle === 1, ouverture: O.regle === 1, prefere: pref(F.regle === 1, O.regle === 1) },
     { id: 'coinFin', nom: 'Coin de fermeture assez épais pour deux fentes (≥ 1,5 mm de matière)', fermeture: F.base - fente >= 1.5, ouverture: true, prefere: F.base - fente < 1.5 ? 'ouverture' : null },
     { id: 'ouverture', nom: `Ouverture ≤ ${Math.round(OUVERTURE_MAX_FRAC * 100)} % de la largeur de l'os (sinon greffe, consolidation longue)`, fermeture: true, ouverture: O.base <= OUVERTURE_MAX_FRAC * O.sectionCoupe.largeur, prefere: O.base > OUVERTURE_MAX_FRAC * O.sectionCoupe.largeur ? 'fermeture' : null },
-    { id: 'longueur', nom: Math.abs(ineg) >= 3 ? `Longueur : membre opéré ${ineg > 0 ? 'plus court' : 'plus long'} de ${Math.abs(ineg)} mm` : 'Longueur : pas d\'inégalité de longueur indiquée', fermeture: F.deltaOperation, ouverture: O.deltaOperation, prefere: prefL },
     { id: 'stabilite', nom: 'À défaut : surfaces en contact, stabilité primaire, pas de greffe', fermeture: true, ouverture: false, prefere: 'fermeture' },
   ];
   const d = criteres.find((x) => x.prefere);
@@ -2120,7 +2112,7 @@ function planifierBase(model, cas, opts = {}) {
     cora: C, coraC: Cc, cc, coraDansOs, theta, Fm, Sm, typeF, typeS, theta2D, phi, psi,
     bis: { b, c, ccv: V.neg(c), n: nACA },
     osteo, osteoPossible, validation, recommandation,
-    optionsStrategie: { decalageCoupe: zImpose, tMaxPct: opts.tMaxPct ?? null, charniere: opts.charniere ?? null, croissance: !!opts.croissance, inegaliteLongueur: opts.inegaliteLongueur ?? null },
+    optionsStrategie: { decalageCoupe: zImpose, tMaxPct: opts.tMaxPct ?? null, charniere: opts.charniere ?? null, croissance: !!opts.croissance },
     voisins: voisinsPos, articulaire: masque, alertesPlanif: alertes,
   };
 }
